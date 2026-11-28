@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
-import { Camera, CheckCircle2, Download, IdCard, Loader2, Pencil, TriangleAlert } from "lucide-react";
+import { Camera, CheckCircle2, Crop, Download, IdCard, Loader2, Pencil, TriangleAlert } from "lucide-react";
 import { trpc } from "@/lib/trpc";
 import { Button } from "@/components/ui/button";
 import DependentesCampos from "@/components/contratos/Dependentes";
+import EnquadrarFoto from "@/components/contratos/EnquadrarFoto";
 import { maskCPF, maskPhone } from "@shared/masks";
 import { pendenciasDependentes, type Dependente } from "@shared/contratos";
 
@@ -26,6 +27,8 @@ export default function CarteirinhasContrato({ id, status, dependentes, podeEdit
   const [enviandoFoto, setEnviandoFoto] = useState<string | null>(null);
   const input = useRef<HTMLInputElement>(null);
   const alvoFoto = useRef<{ tipo: string; ref: number } | null>(null);
+  /** Foto escolhida, esperando o enquadramento (posicionar o rosto) antes de enviar */
+  const [enquadrar, setEnquadrar] = useState<{ arquivo: File; nome: string } | null>(null);
 
   useEffect(() => {
     if (editando) return;
@@ -40,18 +43,35 @@ export default function CarteirinhasContrato({ id, status, dependentes, podeEdit
   const prontas = (sit?.pessoas ?? []).filter(p => !p.pendencias.length).length;
 
   const escolherFoto = (tipo: string, ref: number) => { alvoFoto.current = { tipo, ref }; input.current?.click(); };
-  const enviarFoto = async (f: File | undefined) => {
+  const nomeDe = (tipo: string, ref: number) => sit?.pessoas.find(p => p.tipo === tipo && p.ref === ref)?.nome ?? "";
+  const escolheuArquivo = (f: File | undefined) => {
+    const alvo = alvoFoto.current;
+    if (input.current) input.current.value = "";
+    if (!f || !alvo) return;
+    if (f.size > 15 * 1024 * 1024) { toast.error("Foto acima de 15 MB"); return; }
+    setEnquadrar({ arquivo: f, nome: nomeDe(alvo.tipo, alvo.ref) });
+  };
+  /** Reenquadrar a foto já enviada */
+  const ajustarFoto = async (tipo: string, ref: number) => {
+    alvoFoto.current = { tipo, ref };
+    try {
+      const r = await fetch(`/api/contratos/${id}/carteirinhas/foto?tipo=${tipo}&ref=${ref}&v=${versaoFoto}`, { credentials: "include" });
+      if (!r.ok) throw new Error("Não foi possível abrir a foto");
+      const b = await r.blob();
+      setEnquadrar({ arquivo: new File([b], "foto.jpg", { type: b.type || "image/jpeg" }), nome: nomeDe(tipo, ref) });
+    } catch (e: any) { toast.error(e.message); }
+  };
+  const enviarFoto = async (f: Blob | undefined) => {
     const alvo = alvoFoto.current;
     if (!f || !alvo) return;
-    if (f.size > 8 * 1024 * 1024) { toast.error("Foto acima de 8 MB"); return; }
     setEnviandoFoto(`${alvo.tipo}-${alvo.ref}`);
     try {
-      const r = await fetch(`/api/contratos/${id}/carteirinhas/foto?tipo=${alvo.tipo}&ref=${alvo.ref}`, { method: "POST", credentials: "include", body: f, headers: { "Content-Type": f.type || "application/octet-stream" } });
+      const r = await fetch(`/api/contratos/${id}/carteirinhas/foto?tipo=${alvo.tipo}&ref=${alvo.ref}`, { method: "POST", credentials: "include", body: f, headers: { "Content-Type": f.type || "image/jpeg" } });
       const j = await r.json().catch(() => ({}));
       if (!r.ok) throw new Error(j.error || "Falha ao enviar a foto");
       toast.success("Foto salva");
       setVersaoFoto(Date.now()); refetch(); utils.contratos.detalhe.invalidate({ id });
-    } catch (e: any) { toast.error(e.message); } finally { setEnviandoFoto(null); if (input.current) input.current.value = ""; }
+    } catch (e: any) { toast.error(e.message); } finally { setEnviandoFoto(null); }
   };
   const baixar = async () => {
     setBaixando(true);
@@ -75,7 +95,8 @@ export default function CarteirinhasContrato({ id, status, dependentes, podeEdit
 
   return (
     <section className="rounded-xl border border-border bg-card p-4 space-y-3">
-      <input ref={input} type="file" accept="image/jpeg,image/png,image/webp" capture="user" hidden onChange={e => enviarFoto(e.target.files?.[0])} />
+      <input ref={input} type="file" accept="image/jpeg,image/png,image/webp" hidden onChange={e => escolheuArquivo(e.target.files?.[0])} />
+      <EnquadrarFoto arquivo={enquadrar?.arquivo ?? null} nome={enquadrar?.nome ?? ""} onCancelar={() => setEnquadrar(null)} onConfirmar={b => { setEnquadrar(null); enviarFoto(b); }} />
       <div className="flex flex-wrap items-center gap-2">
         <h2 className="flex items-center gap-1.5 text-sm font-semibold"><IdCard className="h-4 w-4 text-primary" /> Carteirinhas do condomínio</h2>
         <div className="ml-auto flex gap-1.5">
@@ -111,7 +132,10 @@ export default function CarteirinhasContrato({ id, status, dependentes, podeEdit
                       : <p className="text-xs text-muted-foreground">Será emitida automaticamente{p.temFoto ? "" : " (sem foto: sai com as iniciais)"}</p>}
                 </div>
                 {podeEditar && !encerrado && (
-                  <Button size="sm" variant="ghost" className="h-8 text-xs" onClick={() => escolherFoto(p.tipo, p.ref)}><Camera className="mr-1 h-3.5 w-3.5" /> {p.temFoto ? "Trocar foto" : "Foto"}</Button>
+                  <div className="flex flex-wrap justify-end gap-1">
+                    {p.temFoto && <Button size="sm" variant="ghost" className="h-8 text-xs" onClick={() => ajustarFoto(p.tipo, p.ref)}><Crop className="mr-1 h-3.5 w-3.5" /> Ajustar</Button>}
+                    <Button size="sm" variant="ghost" className="h-8 text-xs" onClick={() => escolherFoto(p.tipo, p.ref)}><Camera className="mr-1 h-3.5 w-3.5" /> {p.temFoto ? "Trocar foto" : "Foto"}</Button>
+                  </div>
                 )}
               </li>
             );

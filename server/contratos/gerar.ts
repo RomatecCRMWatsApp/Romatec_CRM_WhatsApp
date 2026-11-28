@@ -7,7 +7,7 @@ import { avaliarGate, type GateResult } from './gate';
 import type { PlanoContrato } from './plano';
 import { anexar, docxParaPdf, marcaDagua, mergeDocx, sha256, TEXTO_MINUTA } from './render';
 import { anexoDiretrizes, anexoEstatuto, anexoTabelaPagamento, anexoTarifaAgua } from './anexos';
-import { anexoDocumentosPartes, type DocumentoParte, anexoDocumentosOrigem, anexoLicenca, anexoMapa, anexoMemorial, type DadosUnidade, type DocumentoOrigem } from './anexosLote';
+import { anexoCarteirinhas, anexoDocumentosPartes, type DocumentoParte, type FichaCarteirinha, anexoDocumentosOrigem, anexoLicenca, anexoMapa, anexoMemorial, type DadosUnidade, type DocumentoOrigem } from './anexosLote';
 import { docIntermediacao, docTermoConcessao, docDeclaracaoConcessao, docTermoCongelamento } from './docsComissao';
 
 export class GateBloqueadoError extends Error {
@@ -30,6 +30,8 @@ export interface OpcoesGeracao {
   documentosOrigem?: DocumentoOrigem[];
   /** Cópias dos documentos do comprador e do cônjuge enviados na ficha do contrato — Anexo X (sem eles, não entra) */
   documentosPartes?: DocumentoParte[];
+  /** Titular, cônjuge e dependentes: foto, dados, carteirinha e documentos (complemento do Anexo X) */
+  fichasCarteirinhas?: FichaCarteirinha[];
   /** Carteira CRECI e certidão dos corretores — anexas ao Contrato de Intermediação */
   credenciaisCorretor?: DocumentoParte[];
   /** Autorização assinada da proprietária (plano fora do padrão): anexa logo depois do CPCV */
@@ -56,6 +58,7 @@ export async function gerarContratoPdf(ctx: Ctx, plano: PlanoContrato, o: Opcoes
     docIntermediacao(ctx, o.marca),
   ]);
   const partes = await anexoDocumentosPartes(ctx, o.marca, o.documentosPartes ?? []);
+  const carteirinhas = await anexoCarteirinhas(ctx, o.marca, o.fichasCarteirinhas ?? [], { aviso: 'Modelo da carteirinha: o número e o QR de autenticidade passam a valer quando o contrato é assinado.' }).catch((e: any) => { console.warn('[Contrato] anexo das carteirinhas:', e?.message); return null; });
   const credenciais = await anexoDocumentosPartes(ctx, o.marca, o.credenciaisCorretor ?? [], {
     titulo: 'CREDENCIAIS DO CORRETOR INTERMEDIADOR', rodape: `Credenciais do corretor — ${ctx.ctr_numero}`,
     intro: 'Carteira de identidade profissional e certidão de regularidade no Conselho Regional de Corretores de Imóveis do(s) corretor(es) que intermediou(aram) a venda, extraídas do cadastro da gestora (Lei n.º 6.530/1978). Integram o Contrato de Intermediação.',
@@ -70,7 +73,7 @@ export async function gerarContratoPdf(ctx: Ctx, plano: PlanoContrato, o: Opcoes
   const declaracao = plano.concessao ? await docDeclaracaoConcessao(ctx, plano, o.marca) : null;
   // Plano C com o complemento congelado: termo de anuência da proprietária, logo depois do CPCV (mesma rodada de assinaturas)
   const congelamento = !plano.concessao && plano.complemento_modo === 'congelado' ? await docTermoCongelamento(ctx, plano, o.marca) : null;
-  let pdf = await anexar(principal, [...(o.autorizacaoPdf ? [o.autorizacaoPdf] : []), ...(termo ? [termo] : []), ...(declaracao ? [declaracao] : []), ...(congelamento ? [congelamento] : []), memorial, tabela, estatuto, diretrizes, mapa, licenca, ...(tarifaAgua ? [tarifaAgua] : []), origem, ...(partes ? [partes] : []), ...(termo ? [] : [intermediacao, ...(credenciais ? [credenciais] : [])])]);
+  let pdf = await anexar(principal, [...(o.autorizacaoPdf ? [o.autorizacaoPdf] : []), ...(termo ? [termo] : []), ...(declaracao ? [declaracao] : []), ...(congelamento ? [congelamento] : []), memorial, tabela, estatuto, diretrizes, mapa, licenca, ...(tarifaAgua ? [tarifaAgua] : []), origem, ...(partes ? [partes] : []), ...(carteirinhas ? [carteirinhas] : []), ...(termo ? [] : [intermediacao, ...(credenciais ? [credenciais] : [])])]);
   if (minuta) pdf = await marcaDagua(pdf, TEXTO_MINUTA);
   else if (o.previaSemValor) pdf = await marcaDagua(pdf, o.previaSemValor);
   return { pdf, sha256: sha256(pdf), gate };

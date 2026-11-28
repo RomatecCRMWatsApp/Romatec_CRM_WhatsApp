@@ -137,7 +137,7 @@ export interface CartaoImpresso {
 export type FormatoCarteirinha = 'cr80' | 'a4';
 
 /** CR80 = uma face por página (gráfica/PVC); A4 = 4 por folha, frente e verso lado a lado (recortar, dobrar, plastificar) */
-export async function renderCarteirinhas(cartoes: CartaoImpresso[], formato: FormatoCarteirinha = 'cr80', opcoes: { rascunho?: boolean } = {}): Promise<Buffer> {
+export async function renderCarteirinhas(cartoes: CartaoImpresso[], formato: FormatoCarteirinha = 'cr80', opcoes: { rascunho?: boolean; tarja?: string } = {}): Promise<Buffer> {
   const { novoKit, qrPng, quebrar, texto, textoCentro, retArredondado, COR, A4 } = await import('../financeiro/render/comum');
   const { CONTATO_PADRAO } = await import('../financeiro/render/documentos');
   const { rgb, degrees } = await import('pdf-lib');
@@ -145,8 +145,8 @@ export async function renderCarteirinhas(cartoes: CartaoImpresso[], formato: For
   const [W, H] = CR80;
   /** Corretor baixa só rascunho: tarja diagonal em cada face (o oficial é do escritório e do empreendedor) */
   const tarja = (pg: any, x0: number, y0: number) => {
-    if (!opcoes.rascunho) return;
-    const t = 'RASCUNHO · SEM VALIDADE', tam = 11, larg = k.fb.widthOfTextAtSize(t, tam), ang = Math.atan2(H, W);
+    if (!opcoes.rascunho && !opcoes.tarja) return;
+    const t = opcoes.tarja ?? 'RASCUNHO · SEM VALIDADE', tam = opcoes.tarja ? 9 : 11, larg = k.fb.widthOfTextAtSize(t, tam), ang = Math.atan2(H, W);
     const cx = x0 + W / 2, cy = y0 + H / 2;
     pg.drawRectangle({ x: x0, y: y0, width: W, height: H, color: rgb(1, 1, 1), opacity: 0.18 });
     pg.drawText(t, {
@@ -346,4 +346,57 @@ export async function fotoDaCarteirinha(token: string): Promise<Buffer | null> {
   const r = await carteiraDoToken(token).catch(() => null);
   if (!r?.p?.foto) return null;
   return (await lerArquivo(r.p.foto))?.buf ?? null;
+}
+
+// ─── Anexo do contrato ───────────────────────────────────────────────────────
+
+const mascararCpf = (cpf: string) => { const d = String(cpf ?? '').replace(/\D/g, ''); return d.length === 11 ? `${d.slice(0, 3)}.${d.slice(3, 6)}.${d.slice(6, 9)}-${d.slice(9)}` : ''; };
+
+/**
+ * Fichas para o "Complemento do Anexo X" do contrato: titular, cônjuge e dependentes com a foto (como enquadrada na
+ * tela), os dados, a carteirinha como vai sair (modelo, com o número previsto) e os documentos do dependente.
+ */
+export async function fichasCarteirinhasDoContrato(contratoId: number): Promise<import('./anexosLote').FichaCarteirinha[]> {
+  const { c, emp, lote } = await contexto(contratoId);
+  const pessoas = await pessoasDaCarteirinha(contratoId);
+  const deps = new Map((await dependentesDo(contratoId)).map(x => [x.id, x]));
+  const { listarAnexos, lerAnexo } = await import('./documentosContrato');
+  const anexos = (await listarAnexos(contratoId)).filter(a => a.alvo === 'dependente');
+  const sigla = String(c.numero).split('-')[0] || String(emp?.slug ?? 'XX').slice(0, 2).toUpperCase();
+  const unidade = `Chácara ${c.loteCodigo}${lote?.quadra ? ` · Quadra ${lote.quadra}` : ''}`;
+  const todas: any[] = await (await getDb() as any).select().from(carteiras).where(eq(carteiras.contratoId, contratoId));
+  const j = await juridicoDe(c.empreendimentoId);
+  const meses = Number((j.defaults as any)?.validade_carteira_meses) || 24;
+  const out: import('./anexosLote').FichaCarteirinha[] = [];
+  for (let i = 0; i < pessoas.length; i++) { const p = pessoas[i];
+    const vigente = todas.filter(x => x.titularTipo === p.tipo && Number(x.titularId) === p.ref && x.status === 'ativa').sort((a, b) => b.id - a.id)[0];
+    const cartao: CartaoImpresso = {
+      nome: p.nome, vinculo: p.vinculo, unidade, foto: p.foto, contratoNumero: c.numero, empreendimento: String(emp?.nome ?? ''),
+      numero: vigente?.numero ?? `${sigla}-${c.loteCodigo}-${String(i + 1).padStart(2, '0')}`,
+      validade: vigente ? String(vigente.validade).slice(0, 10) : somarMeses(hojeIso(), meses),
+      qrToken: vigente?.qrToken ?? '0'.repeat(32),
+    };
+    const foto = p.foto ? await (async () => { try { const a = await lerArquivo(p.foto!); if (!a) return null; const sharp = (await import('sharp')).default; return await sharp(a.buf).rotate().resize(450, 600, { fit: 'cover' }).jpeg({ quality: 85 }).toBuffer(); } catch { return null; } })() : null;
+    const detalhes: string[] = [];
+    const documentos: import('./anexosLote').DocumentoParte[] = [];
+    if (p.tipo === 'dependente') {
+      const x = deps.get(p.ref);
+      if (x?.cpf) detalhes.push(`CPF: ${mascararCpf(x.cpf)}`);
+      if (x?.nascimento) detalhes.push(`Nascimento: ${dataBR(x.nascimento)}`);
+      const tels = [x?.telefone1, x?.telefone2].filter(Boolean).join(' · ');
+      if (tels) detalhes.push(`Telefone: ${tels}`);
+      if (x?.email) detalhes.push(`E-mail: ${x.email}`);
+      for (const a of anexos.filter(a => a.dependenteId === p.ref)) {
+        const f = await lerAnexo(contratoId, a.id).catch(() => null);
+        if (f) documentos.push({ rotulo: `${a.rotulo} — ${p.nome}`, nome: f.nome, mime: f.mime, conteudo: f.buf });
+      }
+    }
+    detalhes.push(`Carteirinha n.º ${cartao.numero}${vigente ? ` · válida até ${dataBR(cartao.validade)}` : ' (prevista)'}`);
+    out.push({
+      nome: p.nome, vinculo: p.vinculo, detalhes, foto, documentos,
+      cartao: await renderCarteirinhas([cartao], 'cr80', { tarja: vigente ? undefined : 'MODELO · EMITIDA APÓS A ASSINATURA' }).catch(() => null),
+      notaDocumentos: p.tipo === 'dependente' ? undefined : 'Documentos pessoais no Anexo X (documentos das partes).',
+    });
+  }
+  return out;
 }

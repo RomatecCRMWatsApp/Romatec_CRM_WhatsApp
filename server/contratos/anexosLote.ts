@@ -699,3 +699,97 @@ export async function anexoDocumentosPartes(ctx: Ctx, marca: string, docs: Docum
   for (const b of blocos) await b.montar();
   return Buffer.from(await doc.save({ useObjectStreams: false }));
 }
+
+/** Página de cada pessoa com carteirinha: foto, dados, a carteirinha (frente e verso) e os documentos */
+export interface FichaCarteirinha {
+  nome: string; vinculo: string; detalhes: string[]; foto: Buffer | null;
+  /** PDF da carteirinha em CR80: página 1 = frente, página 2 = verso */
+  cartao: Buffer | null;
+  documentos: DocumentoParte[];
+  /** Titular e cônjuge: os documentos já estão no Anexo X */
+  notaDocumentos?: string;
+}
+
+/**
+ * Complemento do Anexo X — carteirinhas do condomínio: uma página por pessoa (titular, cônjuge e dependentes) com a
+ * foto 3×4 no alto, a descrição, a carteirinha (frente e verso) e, logo abaixo, o documento; os demais documentos
+ * seguem nas páginas seguintes.
+ */
+export async function anexoCarteirinhas(ctx: Ctx, marca: string, fichas: FichaCarteirinha[], o: { aviso?: string } = {}): Promise<Buffer | null> {
+  if (!fichas.length) return null;
+  const { doc, f, fb, pagina } = await base(`Carteirinhas e dependentes — ${ctx.ctr_numero}`, marca);
+  const L = X1 - X0;
+  const extra = async (d: DocumentoParte) => {
+    try {
+      if (/pdf/i.test(String(d.mime ?? '')) || /\.pdf$/i.test(d.nome)) {
+        const src = await PDFDocument.load(d.conteudo, { ignoreEncryption: true });
+        (await doc.copyPages(src, src.getPageIndices())).forEach(pg => doc.addPage(pg));
+        return;
+      }
+      const img = await imagemParaPdf(doc, d);
+      const pg = doc.addPage(A4);
+      pg.drawText(d.rotulo.slice(0, 110), { x: 40, y: A4[1] - 34, size: 9, font: fb, color: VERDE });
+      const area = [A4[0] - 80, A4[1] - 100] as const;
+      const k = Math.min(area[0] / img.width, area[1] / img.height, 2);
+      pg.drawImage(img, { x: (A4[0] - img.width * k) / 2, y: 40 + (area[1] - img.height * k) / 2, width: img.width * k, height: img.height * k });
+    } catch (e: any) { console.warn(`[Contrato] documento "${d.nome}" (carteirinhas) não abriu:`, e?.message); }
+  };
+  for (const fi of fichas) {
+    const { p, y: y0, base: yBase } = pagina('COMPLEMENTO DO ANEXO X — CARTEIRINHAS DO CONDOMÍNIO', subtitulo(ctx));
+    let y = y0 - 4;
+    // Foto 3×4 + descrição
+    const fw = 84, fh = 112;
+    p.drawRectangle({ x: X0 - 1.5, y: y - fh - 1.5, width: fw + 3, height: fh + 3, color: DOURADO });
+    if (fi.foto) {
+      try {
+        const img = await doc.embedJpg(fi.foto).catch(() => doc.embedPng(fi.foto!));
+        p.drawImage(img, { x: X0, y: y - fh, width: fw, height: fh });
+      } catch { p.drawRectangle({ x: X0, y: y - fh, width: fw, height: fh, color: CREME }); }
+    } else {
+      p.drawRectangle({ x: X0, y: y - fh, width: fw, height: fh, color: CREME });
+      p.drawText('sem foto', { x: X0 + 22, y: y - fh / 2, size: 8, font: f, color: CINZA });
+    }
+    const xt = X0 + fw + 16, lt = X1 - xt;
+    let yt = y - 12;
+    for (const l of quebrar(fb, fi.nome.toUpperCase(), 12, lt).slice(0, 2)) { p.drawText(l, { x: xt, y: yt, size: 12, font: fb, color: VERDE }); yt -= 15; }
+    p.drawText(fi.vinculo, { x: xt, y: yt, size: 9.5, font: fb, color: DOURADO }); yt -= 15;
+    for (const d of fi.detalhes) for (const l of quebrar(f, d, 8.6, lt)) { p.drawText(l, { x: xt, y: yt, size: 8.6, font: f }); yt -= 12; }
+    y -= fh + 22;
+    // Carteirinha: frente e verso lado a lado
+    if (fi.cartao) {
+      try {
+        const src = await PDFDocument.load(fi.cartao);
+        const [fr, vs] = await doc.embedPdf(src, [0, 1]);
+        const gap = 12, w = (L - gap) / 2, k = w / fr.width, h = fr.height * k;
+        p.drawText('Carteirinha do condomínio — frente e verso', { x: X0, y, size: 9, font: fb, color: VERDE });
+        y -= 8 + h;
+        p.drawPage(fr, { x: X0, y, width: w, height: h });
+        p.drawPage(vs, { x: X0 + w + gap, y, width: w, height: h });
+        y -= 14;
+        if (o.aviso) { for (const l of quebrar(f, o.aviso, 7.4, L)) { p.drawText(l, { x: X0, y, size: 7.4, font: f, color: CINZA }); y -= 10; } y -= 6; }
+      } catch (e: any) { console.warn('[Contrato] carteirinha no anexo:', e?.message); }
+    }
+    // Documento: o primeiro (imagem) cabe aqui; PDF e os demais vão nas páginas seguintes
+    const docs = [...fi.documentos];
+    p.drawText('Documento', { x: X0, y, size: 9, font: fb, color: VERDE });
+    y -= 6;
+    const primeiroNaPagina = docs.length && !/pdf/i.test(String(docs[0].mime ?? '')) && !/\.pdf$/i.test(docs[0].nome);
+    const seguem = docs.slice(primeiroNaPagina ? 1 : 0);
+    if (seguem.length) { y -= 11; p.drawText(`Na(s) folha(s) seguinte(s): ${seguem.map(d => d.rotulo).join('; ')}`.slice(0, 160), { x: X0, y, size: 7.6, font: f, color: CINZA }); }
+    if (fi.notaDocumentos && !docs.length) {
+      for (const l of quebrar(f, fi.notaDocumentos, 8.2, L)) { y -= 11; p.drawText(l, { x: X0, y, size: 8.2, font: f, color: CINZA }); }
+    } else if (!docs.length) {
+      y -= 11; p.drawText('Documento ainda não enviado.', { x: X0, y, size: 8.2, font: f, color: CINZA });
+    } else if (primeiroNaPagina) {
+      const d0 = docs.shift()!;
+      try {
+        const img = await imagemParaPdf(doc, d0);
+        y -= 11; p.drawText(d0.rotulo.slice(0, 110), { x: X0, y, size: 8, font: f, color: CINZA });
+        const ah = y - 6 - yBase, k = Math.min(L / img.width, ah / img.height, 2);
+        if (k > 0) p.drawImage(img, { x: X0 + (L - img.width * k) / 2, y: y - 6 - img.height * k, width: img.width * k, height: img.height * k });
+      } catch { y -= 11; p.drawText(`${d0.rotulo} (arquivo ilegível — reenviar)`, { x: X0, y, size: 8.2, font: f, color: CINZA }); }
+    }
+    for (const d of docs) await extra(d);
+  }
+  return Buffer.from(await doc.save({ useObjectStreams: false }));
+}

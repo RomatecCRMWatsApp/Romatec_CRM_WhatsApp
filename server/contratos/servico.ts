@@ -474,7 +474,7 @@ export async function credenciaisAnexoDoContrato(contratoId: number) {
   return out;
 }
 
-/** Documentos do comprador e do cônjuge enviados na ficha do contrato (os dos dependentes ficam nas carteirinhas) */
+/** Documentos do comprador e do cônjuge enviados na ficha do contrato (os dos dependentes vão no complemento do Anexo X, com as carteirinhas) */
 export async function documentosPartesDoContrato(contratoId: number) {
   const { listarAnexos, lerAnexo } = await import('./documentosContrato');
   const { comprador, conjuge } = await pessoasDe(contratoId);
@@ -500,7 +500,8 @@ export async function gerarVersao(contratoId: number, alvo: 'minuta' | 'definiti
   const documentosOrigem = await documentosOrigemDoEmpreendimento(c.empreendimentoId);
   const documentosPartes = await documentosPartesDoContrato(contratoId);
   const credenciaisCorretor = await credenciaisAnexoDoContrato(contratoId).catch(() => []);
-  const { pdf, sha256, gate } = await gerarContratoPdf(ctx, plano, { alvo, modelo, marca, unidade, licenca: o.licenca, documentosOrigem, documentosPartes, credenciaisCorretor, autorizacaoPdf });
+  const fichasCarteirinhas = await (await import('./carteirinhas')).fichasCarteirinhasDoContrato(contratoId).catch((e: any) => { console.warn('[Contrato] fichas das carteirinhas:', e?.message); return []; });
+  const { pdf, sha256, gate } = await gerarContratoPdf(ctx, plano, { alvo, modelo, marca, unidade, licenca: o.licenca, documentosOrigem, documentosPartes, fichasCarteirinhas, credenciaisCorretor, autorizacaoPdf });
   const versoes: any[] = await d.select({ versao: contratoVersoes.versao }).from(contratoVersoes).where(eq(contratoVersoes.contratoId, contratoId));
   const versao = versoes.reduce((m, v) => Math.max(m, Number(v.versao)), 0) + 1;
   const chave = `contratos/${contratoId}/v${String(versao).padStart(3, '0')}-${alvo}.pdf`;

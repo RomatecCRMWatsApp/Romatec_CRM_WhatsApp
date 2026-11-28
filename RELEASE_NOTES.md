@@ -3,6 +3,16 @@
 Cada versão nova vai no TOPO. Depois rode `npm run release` (valida e atualiza o package.json);
 ao subir, o servidor grava a versão no banco e todos recebem o aviso "Novidades da versão".
 
+## 1.214.0 — 2026-11-28
+tipo: minor
+obrigatoria: nao
+titulo: Carteirinhas e documentos dos dependentes dentro do contrato, com a foto enquadrada
+publico: todos
+
+### Novo
+- Contrato › Carteirinhas: ao enviar a foto, abre a tela de enquadrar — arraste para centralizar o rosto, aproxime (ou faça pinça no celular) e gire. A foto sai exatamente assim na carteirinha e no contrato. Para fotos já enviadas, use "Ajustar".
+- Minuta e contrato: novo "Complemento do Anexo X — Carteirinhas do condomínio", com uma página por pessoa (titular, cônjuge e cada dependente): a foto no alto, os dados, a carteirinha (frente e verso, como modelo até a assinatura) e o documento do dependente logo abaixo; os demais documentos seguem nas folhas seguintes.
+
 ## 1.213.0 — 2026-11-28
 tipo: minor
 obrigatoria: nao
