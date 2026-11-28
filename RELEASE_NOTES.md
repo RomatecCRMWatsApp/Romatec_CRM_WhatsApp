@@ -3,6 +3,15 @@
 Cada versão nova vai no TOPO. Depois rode `npm run release` (valida e atualiza o package.json);
 ao subir, o servidor grava a versão no banco e todos recebem o aviso "Novidades da versão".
 
+## 1.213.0 — 2026-11-28
+tipo: minor
+obrigatoria: nao
+titulo: Link da proposta com imagem e nome do plano no WhatsApp
+publico: todos
+
+### Novo
+- Simulador › Proposta PDF › Enviar pelo WhatsApp: o link agora aparece com a imagem do financiamento e o nome da proposta (Proposta A — Plano 13º, Proposta B — Prazo longo, Proposta C — Entrada parcelada, Proposta Entrada 30%) e a chácara. Ao tocar, abre o PDF como antes.
+
 ## 1.212.0 — 2026-11-28
 tipo: minor
 obrigatoria: nao

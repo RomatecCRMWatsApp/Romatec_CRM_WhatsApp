@@ -7,7 +7,7 @@ import { AlternadorMapa, Mapa3DEmpreendimento } from "./Mapa3DEmpreendimento";
 import EnviarWhatsAppModal from "@/components/EnviarWhatsAppModal";
 import { exibirTelefoneBR } from "@shared/telefone";
 import { brl, vencimento, type SeloLote } from "@shared/simulador";
-import { CONDICOES, ROTULO_CONDICAO, ROTULO_LINHA, cronograma, divisaoComissaoLancamento, planosDaCondicao, prazosDaCondicao, textoCondicao, type CondicaoPagamento, type PlanoCondicao } from "@shared/condicoesLancamento";
+import { CONDICOES, ROTULO_CONDICAO, tituloProposta, ROTULO_LINHA, cronograma, divisaoComissaoLancamento, planosDaCondicao, prazosDaCondicao, textoCondicao, type CondicaoPagamento, type PlanoCondicao } from "@shared/condicoesLancamento";
 import type { LotePainel } from "@/components/empreendimento/PainelLote";
 import { Calculator, Download, FileText, Link2, Send, X } from "lucide-react";
 import { CODIGO_LOTE } from "@shared/lotes";
@@ -378,7 +378,7 @@ export default function Simulador({ slug, lotes, ruas, perimetro, destinoSugerid
               {!vendido && plano && (
                 <AcoesPdf compacto rotulo="Proposta PDF" url={urlProposta}
                   nomeArquivo={`PROPOSTA-${codigo}-${condicao === "padrao" ? "ENTRADA-30" : `PLANO-${condicao}`}-${prazo}X.pdf`}
-                  mensagem={`Proposta da Chácara ${codigo} — Condomínio de Chácaras Bom Jardims${condicao !== "padrao" ? ` (${ROTULO_CONDICAO[condicao].curto})` : ""}`} />
+                  mensagem={`${tituloProposta(condicao)} — Chácara ${codigo}, Condomínio de Chácaras Bom Jardims`} />
               )}
               <Button size="sm" variant="outline" disabled={vendido || !plano} className="border-[color:var(--c-25d366)]/40 text-[color:var(--c-1fa855)] hover:text-[color:var(--c-1fa855)]" onClick={() => setModal("whatsapp")}><Send className="mr-1 h-4 w-4" /> Enviar no WhatsApp</Button>
               <Button size="sm" variant="outline" disabled={vendido || !plano} onClick={() => setModal("lead")}><Link2 className="mr-1 h-4 w-4" /> Vincular ao lead</Button>

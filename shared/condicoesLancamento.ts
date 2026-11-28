@@ -51,6 +51,16 @@ export const ROTULO_CONDICAO: Record<CondicaoPagamento, { curto: string; titulo:
   C: { curto: 'Plano C', titulo: 'Plano C — Entrada parcelada', resumo: 'Entrada de R$ 10 mil e o resto da entrada em até 36× sem juros, junto com a parcela.' },
 };
 
+/** Nome da proposta no link do WhatsApp: "Proposta A — Plano 13º", "Proposta Entrada 30%" */
+export function tituloProposta(cond: CondicaoPagamento): string {
+  return cond === 'padrao' ? 'Proposta Entrada 30%' : ROTULO_CONDICAO[cond].titulo.replace(/^Plano /, 'Proposta ');
+}
+
+/** Link do WhatsApp com prévia (imagem + nome da proposta): mesma assinatura do PDF, outra porta de entrada */
+export function caminhoPaginaProposta(caminhoPdfAssinado: string): string {
+  return caminhoPdfAssinado.replace(/^\/api\/simulador\/proposta\.pdf\?/, '/proposta?');
+}
+
 export function condicaoValida(v: unknown): v is CondicaoPagamento {
   return typeof v === 'string' && (CONDICOES as string[]).includes(v);
 }

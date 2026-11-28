@@ -217,6 +217,34 @@ export function registrarRotasFinanceiro(app: Express) {
     }
   });
 
+  // Link da proposta enviado pelo WhatsApp: página com prévia (imagem do financiamento + nome da proposta) que abre o PDF.
+  // A assinatura (_u/_e/_s) segue intacta para o PDF; a página não mostra valores, só o nome do plano e a chácara.
+  app.get('/proposta', async (req: Request, res: Response) => {
+    const { tituloProposta, ROTULO_CONDICAO, condicaoValida } = await import('../../shared/condicoesLancamento');
+    const cond = condicaoValida(req.query.condicao) ? req.query.condicao : 'padrao';
+    const lote = typeof req.query.lote === 'string' && /^[A-Za-z0-9]{2,10}$/.test(req.query.lote) ? req.query.lote.toUpperCase() : '';
+    const qs = req.originalUrl.includes('?') ? req.originalUrl.slice(req.originalUrl.indexOf('?')) : '';
+    const destino = `/api/simulador/proposta.pdf${qs}`;
+    const base = (process.env.APP_PUBLIC_URL || `${req.protocol}://${req.get('host')}`).replace(/\/+$/, '');
+    const esc = (t: string) => t.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    const titulo = `${tituloProposta(cond)}${lote ? ` · Chácara ${lote}` : ''} — Bom Jardims`;
+    const desc = `${ROTULO_CONDICAO[cond].resumo} Toque para abrir a proposta em PDF.`;
+    const img = `${base}/bom-jardims/og-proposta-${cond === 'padrao' ? 'padrao' : cond.toLowerCase()}.jpg`;
+    res.setHeader('Cache-Control', 'no-store');
+    res.setHeader('X-Robots-Tag', 'noindex');
+    res.type('html').send(
+      `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">` +
+      `<title>${esc(titulo)}</title><meta name="description" content="${esc(desc)}">` +
+      `<meta property="og:type" content="website"><meta property="og:site_name" content="Romatec Imóveis">` +
+      `<meta property="og:title" content="${esc(titulo)}"><meta property="og:description" content="${esc(desc)}">` +
+      `<meta property="og:image" content="${esc(img)}"><meta property="og:image:secure_url" content="${esc(img)}">` +
+      `<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="${esc(tituloProposta(cond))}">` +
+      `<meta name="twitter:card" content="summary_large_image"><meta http-equiv="refresh" content="0;url=${esc(destino)}"></head>` +
+      `<body style="font-family:system-ui,sans-serif;background:#0d1f17;color:#f5eedc;display:grid;place-items:center;min-height:90vh;margin:0;padding:16px;text-align:center">` +
+      `<div><h1 style="font-size:20px">${esc(titulo)}</h1><p><a style="color:#e8c05c" href="${esc(destino)}">Abrir a proposta em PDF</a></p></div></body></html>`,
+    );
+  });
+
   // Link assinado (30 dias) para quem recebe por WhatsApp abrir sem login: gera com as permissões de quem compartilhou,
   // e para de abrir se essa pessoa for desativada ou perder o acesso
   app.get('/api/public/comissao/tabela.pdf', async (req: Request, res: Response) => {

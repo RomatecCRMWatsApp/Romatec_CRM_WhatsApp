@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { perfilDe } from "@shared/equipe";
 import { maskPhone } from "@shared/masks";
+import { caminhoPaginaProposta } from "@shared/condicoesLancamento";
 import { trpc } from "@/lib/trpc";
 
 interface Props {
@@ -40,7 +41,8 @@ export function AcoesPdf({ url, nomeArquivo, linkPublico, mensagem, compacto, ro
 
   const link = async () => {
     const r = linkPublico ? await linkPublico() : await gerarLink.mutateAsync({ caminho: url });
-    return { url: new URL(r.caminho, window.location.origin).toString(), dias: r.validadeDias };
+    // Proposta do simulador: o link abre uma página com prévia (imagem + nome da proposta) que leva ao PDF
+    return { url: new URL(caminhoPaginaProposta(r.caminho), window.location.origin).toString(), dias: r.validadeDias };
   };
   // O PDF gerado fica guardado: se o celular recusar o compartilhamento depois da espera, o segundo toque é imediato
   const cache = useRef<{ url: string; f: File } | null>(null);
