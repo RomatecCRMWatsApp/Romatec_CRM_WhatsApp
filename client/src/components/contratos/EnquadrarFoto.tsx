@@ -37,12 +37,12 @@ export default function EnquadrarFoto({ arquivo, nome, onCancelar, onConfirmar }
   const cobre = Math.max(QW / lados[0], QH / lados[1]);
   const escala = cobre * zoom;
   const dw = lados[0] * escala, dh = lados[1] * escala;
-  // Não deixa aparecer fundo vazio dentro da moldura
+  // Arraste livre (o vazio é coberto pela própria foto desfocada); só não deixa a foto sair inteira da moldura
   const limitar = (p: { x: number; y: number }, z = zoom) => {
-    const e = cobre * z, mx = Math.max(0, (lados[0] * e - QW) / 2), my = Math.max(0, (lados[1] * e - QH) / 2);
+    const e = cobre * z, mx = (lados[0] * e + QW) / 2 - 40, my = (lados[1] * e + QH) / 2 - 40;
     return { x: Math.min(mx, Math.max(-mx, p.x)), y: Math.min(my, Math.max(-my, p.y)) };
   };
-  const mudarZoom = (z: number) => { const nz = Math.min(4, Math.max(1, z)); setZoom(nz); setPos(p => limitar(p, nz)); };
+  const mudarZoom = (z: number) => { const nz = Math.min(4, Math.max(0.5, z)); setZoom(nz); setPos(p => limitar(p, nz)); };
 
   const desce = (e: React.PointerEvent) => {
     (e.target as Element).setPointerCapture(e.pointerId);
@@ -77,6 +77,15 @@ export default function EnquadrarFoto({ arquivo, nome, onCancelar, onConfirmar }
     cv.width = SAIDA_W; cv.height = SAIDA_H;
     const ctx = cv.getContext("2d")!;
     ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, SAIDA_W, SAIDA_H);
+    // Fundo: a própria foto ampliada e desfocada (cobre o vazio quando o rosto é deslocado ou a foto é afastada)
+    ctx.save();
+    ctx.translate(SAIDA_W / 2, SAIDA_H / 2);
+    ctx.rotate((giro * Math.PI) / 180);
+    ctx.filter = "blur(24px) brightness(0.85)";
+    const fw = img.naturalWidth * cobre * k * 1.15, fh = img.naturalHeight * cobre * k * 1.15;
+    ctx.drawImage(img, -fw / 2, -fh / 2, fw, fh);
+    ctx.restore();
+    ctx.filter = "none";
     ctx.translate(SAIDA_W / 2 + pos.x * k, SAIDA_H / 2 + pos.y * k);
     ctx.rotate((giro * Math.PI) / 180);
     const w = img.naturalWidth * escala * k, h = img.naturalHeight * escala * k;
@@ -88,11 +97,19 @@ export default function EnquadrarFoto({ arquivo, nome, onCancelar, onConfirmar }
     <Dialog open={!!arquivo} onOpenChange={o => { if (!o) onCancelar(); }}>
       <DialogContent className="max-w-sm">
         <DialogHeader><DialogTitle>Enquadrar a foto — {nome}</DialogTitle></DialogHeader>
-        <p className="text-xs text-muted-foreground">Arraste para centralizar o rosto e aproxime até o rosto e os ombros ocuparem a moldura. Sai assim na carteirinha e no contrato.</p>
+        <p className="text-xs text-muted-foreground">Arraste a foto para encaixar o rosto na guia, aproxime ou afaste (barra ou dois dedos) e gire se precisar. Sai assim na carteirinha e no contrato.</p>
         <div className="mx-auto overflow-hidden rounded-lg border-2 border-[var(--rt-gold)] bg-black/40 touch-none select-none"
           style={{ width: QW, height: QH, position: "relative", cursor: "grab" }}
           onPointerDown={desce} onPointerMove={move} onPointerUp={sobe} onPointerCancel={sobe}
           onWheel={e => mudarZoom(zoom * (e.deltaY < 0 ? 1.08 : 1 / 1.08))}>
+          {img && (
+            <img src={img.src} alt="" draggable={false} aria-hidden
+              style={{
+                position: "absolute", left: "50%", top: "50%", maxWidth: "none", filter: "blur(10px) brightness(0.85)",
+                width: img.naturalWidth * cobre * 1.15, height: img.naturalHeight * cobre * 1.15,
+                transform: `translate(-50%, -50%) rotate(${giro}deg)`,
+              }} />
+          )}
           {img && (
             <img src={img.src} alt="" draggable={false}
               style={{
@@ -106,7 +123,7 @@ export default function EnquadrarFoto({ arquivo, nome, onCancelar, onConfirmar }
         </div>
         <div className="flex items-center justify-center gap-2">
           <Button size="icon" variant="outline" className="h-9 w-9" onClick={() => mudarZoom(zoom / 1.15)} aria-label="Afastar"><Minus className="h-4 w-4" /></Button>
-          <input type="range" min={1} max={4} step={0.01} value={zoom} onChange={e => mudarZoom(Number(e.target.value))} className="w-32 accent-[var(--rt-gold)]" aria-label="Aproximar" />
+          <input type="range" min={0.5} max={4} step={0.01} value={zoom} onChange={e => mudarZoom(Number(e.target.value))} className="w-32 accent-[var(--rt-gold)]" aria-label="Aproximar" />
           <Button size="icon" variant="outline" className="h-9 w-9" onClick={() => mudarZoom(zoom * 1.15)} aria-label="Aproximar"><Plus className="h-4 w-4" /></Button>
           <Button size="icon" variant="outline" className="h-9 w-9" onClick={() => { setGiro(g => (g + 90) % 360); setPos({ x: 0, y: 0 }); setZoom(1); }} aria-label="Girar"><RotateCw className="h-4 w-4" /></Button>
         </div>

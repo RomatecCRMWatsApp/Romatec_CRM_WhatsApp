@@ -3,6 +3,15 @@
 Cada versão nova vai no TOPO. Depois rode `npm run release` (valida e atualiza o package.json);
 ao subir, o servidor grava a versão no banco e todos recebem o aviso "Novidades da versão".
 
+## 1.214.1 — 2026-11-28
+tipo: patch
+obrigatoria: nao
+titulo: Enquadrar a foto: agora dá para arrastar
+publico: todos
+
+### Correções
+- Contrato › Carteirinhas › Ajustar: a foto agora se move em qualquer direção (antes só girava) e dá para afastar além do tamanho original. O espaço que sobra é preenchido com a própria foto desfocada.
+
 ## 1.214.0 — 2026-11-28
 tipo: minor
 obrigatoria: nao
