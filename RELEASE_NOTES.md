@@ -3,6 +3,16 @@
 Cada versão nova vai no TOPO. Depois rode `npm run release` (valida e atualiza o package.json);
 ao subir, o servidor grava a versão no banco e todos recebem o aviso "Novidades da versão".
 
+## 1.212.0 — 2026-11-28
+tipo: minor
+obrigatoria: nao
+titulo: Convite do Recrutamento chega a quem nunca falou com o número
+publico: admin
+
+### Novo
+- Recrutamento: cada convite mostra se o WhatsApp foi enviado, entregue, lido ou se não chegou (com o motivo). Quando não chega, o card avisa para copiar o Link e mandar pelo seu WhatsApp.
+- Recrutamento: com o WhatsApp oficial, o convite sai pelo modelo de mensagem aprovado pela Meta, que chega mesmo para quem nunca conversou com o número. Basta aprovar o modelo no WhatsApp Manager e informar o nome dele no Railway (WHATSAPP_CLOUD_TEMPLATE_CONVITE).
+
 ## 1.211.3 — 2026-11-28
 tipo: patch
 obrigatoria: nao

@@ -1342,6 +1342,11 @@ export const recrutamentos = mysqlTable("recrutamentos", {
   decididoEm: datetime("decididoEm"),
   decididoPor: int("decididoPor"),
   motivo: varchar("motivo", { length: 300 }),
+  /** Id da mensagem do convite no WhatsApp oficial (casa com o status de entrega do webhook) */
+  conviteMsgId: varchar("conviteMsgId", { length: 120 }),
+  /** enviado | entregue | lido | falhou */
+  conviteEntrega: varchar("conviteEntrega", { length: 12 }),
+  conviteErro: varchar("conviteErro", { length: 300 }),
   createdAt: timestamp("createdAt").defaultNow().notNull(),
   updatedAt: timestamp("updatedAt").defaultNow().notNull(),
 }, (t) => ({

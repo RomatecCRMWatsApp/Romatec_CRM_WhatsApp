@@ -159,6 +159,14 @@ function Conferir({ id, onFechar, onAcesso }: { id: number; onFechar: () => void
   );
 }
 
+/** Entrega do convite no WhatsApp oficial (vem do webhook da Meta) */
+const ENTREGA: Record<string, { rotulo: string; cor: string }> = {
+  enviado: { rotulo: "WhatsApp: enviado", cor: "bg-muted text-muted-foreground" },
+  entregue: { rotulo: "WhatsApp: entregue", cor: "bg-ok-500/15 text-ok-300" },
+  lido: { rotulo: "WhatsApp: lido", cor: "bg-ok-500/25 text-ok-200" },
+  falhou: { rotulo: "WhatsApp: não chegou", cor: "bg-danger-500/15 text-danger-300" },
+};
+
 /** Recrutamento de corretores, secretárias e empreendedores — administrador e secretária */
 export default function Recrutamento() {
   const utils = trpc.useUtils();
@@ -217,11 +225,17 @@ export default function Recrutamento() {
                 <b>{r.nome}</b>
                 <span className="text-xs text-muted-foreground">{ROTULO_PERFIL_RECRUTAMENTO[r.perfil]} · {maskPhone(r.telefone)}{r.empreendimentoSlug ? ` · ${emps?.find(e => e.slug === r.empreendimentoSlug)?.nome ?? r.empreendimentoSlug}` : ""}</span>
                 <span className={`rounded-full px-2 py-0.5 text-[11px] ${COR[r.status] ?? ""}`}>{STATUS_RECRUTAMENTO[r.status] ?? r.status}</span>
+                {r.conviteEntrega && (r.status === "convidado" || r.status === "preenchido") && (
+                  <span className={`rounded-full px-2 py-0.5 text-[11px] ${ENTREGA[r.conviteEntrega]?.cor ?? ""}`} title={r.conviteErro ?? undefined}>{ENTREGA[r.conviteEntrega]?.rotulo ?? r.conviteEntrega}</span>
+                )}
                 {r.duplicado && r.status !== "aprovado" && <span className="rounded-full bg-warn-500/15 px-2 py-0.5 text-[11px] text-warn-300" title="Há outro convite com o mesmo WhatsApp">duplicado</span>}
                 <span className="ml-auto text-[11px] text-muted-foreground">
                   {r.preenchidoEm ? `formulário em ${data(r.preenchidoEm)}` : r.enviadoEm ? `enviado em ${data(r.enviadoEm)}` : `criado em ${data(r.createdAt)}`}
                 </span>
               </div>
+              {r.conviteEntrega === "falhou" && (r.status === "convidado" || r.status === "preenchido") && (
+                <p className="mt-1 text-xs text-danger-300">{r.conviteErro ?? "O convite não chegou."} Copie o Link e mande pelo seu WhatsApp.</p>
+              )}
               {r.status === "convidado" || r.status === "preenchido" ? (
                 <p className="mt-1 text-xs text-muted-foreground">{r.docs} documento(s){r.faltam.length ? ` · faltam: ${r.faltam.join(", ")}` : " · documentos obrigatórios completos"}{r.linkVencido ? " · link vencido (reenvie)" : ""}</p>
               ) : r.motivo ? <p className="mt-1 text-xs text-muted-foreground">Motivo: {r.motivo}</p> : null}

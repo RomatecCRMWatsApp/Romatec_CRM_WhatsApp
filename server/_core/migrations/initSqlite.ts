@@ -787,6 +787,8 @@ export function initSqliteTables(sqlite: any): void {
   )`);
   // Arquivos fora do banco (server/arquivos/armazem.ts)
   for (const t of ['usuarioDocumentos', 'usuarioDocumentoPaginas', 'recrutamentoDocs']) addColumn(`ALTER TABLE ${t} ADD COLUMN arquivoRef TEXT`);
+  // Entrega do convite do Recrutamento (server/_core/migrations/addEntregaConvite.ts)
+  for (const c of ['conviteMsgId', 'conviteEntrega', 'conviteErro']) addColumn(`ALTER TABLE recrutamentos ADD COLUMN ${c} TEXT`);
   addColumn(`ALTER TABLE properties ADD COLUMN plantaRef TEXT`);
   // Reuniões com clientes (server/_core/migrations/addReunioes.ts)
   run(`CREATE TABLE IF NOT EXISTS reunioes (

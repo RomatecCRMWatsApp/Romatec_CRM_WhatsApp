@@ -12,7 +12,7 @@ import { MAX_FOTO_BYTES, detectarMime, problemaArquivo } from '../../shared/cada
 import { MODULOS } from '../../shared/permissoes';
 import {
   DIAS_LINK_FORMULARIO, DIAS_SENHA_PROVISORIA, documentosDoPerfil, gerarSenhaProvisoria, linkFormulario, mensagemAcesso, mensagemConvite,
-  mensagemFormularioRecebido, type PerfilRecrutamento,
+  mensagemFormularioRecebido, ROTULO_PERFIL_RECRUTAMENTO, type PerfilRecrutamento,
 } from '../../shared/recrutamento';
 
 export class RecrutamentoErro extends Error {
@@ -31,14 +31,22 @@ const dias = (n: number, agora = Date.now()) => new Date(agora + n * 86_400_000)
 
 /** Envios trocáveis nos testes (WhatsApp do sistema) */
 export const envio = {
-  texto: async (fone: string, msg: string) => { const { enviarTexto } = await import('../leads/zapiClient'); await enviarTexto(fone, msg); },
+  texto: async (fone: string, msg: string): Promise<string> => { const { enviarTexto } = await import('../leads/zapiClient'); return enviarTexto(fone, msg); },
+  /** Convite pelo modelo aprovado da Meta (chega mesmo para quem nunca falou com o número); null = não há modelo */
+  modeloConvite: async (fone: string, params: string[]): Promise<string | null> => {
+    const c = await import('../leads/whatsappCloud');
+    const nome = c.configCloud().templateConvite;
+    if (!c.cloudAtivo() || !nome) return null;
+    return c.enviarModeloCloud(fone, nome, params);
+  },
   documento: async (fone: string, doc: { base64: string; extensao: string; mime: string; nomeArquivo: string }) => {
     const { enviarDocumento } = await import('../leads/zapiClient');
     await enviarDocumento(fone, doc);
   },
-  disponivel: () => !!(process.env.ZAPI_INSTANCE_ID && process.env.ZAPI_TOKEN),
+  disponivel: () => !!(process.env.ZAPI_INSTANCE_ID && process.env.ZAPI_TOKEN) || String(process.env.WHATSAPP_PROVIDER || '').trim().toLowerCase() === 'cloud',
 };
 
+const primeiroNome = (n: string) => String(n || '').trim().split(/\s+/)[0] || '';
 const foneWhats = (t: string) => { const d = soDig(t); return d.length === 10 || d.length === 11 ? `55${d}` : d; };
 
 // ─── Administrador ────────────────────────────────────────────────────────
@@ -97,17 +105,25 @@ export async function enviarConvite(id: number, agora = Date.now()) {
   const texto = mensagemConvite(r.nome, r.perfil, link, empreendimento);
   if (!envio.disponivel()) return { enviado: false, texto, link };
   const fone = foneWhats(r.telefone);
+  const d = await banco();
+  // WhatsApp oficial: quem nunca falou com o número só recebe modelo aprovado (o texto livre some sem aviso).
+  // O modelo leva o link; os arquivos PDF/DOC ficam para depois que a pessoa responder.
+  const perfilTexto = ROTULO_PERFIL_RECRUTAMENTO[r.perfil as PerfilRecrutamento] ?? r.perfil;
+  const porModelo = await envio.modeloConvite(fone, [primeiroNome(r.nome), empreendimento ? `${perfilTexto} no ${empreendimento}` : perfilTexto, link]);
+  if (porModelo !== null) {
+    await d.update(recrutamentos).set({ enviadoEm: new Date(agora), tokenExpira: dias(DIAS_LINK_FORMULARIO, agora), conviteMsgId: porModelo || null, conviteEntrega: 'enviado', conviteErro: null, updatedAt: new Date(agora) } as any).where(eq(recrutamentos.id, id));
+    return { enviado: true, texto, link, porModelo: true };
+  }
   const { formularioPdf, formularioDocx } = await import('./formularioArquivos');
-  await envio.texto(fone, texto);
+  const msgId = await envio.texto(fone, texto);
   const nomeBase = `Formulario-cadastro-${r.perfil}`;
   await envio.documento(fone, { base64: (await formularioPdf(r.perfil, { nome: r.nome, empreendimento })).toString('base64'), extensao: 'pdf', mime: 'application/pdf', nomeArquivo: `${nomeBase}.pdf` });
   await envio.documento(fone, {
     base64: (await formularioDocx(r.perfil, { nome: r.nome, empreendimento })).toString('base64'), extensao: 'docx',
     mime: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', nomeArquivo: `${nomeBase}.docx`,
   });
-  const d = await banco();
-  await d.update(recrutamentos).set({ enviadoEm: new Date(agora), tokenExpira: dias(DIAS_LINK_FORMULARIO, agora), updatedAt: new Date(agora) } as any).where(eq(recrutamentos.id, id));
-  return { enviado: true, texto, link };
+  await d.update(recrutamentos).set({ enviadoEm: new Date(agora), tokenExpira: dias(DIAS_LINK_FORMULARIO, agora), conviteMsgId: msgId || null, conviteEntrega: 'enviado', conviteErro: null, updatedAt: new Date(agora) } as any).where(eq(recrutamentos.id, id));
+  return { enviado: true, texto, link, porModelo: false };
 }
 
 export async function listarRecrutamentos() {
@@ -124,7 +140,7 @@ export async function listarRecrutamentos() {
       id: r.id as number, perfil: r.perfil as PerfilRecrutamento, nome: r.nome as string, telefone: r.telefone as string, status: r.status as string,
       empreendimentoSlug: (r.empreendimentoSlug ?? null) as string | null,
       link: linkFormulario(urlBase(), r.token), linkVencido: new Date(r.tokenExpira).getTime() < Date.now(), docs: meus.length, faltam,
-      usuarioId: r.usuarioId ?? null, enviadoEm: r.enviadoEm ?? null, preenchidoEm: r.preenchidoEm ?? null, decididoEm: r.decididoEm ?? null,
+      usuarioId: r.usuarioId ?? null, enviadoEm: r.enviadoEm ?? null, conviteEntrega: (r.conviteEntrega ?? null) as string | null, conviteErro: (r.conviteErro ?? null) as string | null, preenchidoEm: r.preenchidoEm ?? null, decididoEm: r.decididoEm ?? null,
       motivo: r.motivo ?? null, createdAt: r.createdAt,
       /** Outro convite com o mesmo WhatsApp e perfil (sobra de antes da v1.59): dá para excluir */
       duplicado: (porFone.get(`${r.perfil}:${chaveTelefone(r.telefone)}`) ?? 0) > 1,
@@ -394,4 +410,16 @@ export async function removerDocPublico(token: string, tipo: string) {
   await d.delete(recrutamentoDocs).where(and(eq(recrutamentoDocs.recrutamentoId, r.id), eq(recrutamentoDocs.tipo, tipo)));
   if (velhas.length) apagarArquivos(velhas).catch(e => console.warn('[Recrutamento] apagar no armazém:', e?.message));
   return { ok: true as const };
+}
+
+const ORDEM_ENTREGA: Record<string, number> = { enviado: 1, entregue: 2, lido: 3 };
+
+/** Status de entrega do convite, vindo do webhook do WhatsApp oficial. Não volta atrás (lido não vira entregue). */
+export async function registrarEntregaConvite(st: { messageId: string; status: 'enviado' | 'entregue' | 'lido' | 'falhou'; erro?: string }) {
+  const d = await banco();
+  const [r]: any[] = await d.select({ id: recrutamentos.id, conviteEntrega: recrutamentos.conviteEntrega }).from(recrutamentos).where(eq(recrutamentos.conviteMsgId, st.messageId)).limit(1);
+  if (!r) return false;
+  if (st.status !== 'falhou' && (ORDEM_ENTREGA[r.conviteEntrega ?? ''] ?? 0) >= ORDEM_ENTREGA[st.status]) return true;
+  await d.update(recrutamentos).set({ conviteEntrega: st.status, conviteErro: st.status === 'falhou' ? (st.erro ?? 'Falhou').slice(0, 300) : null, updatedAt: new Date() } as any).where(eq(recrutamentos.id, r.id));
+  return true;
 }

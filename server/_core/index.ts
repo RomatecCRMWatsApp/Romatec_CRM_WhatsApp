@@ -107,7 +107,7 @@ async function startServer() {
 
   app.post('/api/webhook/whatsapp-cloud', async (req, res) => {
     try {
-      const { assinaturaCloudValida, converterEntradaCloud, anexarMidiaCloud } = await import('../leads/whatsappCloud');
+      const { assinaturaCloudValida, converterEntradaCloud, converterStatusCloud, anexarMidiaCloud } = await import('../leads/whatsappCloud');
       if (!assinaturaCloudValida((req as any).rawBody, req.headers['x-hub-signature-256'])) {
         console.warn('[WhatsApp oficial] Assinatura X-Hub-Signature-256 inválida ou App Secret ausente — recusado');
         return res.sendStatus(401);
@@ -115,6 +115,12 @@ async function startServer() {
       const mensagens = converterEntradaCloud(req.body);
       // A Meta espera 200 rápido; cada mensagem segue o mesmo fluxo do webhook da Z-API
       res.sendStatus(200);
+      // Status de entrega das mensagens que enviamos (convite do Recrutamento: entregue, lido ou falhou)
+      for (const st of converterStatusCloud(req.body)) {
+        if (st.status === 'falhou') console.warn(`[WhatsApp oficial] Mensagem ${st.messageId} falhou: ${st.erro}`);
+        const { registrarEntregaConvite } = await import('../recrutamento/servico');
+        await registrarEntregaConvite(st).catch((e: unknown) => console.error('[WhatsApp oficial] Erro ao registrar entrega:', e));
+      }
       for (const m of mensagens) {
         const resposta = { json: (_: unknown) => resposta, status: (_: number) => resposta, sendStatus: (_: number) => resposta } as any;
         const corpo = await anexarMidiaCloud(m).catch(() => m);
@@ -1717,6 +1723,8 @@ async function startServer() {
     await addDesfechoEncaminhamento().catch((e: any) => console.warn('[Migration] addDesfechoEncaminhamento:', e?.message));
     const { addMateriaisDivulgacaoBJ } = await import('./migrations/addMateriaisDivulgacaoBJ');
     await addMateriaisDivulgacaoBJ().catch((e: any) => console.warn('[Migration] addMateriaisDivulgacaoBJ:', e?.message));
+    const { addEntregaConvite } = await import('./migrations/addEntregaConvite');
+    await addEntregaConvite().catch((e: any) => console.warn('[Migration] addEntregaConvite:', e?.message));
     const { addDespesas } = await import('./migrations/addDespesas');
     await addDespesas();
     const { reajustePrecos20261027 } = await import('./migrations/reajustePrecos20261027');

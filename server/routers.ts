@@ -838,6 +838,7 @@ export const appRouter = router({
         appSecretDefinido: !!(process.env.WHATSAPP_CLOUD_APP_SECRET || process.env.META_APP_SECRET),
         templateRetomada: c.templateRetomada || null,
         templatePadrao: c.templatePadrao || null,
+        templateConvite: c.templateConvite || null,
         atalhosPadrao: cloud.ATALHOS_PADRAO,
         status: c.token && c.phoneNumberId ? await cloud.statusCloud() : null,
       };

@@ -7,7 +7,7 @@ import {
 
 // WhatsApp oficial (Cloud API da Meta): envio, janela de 24 h, webhook e status — sem rede (fetch falso)
 
-const config: CloudConfig = { token: 'tk', phoneNumberId: '123', versao: 'v23.0', templateRetomada: 'retomada_bj', templatePadrao: 'aviso_romatec', idioma: 'pt_BR' };
+const config: CloudConfig = { token: 'tk', phoneNumberId: '123', versao: 'v23.0', templateRetomada: 'retomada_bj', templatePadrao: 'aviso_romatec', templateConvite: '', idioma: 'pt_BR' };
 
 function fetchFalso(respostas: Array<{ status: number; body: unknown }>) {
   const chamadas: { url: string; body: any; headers: any }[] = [];

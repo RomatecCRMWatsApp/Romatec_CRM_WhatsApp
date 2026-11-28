@@ -23,7 +23,7 @@ beforeAll(async () => {
   db.run(sql`INSERT INTO empJuridico (empreendimentoId, defaultsJson, vendedoraJson) VALUES (1, '{}', ${JSON.stringify({ vend_nome: 'Maria Proprietária', vend_cpf: '529.982.247-25', vend_email: 'maria@prop.com', vend_telefone: '(99) 98888-1111' })})`);
   png = await sharp({ create: { width: 400, height: 300, channels: 3, background: '#cccccc' } }).png().toBuffer();
   S.envio.disponivel = () => true;
-  S.envio.texto = async (fone, msg) => { enviados.push({ fone, tipo: 'texto', conteudo: msg }); };
+  S.envio.texto = async (fone, msg) => { enviados.push({ fone, tipo: 'texto', conteudo: msg }); return `wamid.texto.${enviados.length}`; };
   S.envio.documento = async (fone, doc) => { enviados.push({ fone, tipo: 'doc', conteudo: doc.nomeArquivo }); };
 });
 
@@ -129,5 +129,47 @@ describe('empreendedor e permissões', () => {
     expect(xml).toContain('Romatec Consultoria Total');
     expect(xml).toContain('Cartão de Regularidade (CRECI)');
     expect(zip.file('word/media/logo.png')).toBeTruthy();
+  });
+});
+
+describe('convite pelo WhatsApp oficial e status de entrega', () => {
+  it('com modelo aprovado: manda só o modelo (nome, perfil, link) e acompanha entregue → lido; falha mostra o motivo', async () => {
+    const { converterStatusCloud } = await import('./leads/whatsappCloud');
+    const usados: string[][] = [];
+    const original = S.envio.modeloConvite;
+    S.envio.modeloConvite = async (_fone, params) => { usados.push(params); return 'wamid.convite1'; };
+    try {
+      const { id, link } = await S.criarConvite({ perfil: 'corretor', nome: 'Lucas Borges da Silva', telefone: '99992285390', empreendimentoSlug: 'bom-jardims' }, 1);
+      const antes = enviados.length;
+      const env = await S.enviarConvite(id);
+      expect(env).toMatchObject({ enviado: true, porModelo: true });
+      expect(enviados.length).toBe(antes); // nada de texto livre nem PDF/DOC (seriam descartados pela Meta)
+      expect(usados[0]).toEqual(['Lucas', 'Corretor(a) no Condomínio de Chácaras Bom Jardims', link]);
+      const statusDe = async () => (await S.listarRecrutamentos()).find(r => r.id === id)!;
+      expect((await statusDe()).conviteEntrega).toBe('enviado');
+
+      const webhook = (status: string, extra: any = {}) => ({ object: 'whatsapp_business_account', entry: [{ changes: [{ field: 'messages', value: { statuses: [{ id: 'wamid.convite1', status, ...extra }] } }] }] });
+      for (const st of converterStatusCloud(webhook('read'))) await S.registrarEntregaConvite(st);
+      expect((await statusDe()).conviteEntrega).toBe('lido');
+      for (const st of converterStatusCloud(webhook('delivered'))) await S.registrarEntregaConvite(st);
+      expect((await statusDe()).conviteEntrega).toBe('lido'); // não volta atrás
+
+      const falha = converterStatusCloud(webhook('failed', { errors: [{ code: 131047, title: 'Re-engagement message' }] }));
+      expect(falha[0]).toMatchObject({ status: 'falhou', erroCodigo: 131047 });
+      for (const st of falha) await S.registrarEntregaConvite(st);
+      const r = await statusDe();
+      expect(r.conviteEntrega).toBe('falhou');
+      expect(r.conviteErro).toContain('janela de 24 h');
+      expect(await S.registrarEntregaConvite({ messageId: 'wamid.outro', status: 'lido' })).toBe(false);
+    } finally {
+      S.envio.modeloConvite = original;
+    }
+  });
+
+  it('sem modelo configurado: segue texto + PDF + DOC e guarda o id do texto', async () => {
+    const { id } = await S.criarConvite({ perfil: 'secretario', nome: 'Ana Teste', telefone: '99911112222' }, 1);
+    const env = await S.enviarConvite(id);
+    expect(env).toMatchObject({ enviado: true, porModelo: false });
+    expect((await S.listarRecrutamentos()).find(r => r.id === id)!.conviteEntrega).toBe('enviado');
   });
 });

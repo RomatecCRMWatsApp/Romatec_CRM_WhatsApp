@@ -14,7 +14,8 @@
  *
  * Variáveis: WHATSAPP_PROVIDER, WHATSAPP_CLOUD_TOKEN, WHATSAPP_CLOUD_PHONE_NUMBER_ID, WHATSAPP_CLOUD_VERIFY_TOKEN,
  * WHATSAPP_CLOUD_APP_SECRET (ou META_APP_SECRET), WHATSAPP_CLOUD_GRAPH_VERSION, WHATSAPP_CLOUD_TEMPLATE_RETOMADA,
- * WHATSAPP_CLOUD_TEMPLATE_PADRAO, WHATSAPP_CLOUD_TEMPLATE_IDIOMA. Passo a passo em docs/whatsapp-api-oficial.md.
+ * WHATSAPP_CLOUD_TEMPLATE_PADRAO, WHATSAPP_CLOUD_TEMPLATE_CONVITE (convite do Recrutamento: {{1}} nome, {{2}} perfil, {{3}} link),
+ * WHATSAPP_CLOUD_TEMPLATE_IDIOMA. Passo a passo em docs/whatsapp-api-oficial.md.
  */
 import crypto from 'crypto';
 
@@ -28,6 +29,7 @@ export interface CloudConfig {
   versao: string;
   templateRetomada: string;
   templatePadrao: string;
+  templateConvite: string;
   idioma: string;
 }
 
@@ -45,6 +47,7 @@ export function configCloud(env: NodeJS.ProcessEnv = process.env): CloudConfig {
     versao: String(env.WHATSAPP_CLOUD_GRAPH_VERSION || 'v23.0').trim(),
     templateRetomada: String(env.WHATSAPP_CLOUD_TEMPLATE_RETOMADA || '').trim(),
     templatePadrao: String(env.WHATSAPP_CLOUD_TEMPLATE_PADRAO || '').trim(),
+    templateConvite: String(env.WHATSAPP_CLOUD_TEMPLATE_CONVITE || '').trim(),
     idioma: String(env.WHATSAPP_CLOUD_TEMPLATE_IDIOMA || 'pt_BR').trim(),
   };
 }
@@ -198,6 +201,40 @@ function textoDaMensagem(m: any): string {
     case 'location': return [m.location?.name, m.location?.address, `${m.location?.latitude},${m.location?.longitude}`].filter(Boolean).join(' · ');
     default: return '';
   }
+}
+
+/** Status de uma mensagem que nós enviamos (vem no mesmo webhook): enviado → entregue → lido, ou falhou */
+export interface StatusEnvioCloud { messageId: string; status: 'enviado' | 'entregue' | 'lido' | 'falhou'; erroCodigo?: number; erro?: string }
+const STATUS_META: Record<string, StatusEnvioCloud['status']> = { sent: 'enviado', delivered: 'entregue', read: 'lido', failed: 'falhou' };
+
+/** Explica em português os erros de entrega mais comuns da Meta */
+export function motivoFalhaCloud(codigo?: number, titulo?: string): string {
+  if (codigo === 131047 || codigo === 470) return 'Fora da janela de 24 h: a pessoa nunca escreveu para o número (ou faz mais de 24 h). Só chega por modelo aprovado.';
+  if (codigo === 131026) return 'Não entregue: o número não tem WhatsApp ou não aceita mensagens de empresa.';
+  if (codigo === 131049) return 'A Meta segurou a mensagem para não cansar o contato (limite de mensagens de empresa).';
+  if (codigo === 131051) return 'Tipo de mensagem não suportado.';
+  if (codigo === 132001 || codigo === 132000) return 'Modelo inexistente, não aprovado ou com variáveis erradas.';
+  return titulo ? `Falhou: ${titulo}${codigo ? ` (código ${codigo})` : ''}` : `Falhou${codigo ? ` (código ${codigo})` : ''}`;
+}
+
+/** Lê os status de entrega do webhook da Cloud API */
+export function converterStatusCloud(body: any): StatusEnvioCloud[] {
+  if (body?.object !== 'whatsapp_business_account') return [];
+  const saida: StatusEnvioCloud[] = [];
+  for (const entry of body.entry ?? []) {
+    for (const change of entry?.changes ?? []) {
+      const v = change?.value;
+      if (change?.field !== 'messages' || !Array.isArray(v?.statuses)) continue;
+      for (const st of v.statuses) {
+        const status = STATUS_META[String(st?.status ?? '')];
+        if (!status || !st?.id) continue;
+        const e = Array.isArray(st.errors) ? st.errors[0] : undefined;
+        const erroCodigo = Number(e?.code ?? 0) || undefined;
+        saida.push({ messageId: String(st.id), status, ...(status === 'falhou' ? { erroCodigo, erro: motivoFalhaCloud(erroCodigo, e?.error_data?.details || e?.title || e?.message) } : {}) });
+      }
+    }
+  }
+  return saida;
 }
 
 /** Converte o corpo do webhook da Cloud API nas mensagens recebidas (ignora status de entrega/leitura) */
