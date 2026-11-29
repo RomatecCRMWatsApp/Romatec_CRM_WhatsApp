@@ -2488,6 +2488,27 @@ export const whatsappJanela = mysqlTable("whatsappJanela", {
   ultimaEntradaEm: timestamp("ultimaEntradaEm").notNull(),
 });
 
+/** WhatsApp oficial: tudo o que entra e sai pelo número (Caixa de entrada › Número oficial), inclusive quem não é lead */
+export const whatsappMensagens = mysqlTable("whatsappMensagens", {
+  id: int("id").autoincrement().primaryKey(),
+  /** DDD + 8 últimos dígitos (mesma chave da janela) */
+  chave: varchar("chave", { length: 12 }).notNull(),
+  telefone: varchar("telefone", { length: 20 }).notNull(),
+  nome: varchar("nome", { length: 160 }),
+  /** in | out */
+  direcao: varchar("direcao", { length: 3 }).notNull(),
+  texto: text("texto").notNull(),
+  waId: varchar("waId", { length: 120 }),
+  /** enviado | entregue | lido | falhou */
+  status: varchar("status", { length: 12 }),
+  erro: varchar("erro", { length: 300 }),
+  autorId: int("autorId"),
+  criadoEm: timestamp("criadoEm").defaultNow().notNull(),
+}, (t) => ({
+  idxChave: index("idx_wamsg_chave").on(t.chave),
+  idxWaId: index("idx_wamsg_waid").on(t.waId),
+}));
+
 // ─── Agente de cadastro de imóveis pelo WhatsApp (server/imoveis/agenteCadastro.ts) ───
 /** WhatsApp do usuário provado por código (VINCULAR 123456) + autorização do canal, presa à versão de sessão */
 export const whatsappVinculos = mysqlTable("whatsappVinculos", {

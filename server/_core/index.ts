@@ -117,12 +117,18 @@ async function startServer() {
       res.sendStatus(200);
       // Quem escreveu abre a janela de 24 h: até lá o texto livre chega; depois, só modelo aprovado
       if (mensagens.length) {
-        const { registrarEntradaCloud } = await import('../leads/whatsappCloud');
-        for (const m of mensagens) await registrarEntradaCloud(m.phone).catch(() => undefined);
+        const { registrarEntradaCloud, registrarMensagemOficial } = await import('../leads/whatsappCloud');
+        for (const m of mensagens) {
+          await registrarEntradaCloud(m.phone).catch(() => undefined);
+          const tx = (m as any).text?.message || ((m as any).midiaCloud ? `[${(m as any).midiaCloud.tipo}]` : '[mensagem]');
+          await registrarMensagemOficial({ telefone: m.phone, direcao: 'in', texto: tx, nome: (m as any).senderName || null, waId: (m as any).messageId });
+        }
       }
       // Status de entrega das mensagens que enviamos (convite do Recrutamento: entregue, lido ou falhou)
+      const { atualizarStatusOficial } = await import('../leads/whatsappCloud');
       for (const st of converterStatusCloud(req.body)) {
         if (st.status === 'falhou') console.warn(`[WhatsApp oficial] Mensagem ${st.messageId} falhou: ${st.erro}`);
+        await atualizarStatusOficial(st);
         const { registrarEntregaConvite } = await import('../recrutamento/servico');
         await registrarEntregaConvite(st).catch((e: unknown) => console.error('[WhatsApp oficial] Erro ao registrar entrega:', e));
       }

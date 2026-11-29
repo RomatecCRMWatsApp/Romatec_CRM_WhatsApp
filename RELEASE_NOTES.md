@@ -3,6 +3,18 @@
 Cada versão nova vai no TOPO. Depois rode `npm run release` (valida e atualiza o package.json);
 ao subir, o servidor grava a versão no banco e todos recebem o aviso "Novidades da versão".
 
+## 1.216.0 — 2026-11-29
+tipo: minor
+obrigatoria: nao
+titulo: Caixa de entrada do número oficial e assinatura que não recomeça
+publico: todos
+
+### Novo
+- Caixa de entrada › Número oficial (administrador e secretária): tudo o que entra e sai pelo WhatsApp oficial — clientes, signatários de contrato, equipe e os avisos do próprio sistema —, com o status de cada envio (enviada, entregue, lida, não chegou). Dá para responder de lá; fora das 24 h a resposta vai pelo modelo aprovado. A tela se atualiza sozinha a cada poucos segundos. Os códigos de assinatura aparecem mascarados.
+
+### Correções
+- Assinatura do contrato pelo celular: quem sai para o WhatsApp copiar o código e volta não perde mais a leitura, o aceite nem o campo do código (o navegador do celular fechava a página ao ir para o fundo e a pessoa recomeçava do zero).
+
 ## 1.215.1 — 2026-11-29
 tipo: patch
 obrigatoria: nao

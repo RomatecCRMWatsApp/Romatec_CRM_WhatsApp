@@ -73,6 +73,8 @@ type Opts = {
   /** não reenviar no modelo padrão fora da janela (ex.: disparo de campanha) */ semModeloPadrao?: boolean;
   /** Janela de 24 h aberta para este número? (testes); padrão: última mensagem recebida no banco */
   janelaAberta?: (telefone: string) => Promise<boolean>;
+  /** Quem mandou pela Caixa de entrada (histórico) */
+  autorId?: number | null;
 };
 
 /** Chave do número: DDD + 8 últimos dígitos (o mesmo celular com ou sem 55 e com ou sem o 9º dígito) */
@@ -136,14 +138,70 @@ async function chamarGraph(caminho: string, init: RequestInit, opts: Opts): Prom
   }
 }
 
+/** Esconde o número dos códigos de assinatura no histórico (o código só vale para quem recebeu) */
+export function mascararCodigo(texto: string): string {
+  return /Seu código|código de verificação/i.test(texto) ? texto.replace(/\b\d{4,8}\b/g, '••••••') : texto;
+}
+
+/** Texto legível do que foi enviado, para o histórico do número oficial */
+function resumoEnvio(conteudo: any, c: CloudConfig): string {
+  if (conteudo.type === 'text') return String(conteudo.text?.body ?? '');
+  if (conteudo.type === 'template') {
+    const nome = String(conteudo.template?.name ?? '');
+    if (c.templateCodigo && nome === c.templateCodigo) return 'Código de verificação (modelo de autenticação): ••••••';
+    const ps = (conteudo.template?.components ?? []).filter((x: any) => x.type === 'body').flatMap((x: any) => x.parameters ?? []).map((p: any) => p.text);
+    return ps.length ? ps.join(' · ') : `[modelo ${nome}]`;
+  }
+  const m = conteudo[conteudo.type] ?? {};
+  return `[${conteudo.type === 'document' ? `documento ${m.filename ?? ''}` : conteudo.type}]${m.caption ? ` ${m.caption}` : ''}`;
+}
+
+/** Histórico do número oficial (Caixa de entrada › Número oficial); nunca derruba o envio */
+export async function registrarMensagemOficial(m: { telefone: string; direcao: 'in' | 'out'; texto: string; nome?: string | null; waId?: string | null; status?: string | null; erro?: string | null; autorId?: number | null }) {
+  try {
+    const chave = chaveJanela(m.telefone);
+    if (chave.length < 10) return;
+    const { getDb } = await import('../db');
+    const { whatsappMensagens } = await import('../../drizzle/schema');
+    const d: any = await getDb();
+    if (!d) return;
+    await d.insert(whatsappMensagens).values({
+      chave, telefone: String(m.telefone).replace(/\D/g, '').slice(0, 20), nome: m.nome ? String(m.nome).slice(0, 160) : null, direcao: m.direcao,
+      texto: mascararCodigo(String(m.texto || '').slice(0, 8000)), waId: m.waId || null, status: m.status ?? null, erro: m.erro ? String(m.erro).slice(0, 300) : null,
+      autorId: m.autorId ?? null, criadoEm: new Date(),
+    });
+  } catch (e: any) { console.warn('[WhatsApp oficial] histórico:', e?.message); }
+}
+
+/** Status de entrega no histórico (webhook) */
+export async function atualizarStatusOficial(st: StatusEnvioCloud) {
+  try {
+    const { getDb } = await import('../db');
+    const { whatsappMensagens } = await import('../../drizzle/schema');
+    const { eq } = await import('drizzle-orm');
+    const d: any = await getDb();
+    if (!d) return;
+    await d.update(whatsappMensagens).set({ status: st.status, erro: st.erro ?? null }).where(eq(whatsappMensagens.waId, st.messageId));
+  } catch { /* histórico é acessório */ }
+}
+
 async function enviarMensagem(telefone: string, conteudo: Record<string, unknown>, opts: Opts): Promise<string> {
   const c = opts.config ?? configCloud();
-  const body = await chamarGraph(`${c.phoneNumberId}/messages`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ messaging_product: 'whatsapp', recipient_type: 'individual', to: numeroCloud(telefone), ...conteudo }),
-  }, { ...opts, config: c });
-  return String(body?.messages?.[0]?.id ?? '');
+  try {
+    const body = await chamarGraph(`${c.phoneNumberId}/messages`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ messaging_product: 'whatsapp', recipient_type: 'individual', to: numeroCloud(telefone), ...conteudo }),
+    }, { ...opts, config: c });
+    const id = String(body?.messages?.[0]?.id ?? '');
+    if (!opts.fetchImpl) await registrarMensagemOficial({ telefone, direcao: 'out', texto: resumoEnvio(conteudo, c), waId: id, status: 'enviado', autorId: opts.autorId ?? null });
+    return id;
+  } catch (e: any) {
+    if (!opts.fetchImpl && !(e instanceof CloudError && e.codigo === 'FORA_DA_JANELA')) {
+      await registrarMensagemOficial({ telefone, direcao: 'out', texto: resumoEnvio(conteudo, c), status: 'falhou', erro: e?.message, autorId: opts.autorId ?? null });
+    }
+    throw e;
+  }
 }
 
 /** Modelo aprovado com parâmetros no corpo ({{1}}, {{2}}…) */

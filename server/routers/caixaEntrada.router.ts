@@ -5,7 +5,7 @@ import { protectedProcedure, router } from "../_core/trpc";
 import { leadsVisiveis } from "../permissoes";
 
 const C = () => import("../caixaEntrada");
-const canal = z.enum(["whatsapp", "instagram"]);
+const canal = z.enum(["whatsapp", "instagram", "oficial"]);
 async function comErro<T>(f: () => Promise<T>): Promise<T> {
   try { return await f(); } catch (e: any) {
     if (e?.name === "CaixaErro") throw new TRPCError({ code: e.status === 404 ? "NOT_FOUND" : e.status === 409 ? "CONFLICT" : e.status === 412 ? "PRECONDITION_FAILED" : e.status >= 500 ? "INTERNAL_SERVER_ERROR" : "BAD_REQUEST", message: e.message });

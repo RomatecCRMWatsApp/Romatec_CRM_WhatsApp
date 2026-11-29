@@ -4,9 +4,9 @@
  * WhatsApp sai pela Z-API; Instagram pela API de mensagens da Meta (META_PAGE_ACCESS_TOKEN), só até 24 h depois da
  * última mensagem do cliente (regra da Meta). Responder pela caixa assume a conversa (o robô para).
  */
-import { and, desc, eq, gte, inArray } from 'drizzle-orm';
+import { and, desc, eq, gte, inArray, like, or } from 'drizzle-orm';
 import { getDb } from './db';
-import { igConversas, igMensagens, leadMensagens, leadQualifications, users } from '../drizzle/schema';
+import { igConversas, igMensagens, leadMensagens, leadQualifications, users, whatsappJanela, whatsappMensagens } from '../drizzle/schema';
 import { mesmoTelefone } from './leads/mesmoTelefone';
 
 export class CaixaErro extends Error { constructor(msg: string, public status = 400) { super(msg); this.name = 'CaixaErro'; } }
@@ -17,7 +17,9 @@ async function banco(): Promise<any> {
   return d;
 }
 
-export type Canal = 'whatsapp' | 'instagram';
+export type Canal = 'whatsapp' | 'instagram' | 'oficial';
+/** Histórico completo do número oficial (inclui quem não é lead e os avisos do sistema): administrador e secretária */
+const veOficial = (perfil: string) => perfil === 'admin' || perfil === 'secretario';
 export interface Conversa { canal: Canal; id: number; nome: string; contato: string; ultima: string; ultimaEm: string; aguardando: boolean; leadId: number | null; responsavel: string | null; humano: boolean; janelaAberta: boolean }
 
 // ─── Instagram: webhook ──────────────────────────────────────────────────────
@@ -111,11 +113,51 @@ export async function listarConversas(perfil: string, usuarioId: number, leadsVi
         responsavel: nomeU(c.responsavelId), humano: true, janelaAberta: !!c.ultimaDoClienteEm && agora - new Date(c.ultimaDoClienteEm).getTime() < 24 * H });
     }
   }
+  if (veOficial(perfil)) out.push(...await conversasOficial(d, desde, agora));
   return out.sort((a, b) => b.ultimaEm.localeCompare(a.ultimaEm));
 }
 
+/** Número oficial: uma conversa por telefone (chave DDD + 8 dígitos), com o nome do lead/cliente quando houver */
+async function conversasOficial(d: any, desde: Date, agora: number): Promise<Conversa[]> {
+  const ms: any[] = await d.select().from(whatsappMensagens).where(gte(whatsappMensagens.criadoEm, desde)).orderBy(desc(whatsappMensagens.criadoEm), desc(whatsappMensagens.id)).limit(5000);
+  const ult = new Map<string, any>(), nomes = new Map<string, string>();
+  for (const m of ms) {
+    if (!ult.has(m.chave)) ult.set(m.chave, m);
+    if (m.nome && !nomes.has(m.chave)) nomes.set(m.chave, m.nome);
+  }
+  if (!ult.size) return [];
+  const chaves = Array.from(ult.keys());
+  const jan: any[] = await d.select().from(whatsappJanela).where(inArray(whatsappJanela.telefoneChave, chaves));
+  const aberta = new Map(jan.map(j => [j.telefoneChave, agora - new Date(j.ultimaEntradaEm).getTime() < 24 * H]));
+  // Nome do lead pelo telefone (mesma chave)
+  const { chaveJanela } = await import('./leads/whatsappCloud');
+  const alvo = chaves.slice(0, 300);
+  const leads: any[] = await d.select({ id: leadQualifications.id, nome: leadQualifications.nome, phone: leadQualifications.phone }).from(leadQualifications)
+    .where(or(...alvo.map(k => like(leadQualifications.phone, `%${k.slice(-8)}`)))).limit(2000);
+  const porChave = new Map<string, any>();
+  for (const l of leads) { const k = chaveJanela(String(l.phone ?? '')); if (chaves.includes(k) && !porChave.has(k)) porChave.set(k, l); }
+  return chaves.map(k => {
+    const m = ult.get(k), l = porChave.get(k);
+    return {
+      canal: 'oficial' as const, id: Number(k), nome: l?.nome || nomes.get(k) || `+${m.telefone}`, contato: `+${m.telefone}`,
+      ultima: `${m.direcao === 'out' ? 'Você: ' : ''}${String(m.texto).slice(0, 130)}`, ultimaEm: new Date(m.criadoEm).toISOString(), aguardando: m.direcao === 'in',
+      leadId: l ? Number(l.id) : null, responsavel: null, humano: true, janelaAberta: aberta.get(k) ?? false,
+    };
+  });
+}
+
+const ROTULO_STATUS: Record<string, string> = { enviado: 'enviada', entregue: 'entregue', lido: 'lida', falhou: 'não chegou' };
+
 export async function mensagensDa(canal: Canal, id: number, perfil: string, usuarioId: number, podeVerLead: (l: { responsavelId?: number | null }) => boolean) {
   const d = await banco();
+  if (canal === 'oficial') {
+    if (!veOficial(perfil)) throw new CaixaErro('Conversa não encontrada', 404);
+    const ms: any[] = await d.select().from(whatsappMensagens).where(eq(whatsappMensagens.chave, String(id))).orderBy(desc(whatsappMensagens.criadoEm), desc(whatsappMensagens.id)).limit(300);
+    return ms.reverse().map(m => ({
+      id: Number(m.id), direcao: String(m.direcao), autor: m.direcao === 'in' ? 'lead' : m.autorId ? 'corretor' : 'sistema',
+      texto: String(m.texto) + (m.direcao === 'out' && m.status ? `\n— ${ROTULO_STATUS[m.status] ?? m.status}${m.erro ? `: ${m.erro}` : ''}` : ''), em: new Date(m.criadoEm).toISOString(),
+    }));
+  }
   if (canal === 'whatsapp') {
     const [l]: any[] = await d.select({ responsavelId: leadQualifications.responsavelId }).from(leadQualifications).where(eq(leadQualifications.id, id)).limit(1);
     if (!l || !podeVerLead(l)) throw new CaixaErro('Conversa não encontrada', 404);
@@ -150,6 +192,16 @@ export async function responder(canal: Canal, id: number, texto: string, autor: 
   const t = texto.trim().slice(0, 4000);
   if (!t) throw new CaixaErro('Escreva a mensagem');
   const d = await banco();
+  if (canal === 'oficial') {
+    if (!veOficial(autor.perfil)) throw new CaixaErro('Conversa não encontrada', 404);
+    const [m]: any[] = await d.select({ telefone: whatsappMensagens.telefone }).from(whatsappMensagens).where(eq(whatsappMensagens.chave, String(id))).orderBy(desc(whatsappMensagens.id)).limit(1);
+    if (!m) throw new CaixaErro('Conversa não encontrada', 404);
+    const { cloudAtivo, enviarTextoCloud } = await import('./leads/whatsappCloud');
+    if (!cloudAtivo()) throw new CaixaErro('O WhatsApp oficial não está ligado (WHATSAPP_PROVIDER=cloud)', 412);
+    // Fora das 24 h, sai pelo modelo aprovado (aviso_romatec) com o mesmo texto
+    await enviarTextoCloud(String(m.telefone), t, { autorId: autor.id }).catch((e: any) => { throw new CaixaErro(`WhatsApp não enviou: ${e?.message ?? e}`, 502); });
+    return { ok: true as const };
+  }
   if (canal === 'whatsapp') {
     const [l]: any[] = await d.select().from(leadQualifications).where(eq(leadQualifications.id, id)).limit(1);
     if (!l || !podeVerLead(l)) throw new CaixaErro('Conversa não encontrada', 404);

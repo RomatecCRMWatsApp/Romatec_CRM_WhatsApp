@@ -3,6 +3,7 @@ import { useParams } from "wouter";
 import { CheckCircle2, Download, FileSignature, Loader2, Lock, ShieldCheck, Upload } from "lucide-react";
 import { abrirPdf, desenharPagina } from "@/lib/pdf";
 import { CodigoOtp } from "@/components/assinatura/CodigoOtp";
+import { useProgressoAssinatura } from "@/components/assinatura/progresso";
 import { SenhaNativa } from "@/components/ui/campo-senha";
 
 const VERDE = "#0C3320", DOURADO = "#C9A646", CREME = "#F7F3E8";
@@ -80,9 +81,8 @@ export default function AssinarContrato() {
   const base = `/api/assinar/${token}`;
   const [info, setInfo] = useState<Info | null>(null);
   const [erro, setErro] = useState<string | null>(null);
-  const [leu, setLeu] = useState(false);
-  const [aceite, setAceite] = useState(false);
-  const [enviado, setEnviado] = useState<string | null>(null);
+  // Leitura, aceite e código pedido ficam guardados no aparelho: sair para o WhatsApp e voltar não recomeça
+  const { leu, setLeu, aceite, setAceite, enviado, setEnviado, limpar, retomado } = useProgressoAssinatura<string>("contrato", token);
   const [ocupado, setOcupado] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
   const [pfx, setPfx] = useState<File | null>(null);
@@ -118,6 +118,7 @@ export default function AssinarContrato() {
 
   const s = info?.signatario;
   const assinado = feito || s?.status === "assinado";
+  useEffect(() => { if (assinado) limpar(); }, [assinado]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <div className="min-h-screen" style={{ background: CREME, color: "var(--c-1d2b22)", fontFamily: "Manrope, system-ui, sans-serif" }}>
       <header className="border-b-4 px-4 py-3" style={{ background: VERDE, borderColor: DOURADO }}>
@@ -180,6 +181,9 @@ export default function AssinarContrato() {
                           {ocupado && <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin" />}
                           {`Receber código no WhatsApp${s.telefoneFinal ? ` (final ${s.telefoneFinal})` : ""}`}
                         </button>
+                      )}
+                      {enviado && (
+                        <p className="text-xs text-neutro-600">{retomado ? "Você voltou: digite abaixo o código que chegou no WhatsApp (não precisa pedir outro)." : "Pode ir ao WhatsApp copiar o código e voltar: esta tela continua aqui."}</p>
                       )}
                       {enviado && (
                         <CodigoOtp destino={enviado} confirmar={confirmarCodigo} reenviar={reenviarCodigo}
