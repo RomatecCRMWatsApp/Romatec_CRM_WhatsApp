@@ -15,6 +15,7 @@
  * Variáveis: WHATSAPP_PROVIDER, WHATSAPP_CLOUD_TOKEN, WHATSAPP_CLOUD_PHONE_NUMBER_ID, WHATSAPP_CLOUD_VERIFY_TOKEN,
  * WHATSAPP_CLOUD_APP_SECRET (ou META_APP_SECRET), WHATSAPP_CLOUD_GRAPH_VERSION, WHATSAPP_CLOUD_TEMPLATE_RETOMADA,
  * WHATSAPP_CLOUD_TEMPLATE_PADRAO, WHATSAPP_CLOUD_TEMPLATE_CONVITE (convite do Recrutamento: {{1}} nome, {{2}} perfil, {{3}} link),
+ * WHATSAPP_CLOUD_TEMPLATE_CODIGO (modelo de Autenticação para os códigos de assinatura: {{1}} = código, botão Copiar código),
  * WHATSAPP_CLOUD_TEMPLATE_IDIOMA. Passo a passo em docs/whatsapp-api-oficial.md.
  */
 import crypto from 'crypto';
@@ -30,6 +31,7 @@ export interface CloudConfig {
   templateRetomada: string;
   templatePadrao: string;
   templateConvite: string;
+  templateCodigo: string;
   idioma: string;
 }
 
@@ -48,6 +50,7 @@ export function configCloud(env: NodeJS.ProcessEnv = process.env): CloudConfig {
     templateRetomada: String(env.WHATSAPP_CLOUD_TEMPLATE_RETOMADA || '').trim(),
     templatePadrao: String(env.WHATSAPP_CLOUD_TEMPLATE_PADRAO || '').trim(),
     templateConvite: String(env.WHATSAPP_CLOUD_TEMPLATE_CONVITE || '').trim(),
+    templateCodigo: String(env.WHATSAPP_CLOUD_TEMPLATE_CODIGO || '').trim(),
     idioma: String(env.WHATSAPP_CLOUD_TEMPLATE_IDIOMA || 'pt_BR').trim(),
   };
 }
@@ -160,8 +163,36 @@ export async function enviarModeloCloud(telefone: string, nome: string, parametr
  * Texto livre. Quem não escreveu nas últimas 24 h (ou se a Meta recusar na hora) recebe o mesmo texto no modelo padrão;
  * senão, avisa com o erro FORA_DA_JANELA (o módulo que chamou registra a falha como já fazia com a Z-API).
  */
+/** Código de assinatura do sistema ("Seu código para assinar … é:\n\n123456\n\n…"): devolve o código */
+export function codigoDaMensagem(mensagem: string): string | null {
+  const m = /^Seu código para [^\n]+ é:\n\n(\d{4,8})\n/.exec(mensagem);
+  return m ? m[1] : null;
+}
+
+/** Modelo de Autenticação da Meta: corpo com o código e o botão "Copiar código" (mesmo código no botão) */
+export async function enviarCodigoCloud(telefone: string, codigo: string, opts: Opts = {}): Promise<string> {
+  const c = opts.config ?? configCloud();
+  return enviarMensagem(telefone, {
+    type: 'template',
+    template: {
+      name: c.templateCodigo, language: { code: c.idioma },
+      components: [
+        { type: 'body', parameters: [{ type: 'text', text: codigo }] },
+        { type: 'button', sub_type: 'url', index: '0', parameters: [{ type: 'text', text: codigo }] },
+      ],
+    },
+  }, { ...opts, config: c });
+}
+
 export async function enviarTextoCloud(telefone: string, mensagem: string, opts: Opts = {}): Promise<string> {
   const c = opts.config ?? configCloud();
+  // Códigos de assinatura: modelo de Autenticação (categoria própria da Meta para códigos, chega fora da janela);
+  // se ele falhar (não aprovado, recusado), segue o caminho normal abaixo
+  const codigo = c.templateCodigo ? codigoDaMensagem(mensagem) : null;
+  if (codigo) {
+    try { return await enviarCodigoCloud(telefone, codigo, { ...opts, config: c }); }
+    catch (e: any) { console.warn('[WhatsApp oficial] modelo de autenticação falhou, indo pelo caminho normal:', e?.message); }
+  }
   // Fora da janela a Meta aceita o texto e depois o descarta sem avisar (erro 131047 só chega no webhook):
   // quem não escreveu nas últimas 24 h recebe direto pelo modelo padrão aprovado
   if (c.templatePadrao && !opts.semModeloPadrao && !(await (opts.janelaAberta ?? janelaAbertaCloud)(telefone))) {

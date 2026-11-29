@@ -3,6 +3,15 @@
 Cada versão nova vai no TOPO. Depois rode `npm run release` (valida e atualiza o package.json);
 ao subir, o servidor grava a versão no banco e todos recebem o aviso "Novidades da versão".
 
+## 1.215.1 — 2026-11-29
+tipo: patch
+obrigatoria: nao
+titulo: Códigos de assinatura pelo modelo de Autenticação do WhatsApp
+publico: admin
+
+### Correções
+- WhatsApp oficial: os códigos de assinatura (contrato, autorização, termo aditivo e ciência de despesa) passam a sair pelo modelo de Autenticação da Meta, com o botão "Copiar código", assim que ele for aprovado e informado no Railway (WHATSAPP_CLOUD_TEMPLATE_CODIGO). Se esse modelo falhar, o código segue pelo caminho normal.
+
 ## 1.215.0 — 2026-11-29
 tipo: minor
 obrigatoria: nao

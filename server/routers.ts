@@ -839,6 +839,7 @@ export const appRouter = router({
         templateRetomada: c.templateRetomada || null,
         templatePadrao: c.templatePadrao || null,
         templateConvite: c.templateConvite || null,
+        templateCodigo: c.templateCodigo || null,
         atalhosPadrao: cloud.ATALHOS_PADRAO,
         status: c.token && c.phoneNumberId ? await cloud.statusCloud() : null,
       };

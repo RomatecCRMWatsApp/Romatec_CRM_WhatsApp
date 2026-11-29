@@ -7,7 +7,7 @@ import {
 
 // WhatsApp oficial (Cloud API da Meta): envio, janela de 24 h, webhook e status — sem rede (fetch falso)
 
-const config: CloudConfig = { token: 'tk', phoneNumberId: '123', versao: 'v23.0', templateRetomada: 'retomada_bj', templatePadrao: 'aviso_romatec', templateConvite: '', idioma: 'pt_BR' };
+const config: CloudConfig = { token: 'tk', phoneNumberId: '123', versao: 'v23.0', templateRetomada: 'retomada_bj', templatePadrao: 'aviso_romatec', templateConvite: '', templateCodigo: '', idioma: 'pt_BR' };
 
 function fetchFalso(respostas: Array<{ status: number; body: unknown }>) {
   const chamadas: { url: string; body: any; headers: any }[] = [];
@@ -162,5 +162,29 @@ describe('janela de 24 h do WhatsApp oficial', () => {
     expect(corpos[0].template.components[0].parameters[0].text).toBe('Seu código é: · 123456');
     await enviarTextoCloud('99991811246', 'oi', { config, fetchImpl, janelaAberta: async () => true });
     expect(corpos[1].type).toBe('text');
+  });
+});
+
+describe('código de assinatura pelo modelo de Autenticação', () => {
+  it('reconhece o código nas mensagens do sistema e manda com o botão Copiar código; se falhar, vai pelo caminho normal', async () => {
+    const { codigoDaMensagem, enviarTextoCloud } = await import('./leads/whatsappCloud');
+    const msg = 'Seu código para assinar o contrato BJ-2026-0007 é:\n\n042913\n\nVálido por 10 minutos. Não compartilhe.';
+    expect(codigoDaMensagem(msg)).toBe('042913');
+    expect(codigoDaMensagem('Olá, tudo bem? 123456')).toBeNull();
+    const corpos: any[] = [];
+    let falhar = false;
+    const fetchImpl = (async (_u: string, init: any) => {
+      const b = JSON.parse(init.body); corpos.push(b);
+      if (falhar && b.template?.name === 'codigo_romatec') return new Response(JSON.stringify({ error: { code: 132001, message: 'não aprovado' } }), { status: 400 });
+      return new Response(JSON.stringify({ messages: [{ id: 'wamid.c' }] }), { status: 200 });
+    }) as any;
+    const cfg = { ...config, templateCodigo: 'codigo_romatec' };
+    await enviarTextoCloud('99991811246', msg, { config: cfg, fetchImpl, janelaAberta: async () => false });
+    expect(corpos[0].template.name).toBe('codigo_romatec');
+    expect(corpos[0].template.components[0].parameters[0].text).toBe('042913');
+    expect(corpos[0].template.components[1]).toMatchObject({ type: 'button', sub_type: 'url', index: '0' });
+    falhar = true;
+    await enviarTextoCloud('99991811246', msg, { config: cfg, fetchImpl, janelaAberta: async () => false });
+    expect(corpos[2].template.name).toBe('aviso_romatec');
   });
 });
