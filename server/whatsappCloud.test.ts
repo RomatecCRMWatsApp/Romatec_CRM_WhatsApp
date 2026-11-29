@@ -144,3 +144,23 @@ describe('WhatsApp oficial — status e desvio do envio', () => {
     await expect(transporteRetomada.texto('5599991112222', 'x', 'Ana')).rejects.toThrow('WHATSAPP_CLOUD_TEMPLATE_RETOMADA');
   });
 });
+
+describe('janela de 24 h do WhatsApp oficial', () => {
+  it('chave igual com ou sem 55 e com ou sem o 9º dígito', async () => {
+    const { chaveJanela } = await import('./leads/whatsappCloud');
+    expect(chaveJanela('5599992285390')).toBe(chaveJanela('(99) 9 9228-5390'));
+    expect(chaveJanela('559992285390')).toBe(chaveJanela('99992285390'));
+  });
+
+  it('quem não escreveu nas últimas 24 h recebe pelo modelo padrão; com janela aberta, texto livre', async () => {
+    const { enviarTextoCloud } = await import('./leads/whatsappCloud');
+    const corpos: any[] = [];
+    const fetchImpl = (async (_u: string, init: any) => { corpos.push(JSON.parse(init.body)); return new Response(JSON.stringify({ messages: [{ id: 'wamid.x' }] }), { status: 200 }); }) as any;
+    await enviarTextoCloud('99991811246', 'Seu código é:\n\n123456', { config, fetchImpl, janelaAberta: async () => false });
+    expect(corpos[0].type).toBe('template');
+    expect(corpos[0].template.name).toBe('aviso_romatec');
+    expect(corpos[0].template.components[0].parameters[0].text).toBe('Seu código é: · 123456');
+    await enviarTextoCloud('99991811246', 'oi', { config, fetchImpl, janelaAberta: async () => true });
+    expect(corpos[1].type).toBe('text');
+  });
+});

@@ -115,6 +115,11 @@ async function startServer() {
       const mensagens = converterEntradaCloud(req.body);
       // A Meta espera 200 rápido; cada mensagem segue o mesmo fluxo do webhook da Z-API
       res.sendStatus(200);
+      // Quem escreveu abre a janela de 24 h: até lá o texto livre chega; depois, só modelo aprovado
+      if (mensagens.length) {
+        const { registrarEntradaCloud } = await import('../leads/whatsappCloud');
+        for (const m of mensagens) await registrarEntradaCloud(m.phone).catch(() => undefined);
+      }
       // Status de entrega das mensagens que enviamos (convite do Recrutamento: entregue, lido ou falhou)
       for (const st of converterStatusCloud(req.body)) {
         if (st.status === 'falhou') console.warn(`[WhatsApp oficial] Mensagem ${st.messageId} falhou: ${st.erro}`);
@@ -1725,6 +1730,8 @@ async function startServer() {
     await addMateriaisDivulgacaoBJ().catch((e: any) => console.warn('[Migration] addMateriaisDivulgacaoBJ:', e?.message));
     const { addEntregaConvite } = await import('./migrations/addEntregaConvite');
     await addEntregaConvite().catch((e: any) => console.warn('[Migration] addEntregaConvite:', e?.message));
+    const { addJanelaWhatsapp } = await import('./migrations/addJanelaWhatsapp');
+    await addJanelaWhatsapp().catch((e: any) => console.warn('[Migration] addJanelaWhatsapp:', e?.message));
     const { addDespesas } = await import('./migrations/addDespesas');
     await addDespesas();
     const { reajustePrecos20261027 } = await import('./migrations/reajustePrecos20261027');

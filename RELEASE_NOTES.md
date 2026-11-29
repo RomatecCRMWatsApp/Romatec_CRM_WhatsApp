@@ -3,6 +3,15 @@
 Cada versão nova vai no TOPO. Depois rode `npm run release` (valida e atualiza o package.json);
 ao subir, o servidor grava a versão no banco e todos recebem o aviso "Novidades da versão".
 
+## 1.215.0 — 2026-11-29
+tipo: minor
+obrigatoria: nao
+titulo: Convite e código de assinatura chegam a quem nunca falou com o WhatsApp oficial
+publico: admin
+
+### Correções
+- WhatsApp oficial: para quem não escreveu ao número nas últimas 24 h, a Meta aceitava a mensagem e depois a descartava sem avisar — o convite de assinatura do contrato, o código de assinatura, os lembretes e os avisos podiam não chegar. Agora o sistema sabe quem escreveu nas últimas 24 h e, para os demais, manda pelo modelo aprovado "aviso_romatec" (o mesmo texto, numa mensagem só). Vale para todos os envios do CRM.
+
 ## 1.214.1 — 2026-11-28
 tipo: patch
 obrigatoria: nao

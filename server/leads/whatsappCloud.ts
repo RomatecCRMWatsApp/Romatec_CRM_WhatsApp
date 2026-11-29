@@ -65,7 +65,45 @@ export function paramModelo(texto: string, max = 1000): string {
   return limpo.length > max ? `${limpo.slice(0, max - 1)}…` : limpo;
 }
 
-type Opts = { config?: CloudConfig; fetchImpl?: typeof fetch; timeoutMs?: number; /** não reenviar no modelo padrão fora da janela (ex.: disparo de campanha) */ semModeloPadrao?: boolean };
+type Opts = {
+  config?: CloudConfig; fetchImpl?: typeof fetch; timeoutMs?: number;
+  /** não reenviar no modelo padrão fora da janela (ex.: disparo de campanha) */ semModeloPadrao?: boolean;
+  /** Janela de 24 h aberta para este número? (testes); padrão: última mensagem recebida no banco */
+  janelaAberta?: (telefone: string) => Promise<boolean>;
+};
+
+/** Chave do número: DDD + 8 últimos dígitos (o mesmo celular com ou sem 55 e com ou sem o 9º dígito) */
+export function chaveJanela(telefone: string): string {
+  const d = String(telefone).replace(/\D/g, '').replace(/^55(?=\d{10,11}$)/, '');
+  return d.length >= 10 ? `${d.slice(0, 2)}${d.slice(-8)}` : d;
+}
+
+/** Mensagem recebida do número (webhook): abre a janela de 24 h */
+export async function registrarEntradaCloud(telefone: string, quando = new Date()): Promise<void> {
+  const chave = chaveJanela(telefone);
+  if (chave.length < 10) return;
+  const { getDb } = await import('../db');
+  const { whatsappJanela } = await import('../../drizzle/schema');
+  const { eq } = await import('drizzle-orm');
+  const d: any = await getDb();
+  if (!d) return;
+  const [x] = await d.select().from(whatsappJanela).where(eq(whatsappJanela.telefoneChave, chave)).limit(1);
+  if (x) await d.update(whatsappJanela).set({ ultimaEntradaEm: quando }).where(eq(whatsappJanela.telefoneChave, chave));
+  else await d.insert(whatsappJanela).values({ telefoneChave: chave, ultimaEntradaEm: quando });
+}
+
+/** Janela aberta: o número escreveu nas últimas 23 h (margem de 1 h). Sem banco, considera aberta (comportamento antigo). */
+export async function janelaAbertaCloud(telefone: string, agora = Date.now()): Promise<boolean> {
+  try {
+    const { getDb } = await import('../db');
+    const { whatsappJanela } = await import('../../drizzle/schema');
+    const { eq } = await import('drizzle-orm');
+    const d: any = await getDb();
+    if (!d) return true;
+    const [x] = await d.select().from(whatsappJanela).where(eq(whatsappJanela.telefoneChave, chaveJanela(telefone))).limit(1);
+    return !!x && agora - new Date(x.ultimaEntradaEm).getTime() < 23 * 3_600_000;
+  } catch { return true; }
+}
 
 async function chamarGraph(caminho: string, init: RequestInit, opts: Opts): Promise<any> {
   const c = opts.config ?? configCloud();
@@ -119,11 +157,16 @@ export async function enviarModeloCloud(telefone: string, nome: string, parametr
 }
 
 /**
- * Texto livre. Fora da janela de 24 h a Meta recusa: se houver o modelo padrão, reenvia o mesmo texto nele;
+ * Texto livre. Quem não escreveu nas últimas 24 h (ou se a Meta recusar na hora) recebe o mesmo texto no modelo padrão;
  * senão, avisa com o erro FORA_DA_JANELA (o módulo que chamou registra a falha como já fazia com a Z-API).
  */
 export async function enviarTextoCloud(telefone: string, mensagem: string, opts: Opts = {}): Promise<string> {
   const c = opts.config ?? configCloud();
+  // Fora da janela a Meta aceita o texto e depois o descarta sem avisar (erro 131047 só chega no webhook):
+  // quem não escreveu nas últimas 24 h recebe direto pelo modelo padrão aprovado
+  if (c.templatePadrao && !opts.semModeloPadrao && !(await (opts.janelaAberta ?? janelaAbertaCloud)(telefone))) {
+    return enviarModeloCloud(telefone, c.templatePadrao, [mensagem], { ...opts, config: c });
+  }
   try {
     return await enviarMensagem(telefone, { type: 'text', text: { body: mensagem.slice(0, 4096), preview_url: /https?:\/\//.test(mensagem) } }, { ...opts, config: c });
   } catch (e) {

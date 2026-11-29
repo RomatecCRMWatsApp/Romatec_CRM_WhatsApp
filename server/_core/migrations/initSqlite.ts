@@ -689,6 +689,8 @@ export function initSqliteTables(sqlite: any): void {
     email TEXT, site TEXT, instagram TEXT, sobre TEXT, fato TEXT, fonte TEXT NOT NULL DEFAULT 'manual', fonteId TEXT, status TEXT NOT NULL DEFAULT 'novo',
     mensagem TEXT, ultimaResposta TEXT, enriquecidoEm INTEGER, aprovadoPor INTEGER, enviadoEm INTEGER, respondeuEm INTEGER, observacoes TEXT, criadoPor INTEGER,
     criadoEm ${agoraS}, UNIQUE (fonte, fonteId))`);
+  // WhatsApp oficial: janela de 24 h (server/_core/migrations/addJanelaWhatsapp.ts)
+  run(`CREATE TABLE IF NOT EXISTS whatsappJanela (telefoneChave TEXT NOT NULL PRIMARY KEY, ultimaEntradaEm INTEGER NOT NULL)`);
   run(`CREATE TABLE IF NOT EXISTS whatsappVinculos (
     id INTEGER PRIMARY KEY AUTOINCREMENT, usuarioId INTEGER NOT NULL UNIQUE, telefoneChave TEXT UNIQUE, verificadoEm INTEGER, autorizadoAte INTEGER, sessaoVersao INTEGER NOT NULL DEFAULT 0,
     revogadoEm INTEGER, codigoHash TEXT, codigoExpira INTEGER, tentativas INTEGER NOT NULL DEFAULT 0, modo TEXT, pergunta TEXT, rascunhoAtivoId INTEGER, modoEm INTEGER, atualizadoEm ${agoraS})`);

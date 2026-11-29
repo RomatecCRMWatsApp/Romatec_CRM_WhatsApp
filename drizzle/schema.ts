@@ -2481,6 +2481,13 @@ export const prospectos = mysqlTable("prospectos", {
 }));
 
 /** Base de conhecimento (server/baseConhecimento.ts): artigos em Markdown para a equipe; o administrador edita */
+/** WhatsApp oficial: última mensagem recebida de cada número (janela de 24 h da Meta para texto livre) */
+export const whatsappJanela = mysqlTable("whatsappJanela", {
+  /** DDD + 8 últimos dígitos (ignora 55 e o 9º dígito) */
+  telefoneChave: varchar("telefoneChave", { length: 12 }).primaryKey(),
+  ultimaEntradaEm: timestamp("ultimaEntradaEm").notNull(),
+});
+
 // ─── Agente de cadastro de imóveis pelo WhatsApp (server/imoveis/agenteCadastro.ts) ───
 /** WhatsApp do usuário provado por código (VINCULAR 123456) + autorização do canal, presa à versão de sessão */
 export const whatsappVinculos = mysqlTable("whatsappVinculos", {
