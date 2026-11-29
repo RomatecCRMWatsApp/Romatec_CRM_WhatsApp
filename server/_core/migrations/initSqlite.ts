@@ -691,7 +691,10 @@ export function initSqliteTables(sqlite: any): void {
     criadoEm ${agoraS}, UNIQUE (fonte, fonteId))`);
   // WhatsApp oficial: janela de 24 h (server/_core/migrations/addJanelaWhatsapp.ts)
   run(`CREATE TABLE IF NOT EXISTS whatsappJanela (telefoneChave TEXT NOT NULL PRIMARY KEY, ultimaEntradaEm INTEGER NOT NULL)`);
-  run(`CREATE TABLE IF NOT EXISTS whatsappMensagens (id INTEGER PRIMARY KEY AUTOINCREMENT, chave TEXT NOT NULL, telefone TEXT NOT NULL, nome TEXT, direcao TEXT NOT NULL, texto TEXT NOT NULL, waId TEXT, status TEXT, erro TEXT, autorId INTEGER, criadoEm INTEGER NOT NULL DEFAULT (strftime('%s','now')))`);
+  run(`CREATE TABLE IF NOT EXISTS whatsappMensagens (id INTEGER PRIMARY KEY AUTOINCREMENT, chave TEXT NOT NULL, telefone TEXT NOT NULL, nome TEXT, direcao TEXT NOT NULL, texto TEXT NOT NULL, waId TEXT, status TEXT, erro TEXT, autorId INTEGER, origem TEXT, referencia TEXT, criadoEm INTEGER NOT NULL DEFAULT (strftime('%s','now')))`);
+  addColumn(`ALTER TABLE whatsappMensagens ADD COLUMN origem TEXT`);
+  addColumn(`ALTER TABLE whatsappMensagens ADD COLUMN referencia TEXT`);
+  run(`CREATE TABLE IF NOT EXISTS whatsappPendentes (id INTEGER PRIMARY KEY AUTOINCREMENT, chave TEXT NOT NULL, telefone TEXT NOT NULL, origem TEXT NOT NULL, tipo TEXT NOT NULL, conteudoJson TEXT NOT NULL, referencia TEXT, criadoEm INTEGER NOT NULL DEFAULT (strftime('%s','now')), enviadoEm INTEGER)`);
   run(`CREATE TABLE IF NOT EXISTS whatsappVinculos (
     id INTEGER PRIMARY KEY AUTOINCREMENT, usuarioId INTEGER NOT NULL UNIQUE, telefoneChave TEXT UNIQUE, verificadoEm INTEGER, autorizadoAte INTEGER, sessaoVersao INTEGER NOT NULL DEFAULT 0,
     revogadoEm INTEGER, codigoHash TEXT, codigoExpira INTEGER, tentativas INTEGER NOT NULL DEFAULT 0, modo TEXT, pergunta TEXT, rascunhoAtivoId INTEGER, modoEm INTEGER, atualizadoEm ${agoraS})`);

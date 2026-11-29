@@ -154,7 +154,7 @@ export async function mensagensDa(canal: Canal, id: number, perfil: string, usua
     if (!veOficial(perfil)) throw new CaixaErro('Conversa não encontrada', 404);
     const ms: any[] = await d.select().from(whatsappMensagens).where(eq(whatsappMensagens.chave, String(id))).orderBy(desc(whatsappMensagens.criadoEm), desc(whatsappMensagens.id)).limit(300);
     return ms.reverse().map(m => ({
-      id: Number(m.id), direcao: String(m.direcao), autor: m.direcao === 'in' ? 'lead' : m.autorId ? 'corretor' : 'sistema',
+      id: Number(m.id), direcao: String(m.direcao), autor: m.direcao === 'in' ? 'lead' : m.autorId ? 'corretor' : m.origem && m.origem !== 'crm' ? String(m.origem) : 'sistema',
       texto: String(m.texto) + (m.direcao === 'out' && m.status ? `\n— ${ROTULO_STATUS[m.status] ?? m.status}${m.erro ? `: ${m.erro}` : ''}` : ''), em: new Date(m.criadoEm).toISOString(),
     }));
   }

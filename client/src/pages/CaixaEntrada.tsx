@@ -17,7 +17,7 @@ const hora = (iso: string) => {
 };
 const Icone = ({ canal, className }: { canal: Canal; className: string }) =>
   canal === "instagram" ? <Instagram className={`${className} text-rosa-400`} /> : canal === "oficial" ? <BadgeCheck className={`${className} text-[var(--rt-gold)]`} /> : <MessageCircle className={`${className} text-ok-400`} />;
-const ROTULO_AUTOR: Record<string, string> = { lead: "", ia: "IA", bot: "Robô", sistema: "Sistema", corretor: "Você/equipe" };
+const ROTULO_AUTOR: Record<string, string> = { lead: "", ia: "IA", bot: "Robô", sistema: "Sistema (CRM)", corretor: "Você/equipe", avalieimob: "AvalieImob", zayra: "ZAYRA" };
 
 function Conversa({ canal, id, info, onVoltar }: { canal: Canal; id: number; info: any; onVoltar: () => void }) {
   const [, navigate] = useLocation();

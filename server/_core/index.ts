@@ -46,7 +46,7 @@ async function startServer() {
   // JSON: 50 MB só para o CRM logado (fotos/documentos em base64); 1 MB nas rotas públicas e webhooks.
   // Webhooks da Meta (X-Hub-Signature-256) e da Spedy (Standard Webhooks) assinam o corpo cru: guarda só nessas rotas
   app.use(...protecoes.jsonComLimite((req, _res, buf) => {
-    if (req.url?.startsWith('/api/webhook/meta') || req.url?.startsWith('/api/webhook/spedy') || req.url?.startsWith('/api/webhook/whatsapp-cloud')) (req as any).rawBody = Buffer.from(buf);
+    if (req.url?.startsWith('/api/webhook/meta') || req.url?.startsWith('/api/webhook/spedy') || req.url?.startsWith('/api/webhook/whatsapp-cloud') || req.url?.startsWith('/api/integracoes/whatsapp-oficial')) (req as any).rawBody = Buffer.from(buf);
   }));
   // "Ver como" do administrador: só leitura também nas rotas REST (server/_core/verComo.ts)
   const { bloquearEscritaRest } = await import('./verComo');
@@ -105,6 +105,32 @@ async function startServer() {
     res.status(200).type('text/plain').send(challenge);
   });
 
+  // Ponte do WhatsApp oficial para o AvalieImob e a ZAYRA (server/integracoes/whatsappGateway.ts)
+  app.post('/api/integracoes/whatsapp-oficial/enviar', async (req, res) => {
+    try {
+      const g = await import('../integracoes/whatsappGateway');
+      const bruto = (req as any).rawBody ? (req as any).rawBody.toString('utf8') : '';
+      const origem = g.autenticar({ origem: req.headers['x-romatec-origem'], ts: req.headers['x-romatec-timestamp'], sig: req.headers['x-romatec-signature'] }, bruto);
+      res.json(await g.enviar(origem, JSON.parse(bruto || '{}')));
+    } catch (e: any) {
+      const st = e?.name === 'GatewayErro' ? e.status : e instanceof SyntaxError ? 400 : 500;
+      if (st >= 500) console.error('[Ponte WhatsApp] enviar:', e?.message);
+      res.status(st).json({ ok: false, erro: e?.message ?? 'Falha' });
+    }
+  });
+  app.get('/api/integracoes/whatsapp-oficial/mensagens', async (req, res) => {
+    try {
+      const g = await import('../integracoes/whatsappGateway');
+      const origem = g.autenticar({ origem: req.headers['x-romatec-origem'], ts: req.headers['x-romatec-timestamp'], sig: req.headers['x-romatec-signature'] }, req.originalUrl);
+      res.setHeader('Cache-Control', 'no-store');
+      res.json({ ok: true, mensagens: await g.mensagensDaOrigem(origem, { desde: String(req.query.desde ?? ''), telefone: req.query.telefone ? String(req.query.telefone) : undefined, limite: Number(req.query.limite) || undefined }) });
+    } catch (e: any) {
+      const st = e?.name === 'GatewayErro' ? e.status : 500;
+      if (st >= 500) console.error('[Ponte WhatsApp] mensagens:', e?.message);
+      res.status(st).json({ ok: false, erro: e?.message ?? 'Falha' });
+    }
+  });
+
   app.post('/api/webhook/whatsapp-cloud', async (req, res) => {
     try {
       const { assinaturaCloudValida, converterEntradaCloud, converterStatusCloud, anexarMidiaCloud } = await import('../leads/whatsappCloud');
@@ -122,6 +148,8 @@ async function startServer() {
           await registrarEntradaCloud(m.phone).catch(() => undefined);
           const tx = (m as any).text?.message || ((m as any).midiaCloud ? `[${(m as any).midiaCloud.tipo}]` : '[mensagem]');
           await registrarMensagemOficial({ telefone: m.phone, direcao: 'in', texto: tx, nome: (m as any).senderName || null, waId: (m as any).messageId });
+          // Arquivo/áudio de outro sistema esperando a janela abrir: sai agora
+          await import('../integracoes/whatsappGateway').then(g => g.entregarPendentes(m.phone)).catch(() => 0);
         }
       }
       // Status de entrega das mensagens que enviamos (convite do Recrutamento: entregue, lido ou falhou)

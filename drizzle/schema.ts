@@ -2503,11 +2503,29 @@ export const whatsappMensagens = mysqlTable("whatsappMensagens", {
   status: varchar("status", { length: 12 }),
   erro: varchar("erro", { length: 300 }),
   autorId: int("autorId"),
+  /** Sistema que originou o envio: crm | avalieimob | zayra (entrada: null) */
+  origem: varchar("origem", { length: 20 }),
+  /** Identificador do envio no sistema de origem (ex.: id do PTAM, do aviso do PA) */
+  referencia: varchar("referencia", { length: 120 }),
   criadoEm: timestamp("criadoEm").defaultNow().notNull(),
 }, (t) => ({
   idxChave: index("idx_wamsg_chave").on(t.chave),
   idxWaId: index("idx_wamsg_waid").on(t.waId),
 }));
+
+/** Arquivos/áudios para quem está fora da janela de 24 h: saem quando a pessoa responder (server/integracoes/whatsappGateway.ts) */
+export const whatsappPendentes = mysqlTable("whatsappPendentes", {
+  id: int("id").autoincrement().primaryKey(),
+  chave: varchar("chave", { length: 12 }).notNull(),
+  telefone: varchar("telefone", { length: 20 }).notNull(),
+  origem: varchar("origem", { length: 20 }).notNull(),
+  /** documento | imagem | audio */
+  tipo: varchar("tipo", { length: 12 }).notNull(),
+  conteudoJson: longtext("conteudoJson").notNull(),
+  referencia: varchar("referencia", { length: 120 }),
+  criadoEm: timestamp("criadoEm").defaultNow().notNull(),
+  enviadoEm: timestamp("enviadoEm"),
+}, (t) => ({ idxChave: index("idx_wapend_chave").on(t.chave) }));
 
 // ─── Agente de cadastro de imóveis pelo WhatsApp (server/imoveis/agenteCadastro.ts) ───
 /** WhatsApp do usuário provado por código (VINCULAR 123456) + autorização do canal, presa à versão de sessão */

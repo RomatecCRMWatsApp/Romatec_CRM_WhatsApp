@@ -75,6 +75,8 @@ type Opts = {
   janelaAberta?: (telefone: string) => Promise<boolean>;
   /** Quem mandou pela Caixa de entrada (histórico) */
   autorId?: number | null;
+  /** Sistema de origem do envio (crm, avalieimob, zayra) e a referência dele, para o histórico */
+  origem?: string; referencia?: string | null;
 };
 
 /** Chave do número: DDD + 8 últimos dígitos (o mesmo celular com ou sem 55 e com ou sem o 9º dígito) */
@@ -157,7 +159,7 @@ function resumoEnvio(conteudo: any, c: CloudConfig): string {
 }
 
 /** Histórico do número oficial (Caixa de entrada › Número oficial); nunca derruba o envio */
-export async function registrarMensagemOficial(m: { telefone: string; direcao: 'in' | 'out'; texto: string; nome?: string | null; waId?: string | null; status?: string | null; erro?: string | null; autorId?: number | null }) {
+export async function registrarMensagemOficial(m: { telefone: string; direcao: 'in' | 'out'; texto: string; nome?: string | null; waId?: string | null; status?: string | null; erro?: string | null; autorId?: number | null; origem?: string | null; referencia?: string | null }) {
   try {
     const chave = chaveJanela(m.telefone);
     if (chave.length < 10) return;
@@ -168,7 +170,7 @@ export async function registrarMensagemOficial(m: { telefone: string; direcao: '
     await d.insert(whatsappMensagens).values({
       chave, telefone: String(m.telefone).replace(/\D/g, '').slice(0, 20), nome: m.nome ? String(m.nome).slice(0, 160) : null, direcao: m.direcao,
       texto: mascararCodigo(String(m.texto || '').slice(0, 8000)), waId: m.waId || null, status: m.status ?? null, erro: m.erro ? String(m.erro).slice(0, 300) : null,
-      autorId: m.autorId ?? null, criadoEm: new Date(),
+      autorId: m.autorId ?? null, origem: m.origem ?? (m.direcao === 'out' ? 'crm' : null), referencia: m.referencia ? String(m.referencia).slice(0, 120) : null, criadoEm: new Date(),
     });
   } catch (e: any) { console.warn('[WhatsApp oficial] histórico:', e?.message); }
 }
@@ -194,11 +196,11 @@ async function enviarMensagem(telefone: string, conteudo: Record<string, unknown
       body: JSON.stringify({ messaging_product: 'whatsapp', recipient_type: 'individual', to: numeroCloud(telefone), ...conteudo }),
     }, { ...opts, config: c });
     const id = String(body?.messages?.[0]?.id ?? '');
-    if (!opts.fetchImpl) await registrarMensagemOficial({ telefone, direcao: 'out', texto: resumoEnvio(conteudo, c), waId: id, status: 'enviado', autorId: opts.autorId ?? null });
+    if (!opts.fetchImpl) await registrarMensagemOficial({ telefone, direcao: 'out', texto: resumoEnvio(conteudo, c), waId: id, status: 'enviado', autorId: opts.autorId ?? null, origem: opts.origem, referencia: opts.referencia });
     return id;
   } catch (e: any) {
     if (!opts.fetchImpl && !(e instanceof CloudError && e.codigo === 'FORA_DA_JANELA')) {
-      await registrarMensagemOficial({ telefone, direcao: 'out', texto: resumoEnvio(conteudo, c), status: 'falhou', erro: e?.message, autorId: opts.autorId ?? null });
+      await registrarMensagemOficial({ telefone, direcao: 'out', texto: resumoEnvio(conteudo, c), status: 'falhou', erro: e?.message, autorId: opts.autorId ?? null, origem: opts.origem, referencia: opts.referencia });
     }
     throw e;
   }
@@ -286,6 +288,12 @@ export async function enviarImagemCloud(telefone: string, img: { base64: string;
 export async function enviarDocumentoCloud(telefone: string, doc: { base64: string; mime: string; nomeArquivo: string; legenda?: string }, opts: Opts = {}): Promise<string> {
   const id = await subirMidiaCloud(doc, opts);
   return enviarMensagem(telefone, { type: 'document', document: { id, filename: doc.nomeArquivo, ...(doc.legenda ? { caption: doc.legenda.slice(0, 1024) } : {}) } }, opts);
+}
+
+/** Áudio (mensagem de voz quando OGG/Opus mono) */
+export async function enviarAudioCloud(telefone: string, audio: { base64: string; mime: string }, opts: Opts = {}): Promise<string> {
+  const id = await subirMidiaCloud({ base64: audio.base64, mime: audio.mime, nomeArquivo: /ogg/.test(audio.mime) ? 'audio.ogg' : 'audio.mp3' }, opts);
+  return enviarMensagem(telefone, { type: 'audio', audio: { id } }, opts);
 }
 
 /** Vídeo por link público (.mp4, até 16 MB); a Meta baixa o arquivo */

@@ -3,6 +3,16 @@
 Cada versão nova vai no TOPO. Depois rode `npm run release` (valida e atualiza o package.json);
 ao subir, o servidor grava a versão no banco e todos recebem o aviso "Novidades da versão".
 
+## 1.217.0 — 2026-11-29
+tipo: minor
+obrigatoria: nao
+titulo: Ponte do WhatsApp oficial para o AvalieImob e a ZAYRA
+publico: admin
+
+### Novo
+- WhatsApp oficial: o AvalieImob e a ZAYRA podem mandar mensagens pelo número oficial através do CRM, com as mesmas regras (janela de 24 h e modelo aprovado). Arquivo ou áudio para quem não conversou nas últimas 24 h sai quando a pessoa responder ao aviso.
+- Caixa de entrada › Número oficial: cada mensagem mostra de qual sistema saiu (CRM, AvalieImob ou ZAYRA).
+
 ## 1.216.0 — 2026-11-29
 tipo: minor
 obrigatoria: nao
