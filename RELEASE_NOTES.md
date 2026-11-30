@@ -3,6 +3,16 @@
 Cada versão nova vai no TOPO. Depois rode `npm run release` (valida e atualiza o package.json);
 ao subir, o servidor grava a versão no banco e todos recebem o aviso "Novidades da versão".
 
+## 1.218.3 — 2026-11-30
+tipo: patch
+obrigatoria: nao
+titulo: Todo contato de atendimento passa a ser o do José Romário
+publico: admin
+
+### Correções
+- O (99) 9 9101-1970 saiu de tudo: carnê, boletos e instruções de pagamento (comprovante e dúvidas), carteirinha ("Administração") e página pública do Bom Jardims. Agora é (99) 9 9181-1246, do José Romário.
+- Página pública sem corretor parceiro mostra um contato só (não repete o mesmo número).
+
 ## 1.218.2 — 2026-11-30
 tipo: patch
 obrigatoria: nao

@@ -32,7 +32,7 @@ export interface SegundaVia { valorOriginal: number; encargos: number; dias: num
 export interface OpcoesDoc { modelo?: boolean; marca?: string; contato?: Contato }
 export interface Contato { atendimento: string; vendas: string; corretor: string; email: string; gestora: string }
 export const CONTATO_PADRAO: Contato = {
-  atendimento: '(99) 9 9101-1970', vendas: '(99) 9 9181-1246', corretor: 'José Romário', email: 'romateccrm@gmail.com',
+  atendimento: '(99) 9 9181-1246', vendas: '(99) 9 9181-1246', corretor: 'José Romário', email: 'romateccrm@gmail.com',
   gestora: `Romatec Consultoria Total — ${ESCRITORIO.creciJ}, CNPJ ${ESCRITORIO.cnpj}`,
 };
 

@@ -14,7 +14,7 @@ export const SANS = "Lato, 'Segoe UI', Arial, sans-serif";
 
 export const CONTATOS = [
   { papel: "Corretor · CRECI/MA F-4.705", nome: "José Romário", telefone: "(99) 9 9181-1246", whatsapp: "5599991811246" },
-  { papel: "Empreendimento", nome: "Bom Jardims", telefone: "(99) 9 9101-1970", whatsapp: "5599991011970" },
+  { papel: "Empreendimento", nome: "Bom Jardims", telefone: "(99) 9 9181-1246", whatsapp: "5599991811246" },
 ];
 
 /** Fotos e vídeo do empreendimento (não há galeria por chácara) */
@@ -84,7 +84,8 @@ export function useBrandFonts() {
  */
 export function useContatos() {
   const cartao = useCartaoDoLink();
-  if (!cartao?.whatsapp) return CONTATOS;
+  // Sem corretor parceiro: só o José (o "Empreendimento" usa o mesmo número)
+  if (!cartao?.whatsapp) return [CONTATOS[0]];
   const papel = cartao.creci ? `${cartao.papel} · ${cartao.creci}` : cartao.papel;
   return [{ papel, nome: cartao.nome, telefone: cartao.telefones[0] ?? "", whatsapp: cartao.whatsapp }, CONTATOS[1]];
 }

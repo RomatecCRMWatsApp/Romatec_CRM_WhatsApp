@@ -71,6 +71,6 @@ export async function carneDigital(codigo: string, o: { ip?: string; hoje?: stri
       proxima: proxima ? { rotulo: proxima.rotulo, vencimento: proxima.vencimento, valor: proxima.valor } : null,
     },
     parcelas, carnes: blocos,
-    contato: '(99) 9 9101-1970',
+    contato: '(99) 9 9181-1246',
   };
 }
