@@ -205,7 +205,8 @@ export default function BomJardims() {
   });
   const formRef = useRef<HTMLElement>(null);
   useEffect(() => {
-    if (selected && window.location.hash === "#cadastro") setTimeout(() => formRef.current?.scrollIntoView({ block: "start" }), 300);
+    // Link de campanha com #cadastro (ex.: collab no Instagram) abre direto no formulário, com ou sem chácara escolhida
+    if (window.location.hash === "#cadastro") setTimeout(() => formRef.current?.scrollIntoView({ block: "start" }), 300);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   // Sem a API (fora do ar), usa a geometria pública e avisa que a situação não foi confirmada

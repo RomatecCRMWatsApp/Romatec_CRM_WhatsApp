@@ -3,6 +3,15 @@
 Cada versão nova vai no TOPO. Depois rode `npm run release` (valida e atualiza o package.json);
 ao subir, o servidor grava a versão no banco e todos recebem o aviso "Novidades da versão".
 
+## 1.222.1 — 2026-11-30
+tipo: patch
+obrigatoria: nao
+titulo: Link de campanha abre direto no formulário do Bom Jardims
+publico: admin
+
+### Correções
+- Links da página do Bom Jardims terminados em #cadastro (ex.: o link da parceria com o @roleacailandia) abrem direto no formulário de cadastro, mesmo sem chácara escolhida.
+
 ## 1.222.0 — 2026-11-30
 tipo: minor
 obrigatoria: nao
