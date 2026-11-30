@@ -3,6 +3,16 @@
 Cada versão nova vai no TOPO. Depois rode `npm run release` (valida e atualiza o package.json);
 ao subir, o servidor grava a versão no banco e todos recebem o aviso "Novidades da versão".
 
+## 1.223.0 — 2026-11-30
+tipo: minor
+obrigatoria: nao
+titulo: Número oficial separado por sistema (CRM, ZAYRA, AvalieImob)
+publico: admin
+
+### Novo
+- Caixa de entrada › Número oficial: filtros **CRM · ZAYRA · AvalieImob** e uma etiqueta em cada conversa mostrando de qual sistema ela é (pela última mensagem que nós mandamos).
+- Cliente da ZAYRA ou do AvalieImob que responde o número oficial (ex.: quem recebeu recibo ou laudo) **não cai mais no robô de leads do CRM**: a mensagem fica na Caixa com a etiqueta do sistema e aparece no painel daquele sistema. Quem já é lead continua no CRM.
+
 ## 1.222.2 — 2026-11-30
 tipo: patch
 obrigatoria: nao

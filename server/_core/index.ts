@@ -161,6 +161,13 @@ async function startServer() {
         await registrarEntregaConvite(st).catch((e: unknown) => console.error('[WhatsApp oficial] Erro ao registrar entrega:', e));
       }
       for (const m of mensagens) {
+        // Cliente da ZAYRA/AvalieImob respondendo o número oficial: fica na Caixa e no painel daquele sistema, sem o robô de leads
+        const ceo = String(process.env.CEO_WHATSAPP_PHONE || '').replace(/\D/g, '');
+        const doCeo = !!ceo && String(m.phone).replace(/\D/g, '').endsWith(ceo.slice(-10));
+        if (!doCeo) {
+          const r = await import('../integracoes/whatsappGateway').then(g => g.foraDoRoboDoCrm(m.phone)).catch(() => ({ fora: false, sistema: 'crm' }));
+          if (r.fora) { console.log(`[WhatsApp oficial] ${m.phone}: conversa da ${r.sistema}, robô do CRM não responde`); continue; }
+        }
         const resposta = { json: (_: unknown) => resposta, status: (_: number) => resposta, sendStatus: (_: number) => resposta } as any;
         const corpo = await anexarMidiaCloud(m).catch(() => m);
         await processarEntradaWhatsapp({ body: corpo, headers: {}, query: {} } as any, resposta)

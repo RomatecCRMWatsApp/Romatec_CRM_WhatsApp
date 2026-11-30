@@ -85,11 +85,14 @@ export default function CaixaEntrada() {
   const busca0 = new URLSearchParams(useSearch());
   const { data, isLoading } = trpc.caixaEntrada.conversas.useQuery(undefined, { refetchInterval: 5_000 });
   const [filtro, setFiltro] = useState<"todas" | "aguardando" | Canal>("todas");
+  // Número oficial por sistema: quem mandou a última mensagem nossa (CRM, ZAYRA ou AvalieImob)
+  const [sistema, setSistema] = useState<"todos" | "crm" | "zayra" | "avalieimob">("todos");
   const [q, setQ] = useState("");
   const [sel, setSel] = useState<{ canal: Canal; id: number } | null>(busca0.get("ig") ? { canal: "instagram", id: Number(busca0.get("ig")) } : busca0.get("lead") ? { canal: "whatsapp", id: Number(busca0.get("lead")) } : null);
   const lista = useMemo(() => (data ?? []).filter(c =>
     (filtro === "todas" || (filtro === "aguardando" ? c.aguardando : c.canal === filtro)) &&
-    (!q.trim() || `${c.nome} ${c.contato}`.toLowerCase().includes(q.trim().toLowerCase()))), [data, filtro, q]);
+    (filtro !== "oficial" || sistema === "todos" || (c as any).sistema === sistema) &&
+    (!q.trim() || `${c.nome} ${c.contato}`.toLowerCase().includes(q.trim().toLowerCase()))), [data, filtro, q, sistema]);
   const info = data?.find(c => sel && c.canal === sel.canal && c.id === sel.id);
   const n = (f: (c: any) => boolean) => (data ?? []).filter(f).length;
   return (
@@ -105,6 +108,16 @@ export default function CaixaEntrada() {
                   <button key={k} onClick={() => setFiltro(k)} className={`rounded-full border px-2.5 py-0.5 text-xs ${filtro === k ? "border-primary bg-primary/15 text-primary" : "border-border text-muted-foreground"}`}>{r}</button>
                 ))}
               </div>
+              {filtro === "oficial" && (
+                <div className="flex flex-wrap gap-1" role="group" aria-label="Sistema">
+                  {([["todos", "Todos"], ["crm", "CRM"], ["zayra", "ZAYRA"], ["avalieimob", "AvalieImob"]] as const).map(([k, r]) => (
+                    <button key={k} onClick={() => setSistema(k)} aria-pressed={sistema === k}
+                      className={`rounded-full border px-2.5 py-0.5 text-[11px] ${sistema === k ? "border-[var(--rt-gold)] bg-[var(--rt-gold)]/15 text-[var(--rt-gold-light)]" : "border-border text-muted-foreground"}`}>
+                      {r} ({(data ?? []).filter(c => c.canal === "oficial" && (k === "todos" || (c as any).sistema === k)).length})
+                    </button>
+                  ))}
+                </div>
+              )}
             </div>
             <div className="min-h-0 flex-1 overflow-y-auto">
               {isLoading && <Loader2 className="m-3 h-5 w-5 animate-spin text-muted-foreground" />}
@@ -113,7 +126,7 @@ export default function CaixaEntrada() {
                   className={`flex w-full gap-2 border-b border-border/50 p-3 text-left hover:bg-secondary/40 ${sel?.canal === c.canal && sel.id === c.id ? "bg-secondary/60" : ""}`}>
                   <Icone canal={c.canal} className="mt-0.5 h-4 w-4 shrink-0" />
                   <span className="min-w-0 flex-1">
-                    <span className="flex justify-between gap-2"><span className={`truncate ${c.aguardando ? "font-semibold" : ""}`}>{c.nome}</span><span className="shrink-0 text-[11px] text-muted-foreground">{hora(c.ultimaEm)}</span></span>
+                    <span className="flex justify-between gap-2"><span className="flex min-w-0 items-center gap-1.5"><span className={`truncate ${c.aguardando ? "font-semibold" : ""}`}>{c.nome}</span>{c.canal === "oficial" && (c as any).sistema && (c as any).sistema !== "crm" && <span className="shrink-0 rounded border border-[var(--rt-gold)]/50 px-1 text-[10px] text-[var(--rt-gold-light)]">{(c as any).sistema === "zayra" ? "ZAYRA" : "AvalieImob"}</span>}</span><span className="shrink-0 text-[11px] text-muted-foreground">{hora(c.ultimaEm)}</span></span>
                     <span className="flex items-center gap-1"><span className="truncate text-xs text-muted-foreground">{c.ultima}</span>{c.aguardando && <span className="ml-auto h-2 w-2 shrink-0 rounded-full bg-ok-400" />}</span>
                   </span>
                 </button>

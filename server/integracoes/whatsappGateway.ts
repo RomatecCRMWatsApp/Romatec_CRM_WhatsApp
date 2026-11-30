@@ -151,3 +151,37 @@ export async function mensagensDaOrigem(origem: Origem, f: { desde?: string; tel
     status: m.status ?? null, erro: m.erro ?? null, referencia: m.referencia ?? null, em: new Date(m.criadoEm).toISOString(),
   }));
 }
+
+export type Sistema = 'crm' | Origem;
+export const ROTULO_SISTEMA: Record<Sistema, string> = { crm: 'CRM', zayra: 'ZAYRA', avalieimob: 'AvalieImob' };
+
+/**
+ * De qual sistema é a conversa deste telefone: a origem do envio mais recente pelo número oficial (últimos 30 dias).
+ * Sem envio nosso, é do CRM (cliente que escreveu primeiro = lead).
+ */
+export async function sistemaDaConversa(telefone: string, agora = Date.now()): Promise<Sistema> {
+  const d: any = await getDb();
+  if (!d) return 'crm';
+  const W = await import('../leads/whatsappCloud');
+  const [m]: any[] = await d.select({ origem: whatsappMensagens.origem }).from(whatsappMensagens)
+    .where(and(eq(whatsappMensagens.chave, W.chaveJanela(telefone)), eq(whatsappMensagens.direcao, 'out'), gte(whatsappMensagens.criadoEm, new Date(agora - 30 * 86_400_000))))
+    .orderBy(desc(whatsappMensagens.criadoEm), desc(whatsappMensagens.id)).limit(1);
+  const o = String(m?.origem ?? 'crm');
+  return (ORIGENS as readonly string[]).includes(o) ? (o as Origem) : 'crm';
+}
+
+/**
+ * Resposta de cliente da ZAYRA ou do AvalieImob (ex.: quem recebeu recibo ou laudo) NÃO vai para o robô de leads do CRM:
+ * fica na Caixa de entrada com a etiqueta do sistema e aparece no painel daquele sistema. Quem já é lead segue no CRM.
+ */
+export async function foraDoRoboDoCrm(telefone: string): Promise<{ fora: boolean; sistema: Sistema }> {
+  const sistema = await sistemaDaConversa(telefone).catch(() => 'crm' as Sistema);
+  if (sistema === 'crm') return { fora: false, sistema };
+  const d: any = await getDb();
+  if (!d) return { fora: true, sistema };
+  const { leadQualifications } = await import('../../drizzle/schema');
+  const { like } = await import('drizzle-orm');
+  const fim = String(telefone).replace(/\D/g, '').slice(-8);
+  const [l]: any[] = await d.select({ id: leadQualifications.id }).from(leadQualifications).where(like(leadQualifications.phone, `%${fim}`)).limit(1);
+  return { fora: !l, sistema };
+}

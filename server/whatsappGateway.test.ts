@@ -31,3 +31,21 @@ describe('ponte do WhatsApp oficial (AvalieImob e ZAYRA)', () => {
     expect(za.map(m => m.texto)).toEqual(['Obrigado!', 'Aviso do PA']);
   });
 });
+
+describe('sistema da conversa no número oficial', () => {
+  it('cliente da ZAYRA ou do AvalieImob não cai no robô de leads; quem é lead ou escreveu primeiro fica no CRM', async () => {
+    const db: any = await getDb();
+    const { sql } = await import('drizzle-orm');
+    await W.registrarMensagemOficial({ telefone: '6384484492', direcao: 'out', texto: 'Recebemos o seu pagamento', origem: 'zayra', waId: 'z1', status: 'enviado' });
+    expect(await G.sistemaDaConversa('556384484492')).toBe('zayra');
+    expect(await G.foraDoRoboDoCrm('556384484492')).toEqual({ fora: true, sistema: 'zayra' });
+    // Já é lead do CRM: segue no robô
+    db.run(sql`INSERT INTO leadQualifications (phone, nome, createdAt, updatedAt) VALUES ('5563984484492', 'Manoel', '2026-11-01 12:00:00', '2026-11-01 12:00:00')`);
+    expect((await G.foraDoRoboDoCrm('556384484492')).fora).toBe(false);
+    // Ninguém mandou nada antes: é do CRM
+    expect(await G.foraDoRoboDoCrm('5511988887777')).toEqual({ fora: false, sistema: 'crm' });
+    // O CRM falou por último: volta a ser do CRM
+    await W.registrarMensagemOficial({ telefone: '99991112222', direcao: 'out', texto: 'Olá!', origem: 'crm', waId: 'c1', status: 'enviado' });
+    expect(await G.sistemaDaConversa('99991112222')).toBe('crm');
+  });
+});

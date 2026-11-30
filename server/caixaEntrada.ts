@@ -20,7 +20,7 @@ async function banco(): Promise<any> {
 export type Canal = 'whatsapp' | 'instagram' | 'oficial';
 /** Histórico completo do número oficial (inclui quem não é lead e os avisos do sistema): administrador e secretária */
 const veOficial = (perfil: string) => perfil === 'admin' || perfil === 'secretario';
-export interface Conversa { canal: Canal; id: number; nome: string; contato: string; ultima: string; ultimaEm: string; aguardando: boolean; leadId: number | null; responsavel: string | null; humano: boolean; janelaAberta: boolean }
+export interface Conversa { canal: Canal; id: number; nome: string; contato: string; ultima: string; ultimaEm: string; aguardando: boolean; leadId: number | null; responsavel: string | null; humano: boolean; janelaAberta: boolean; sistema?: "crm" | "zayra" | "avalieimob" | null }
 
 // ─── Instagram: webhook ──────────────────────────────────────────────────────
 
@@ -126,9 +126,11 @@ export function foneOficial(t: unknown): string {
 /** Número oficial: uma conversa por telefone (chave DDD + 8 dígitos), com o nome do lead/cliente quando houver */
 async function conversasOficial(d: any, desde: Date, agora: number): Promise<Conversa[]> {
   const ms: any[] = await d.select().from(whatsappMensagens).where(gte(whatsappMensagens.criadoEm, desde)).orderBy(desc(whatsappMensagens.criadoEm), desc(whatsappMensagens.id)).limit(5000);
-  const ult = new Map<string, any>(), nomes = new Map<string, string>();
+  const ult = new Map<string, any>(), nomes = new Map<string, string>(), sistema = new Map<string, string>();
   for (const m of ms) {
     if (!ult.has(m.chave)) ult.set(m.chave, m);
+    // Sistema da conversa: origem do envio mais recente (ZAYRA, AvalieImob ou o próprio CRM)
+    if (m.direcao === 'out' && !sistema.has(m.chave)) sistema.set(m.chave, ['zayra', 'avalieimob'].includes(String(m.origem)) ? String(m.origem) : 'crm');
     if (m.nome && !nomes.has(m.chave)) nomes.set(m.chave, m.nome);
   }
   if (!ult.size) return [];
@@ -147,7 +149,7 @@ async function conversasOficial(d: any, desde: Date, agora: number): Promise<Con
     return {
       canal: 'oficial' as const, id: Number(k), nome: l?.nome || nomes.get(k) || foneOficial(m.telefone), contato: foneOficial(m.telefone),
       ultima: `${m.direcao === 'out' ? 'Você: ' : ''}${String(m.texto).slice(0, 130)}`, ultimaEm: new Date(m.criadoEm).toISOString(), aguardando: m.direcao === 'in',
-      leadId: l ? Number(l.id) : null, responsavel: null, humano: true, janelaAberta: aberta.get(k) ?? false,
+      leadId: l ? Number(l.id) : null, responsavel: null, humano: true, janelaAberta: aberta.get(k) ?? false, sistema: (sistema.get(k) ?? 'crm') as any,
     };
   });
 }
