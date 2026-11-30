@@ -3,6 +3,15 @@
 Cada versão nova vai no TOPO. Depois rode `npm run release` (valida e atualiza o package.json);
 ao subir, o servidor grava a versão no banco e todos recebem o aviso "Novidades da versão".
 
+## 1.223.2 — 2026-11-30
+tipo: patch
+obrigatoria: nao
+titulo: Artes novas do robô, sem preço fixo
+publico: admin
+
+### Melhorias
+- Respostas automáticas › Bom Jardims: as imagens OFERTA, CONDIÇÕES e STORY foram trocadas por artes novas sem valores fixos (os valores atuais vão no texto do robô, que puxa do simulador). Também é a imagem que aparece quando o link do Bom Jardims é compartilhado.
+
 ## 1.223.1 — 2026-11-30
 tipo: patch
 obrigatoria: nao
