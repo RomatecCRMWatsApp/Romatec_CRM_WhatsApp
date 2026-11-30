@@ -3,6 +3,16 @@
 Cada versão nova vai no TOPO. Depois rode `npm run release` (valida e atualiza o package.json);
 ao subir, o servidor grava a versão no banco e todos recebem o aviso "Novidades da versão".
 
+## 1.218.0 — 2026-11-30
+tipo: minor
+obrigatoria: nao
+titulo: Assinaturas do contrato se atualizam sozinhas
+publico: admin
+
+### Novo
+- Contratos › Assinaturas: botão **Atualizar** ao lado de "Assinaturas · X de Y", com o horário da última atualização. Traz na hora as assinaturas, os envios e a trilha de auditoria, sem sair do contrato.
+- Enquanto falta alguém assinar, a aba se atualiza sozinha a cada 15 segundos (com a tela aberta) e também ao voltar para a janela.
+
 ## 1.217.0 — 2026-11-29
 tipo: minor
 obrigatoria: nao

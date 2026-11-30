@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useLocation } from "wouter";
 import { toast } from "sonner";
-import { AlertTriangle, CheckCircle2, Clock, Copy, Download, Loader2, PenLine, Phone, Send, Wrench } from "lucide-react";
+import { AlertTriangle, CheckCircle2, Clock, Copy, Download, Loader2, PenLine, Phone, RefreshCw, Send, Wrench } from "lucide-react";
 import { maskPhone } from "@shared/masks";
 import { trpc } from "@/lib/trpc";
 import { Button } from "@/components/ui/button";
@@ -21,7 +21,15 @@ const EVENTO: Record<string, string> = {
 export default function PainelAssinaturas({ id, status, podeEnviar }: { id: number; status: string; podeEnviar: boolean }) {
   const [, navigate] = useLocation();
   const utils = trpc.useUtils();
-  const { data, isLoading, error } = trpc.contratos.assinaturas.useQuery({ id });
+  // Enquanto alguém não assinou, atualiza sozinho a cada 15 s (só com a aba visível); o botão força na hora
+  const { data, isLoading, error, isFetching, dataUpdatedAt } = trpc.contratos.assinaturas.useQuery({ id }, {
+    refetchInterval: (q: any) => {
+      const sig = q?.state?.data?.signatarios as any[] | undefined;
+      return sig && sig.length && sig.every(s => s.status === "assinado") ? false : 15_000;
+    },
+    refetchIntervalInBackground: false,
+    refetchOnWindowFocus: true,
+  });
   const [metodos, setMetodos] = useState<Record<string, string>>({});
   // Dispensa da assinatura do(a) cônjuge do comprador (administrador/secretaria), com motivo
   const [motivoDispensa, setMotivoDispensa] = useState("Dispensada a pedido do(a) comprador(a), por ausência do(a) cônjuge no ato");
@@ -129,7 +137,14 @@ export default function PainelAssinaturas({ id, status, podeEnviar }: { id: numb
     <div className="grid gap-4 lg:grid-cols-[1fr_340px]">
       <section className="rounded-xl border border-border bg-card p-4">
         <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-sm font-semibold">Assinaturas · {assinados} de {data.signatarios.length}</h2>
+          <div className="flex min-w-0 flex-wrap items-center gap-2">
+            <h2 className="text-sm font-semibold">Assinaturas · {assinados} de {data.signatarios.length}</h2>
+            <Button size="sm" variant="outline" className="h-7 px-2 text-xs" disabled={isFetching} onClick={recarregar}
+              title="Busca agora as assinaturas, os envios e a trilha de auditoria">
+              <RefreshCw className={`h-3.5 w-3.5 ${isFetching ? "animate-spin" : ""}`} /> Atualizar
+            </Button>
+            {dataUpdatedAt > 0 && <span className="text-[11px] text-muted-foreground">atualizado às {new Date(dataUpdatedAt).toLocaleTimeString("pt-BR")}</span>}
+          </div>
           {!data.manifesto && podeEnviar && data.signatarios.length > 0 && assinados === data.signatarios.length && (
             <Button size="sm" disabled={concluir.isPending} onClick={() => concluir.mutate({ id })}
               title="Todos assinaram, mas o fechamento do contrato (manifesto e ativação) não terminou: refaz o fechamento">
