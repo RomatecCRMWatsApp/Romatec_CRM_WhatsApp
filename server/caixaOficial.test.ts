@@ -27,3 +27,13 @@ describe('Caixa de entrada › Número oficial', () => {
     await expect(C.mensagensDa('oficial', conv.id, 'corretor', 2, () => true)).rejects.toMatchObject({ status: 404 });
   });
 });
+
+describe('telefone do número oficial', () => {
+  it('número brasileiro sem 55 aparece como +55, não como outro país', async () => {
+    const { foneOficial } = await import('./caixaEntrada');
+    expect(foneOficial('6384484492')).toBe('+556384484492');
+    expect(foneOficial('99991811246')).toBe('+5599991811246');
+    expect(foneOficial('5599991811246')).toBe('+5599991811246');
+    expect(foneOficial('447974905044')).toBe('+447974905044');
+  });
+});

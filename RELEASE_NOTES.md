@@ -3,6 +3,15 @@
 Cada versão nova vai no TOPO. Depois rode `npm run release` (valida e atualiza o package.json);
 ao subir, o servidor grava a versão no banco e todos recebem o aviso "Novidades da versão".
 
+## 1.222.2 — 2026-11-30
+tipo: patch
+obrigatoria: nao
+titulo: Número oficial mostra o telefone brasileiro certo
+publico: admin
+
+### Correções
+- Caixa de entrada › Número oficial: telefone brasileiro salvo sem o 55 (ex.: 63 8448-4492) aparecia como número estrangeiro (+63…). Agora aparece como +55. O envio já ia certo.
+
 ## 1.222.1 — 2026-11-30
 tipo: patch
 obrigatoria: nao

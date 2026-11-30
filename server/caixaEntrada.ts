@@ -117,6 +117,12 @@ export async function listarConversas(perfil: string, usuarioId: number, leadsVi
   return out.sort((a, b) => b.ultimaEm.localeCompare(a.ultimaEm));
 }
 
+/** Telefone para exibir: número brasileiro guardado sem o 55 (registros antigos) aparece como +55, não como outro país */
+export function foneOficial(t: unknown): string {
+  const d = String(t ?? '').replace(/\D/g, '');
+  return `+${d.length === 10 || d.length === 11 ? `55${d}` : d}`;
+}
+
 /** Número oficial: uma conversa por telefone (chave DDD + 8 dígitos), com o nome do lead/cliente quando houver */
 async function conversasOficial(d: any, desde: Date, agora: number): Promise<Conversa[]> {
   const ms: any[] = await d.select().from(whatsappMensagens).where(gte(whatsappMensagens.criadoEm, desde)).orderBy(desc(whatsappMensagens.criadoEm), desc(whatsappMensagens.id)).limit(5000);
@@ -139,7 +145,7 @@ async function conversasOficial(d: any, desde: Date, agora: number): Promise<Con
   return chaves.map(k => {
     const m = ult.get(k), l = porChave.get(k);
     return {
-      canal: 'oficial' as const, id: Number(k), nome: l?.nome || nomes.get(k) || `+${m.telefone}`, contato: `+${m.telefone}`,
+      canal: 'oficial' as const, id: Number(k), nome: l?.nome || nomes.get(k) || foneOficial(m.telefone), contato: foneOficial(m.telefone),
       ultima: `${m.direcao === 'out' ? 'Você: ' : ''}${String(m.texto).slice(0, 130)}`, ultimaEm: new Date(m.criadoEm).toISOString(), aguardando: m.direcao === 'in',
       leadId: l ? Number(l.id) : null, responsavel: null, humano: true, janelaAberta: aberta.get(k) ?? false,
     };

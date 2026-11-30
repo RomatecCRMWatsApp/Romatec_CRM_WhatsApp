@@ -168,7 +168,8 @@ export async function registrarMensagemOficial(m: { telefone: string; direcao: '
     const d: any = await getDb();
     if (!d) return;
     await d.insert(whatsappMensagens).values({
-      chave, telefone: String(m.telefone).replace(/\D/g, '').slice(0, 20), nome: m.nome ? String(m.nome).slice(0, 160) : null, direcao: m.direcao,
+      // Guarda sempre com o 55 (número brasileiro sem DDI, ex.: 6384484492, não pode aparecer como +63…)
+      chave, telefone: (() => { try { return numeroCloud(m.telefone); } catch { return String(m.telefone).replace(/\D/g, ''); } })().slice(0, 20), nome: m.nome ? String(m.nome).slice(0, 160) : null, direcao: m.direcao,
       texto: mascararCodigo(String(m.texto || '').slice(0, 8000)), waId: m.waId || null, status: m.status ?? null, erro: m.erro ? String(m.erro).slice(0, 300) : null,
       autorId: m.autorId ?? null, origem: m.origem ?? (m.direcao === 'out' ? 'crm' : null), referencia: m.referencia ? String(m.referencia).slice(0, 120) : null, criadoEm: new Date(),
     });
