@@ -1875,6 +1875,7 @@ async function startServer() {
   import('../financeiro/jobs').then(m => m.iniciarJobsFinanceiro()).catch(e => console.warn('[Financeiro] Jobs não iniciados:', e));
   // Resumo da semana no WhatsApp do administrador (segunda, a partir das 8h)
   import('../resumoSemanal').then(m => m.iniciarResumoSemanal()).catch(e => console.warn('[Resumo semanal] não iniciado:', e));
+  import('../resumoDiario').then(m => m.iniciarResumoDiario()).catch(e => console.warn('[Página da manhã] não iniciada:', e));
   import('../criativos/fabrica').then(m => m.iniciarFabrica()).catch(e => console.warn('[Fábrica de criativos] não iniciada:', e));
   import('../leads/leadsQualificados').then(m => m.iniciarJobSemResposta()).catch(e => console.warn('[Leads qualificados] job não iniciado:', e));
   // Régua de cobrança das parcelas no WhatsApp do comprador (só roda se estiver ligada em Financeiro)

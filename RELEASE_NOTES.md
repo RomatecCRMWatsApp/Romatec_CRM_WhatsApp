@@ -3,6 +3,16 @@
 Cada versão nova vai no TOPO. Depois rode `npm run release` (valida e atualiza o package.json);
 ao subir, o servidor grava a versão no banco e todos recebem o aviso "Novidades da versão".
 
+## 1.222.0 — 2026-11-30
+tipo: minor
+obrigatoria: nao
+titulo: Página da manhã no WhatsApp
+publico: admin
+
+### Novo
+- Todo dia, a partir das 7h, chega no seu WhatsApp (pelo número oficial) a **Página da manhã**: o que precisa de você hoje, visitas e retornos do dia com horário, leads sem corretor (e os quentes), contratos esperando assinatura com o nome de quem falta, parcelas que vencem hoje e o total em atraso.
+- Configurações › **Página da manhã no WhatsApp**: liga/desliga, ver a prévia de hoje e enviar agora.
+
 ## 1.221.0 — 2026-11-30
 tipo: minor
 obrigatoria: nao

@@ -14,6 +14,7 @@ import { useLocation } from "wouter";
 import { trpc } from "@/lib/trpc";
 import { toast } from "sonner";
 import ResumoSemanalConfig from "@/components/sistema/ResumoSemanalConfig";
+import ResumoDiarioConfig from "@/components/sistema/ResumoDiarioConfig";
 import WhatsappOficial from "@/components/sistema/WhatsappOficial";
 
 export default function Settings() {
@@ -129,6 +130,7 @@ export default function Settings() {
 
       <div className="px-4 md:px-6 pb-8 space-y-6 max-w-2xl">
 
+        <ResumoDiarioConfig />
         <ResumoSemanalConfig />
 
         {/* Dados da Empresa */}
