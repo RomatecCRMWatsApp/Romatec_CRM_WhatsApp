@@ -3,6 +3,15 @@
 Cada versão nova vai no TOPO. Depois rode `npm run release` (valida e atualiza o package.json);
 ao subir, o servidor grava a versão no banco e todos recebem o aviso "Novidades da versão".
 
+## 1.218.2 — 2026-11-30
+tipo: patch
+obrigatoria: nao
+titulo: Dúvidas do contrato vão para o José Romário
+publico: admin
+
+### Correções
+- Convite de assinatura, via assinada do contrato e boletos de comissão: o "Dúvidas" agora diz "responda esta mensagem ou fale com José Romário, (99) 9 9181-1246" (antes ia para o número do empreendimento).
+
 ## 1.218.1 — 2026-11-30
 tipo: patch
 obrigatoria: nao
