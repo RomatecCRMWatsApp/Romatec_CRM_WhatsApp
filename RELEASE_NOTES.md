@@ -3,6 +3,19 @@
 Cada versão nova vai no TOPO. Depois rode `npm run release` (valida e atualiza o package.json);
 ao subir, o servidor grava a versão no banco e todos recebem o aviso "Novidades da versão".
 
+## 1.219.0 — 2026-11-30
+tipo: minor
+obrigatoria: nao
+titulo: Assinatura guarda o identificador do aparelho e cabeçalho com o WhatsApp oficial
+publico: admin
+
+### Novo
+- Assinatura do contrato: além de data, IP, navegador e localização, a assinatura passa a registrar um identificador estimado do aparelho. Ele aparece no Manifesto de Assinaturas (Anexo VII) como "Aparelho (estimado)". É só prova de autoria e nunca impede ninguém de assinar.
+- O termo "Li e concordo" da página de assinatura e a Política de Privacidade avisam desse registro (LGPD).
+
+### Correções
+- Cabeçalho dos PDFs do Bom Jardims (contratos, carnês, manifesto): "Atendimento" passa a ser o WhatsApp oficial (99) 9 9181-6426. O número antigo saiu.
+
 ## 1.218.4 — 2026-11-30
 tipo: patch
 obrigatoria: nao

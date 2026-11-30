@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useParams } from "wouter";
+import { aparelhoEstimado } from "@/components/assinatura/aparelho";
 import { CheckCircle2, Download, FileSignature, Loader2, Lock, ShieldCheck, Upload } from "lucide-react";
 import { abrirPdf, desenharPagina } from "@/lib/pdf";
 import { CodigoOtp } from "@/components/assinatura/CodigoOtp";
@@ -91,7 +92,7 @@ export default function AssinarContrato() {
   const [feito, setFeito] = useState(false);
 
   const carregar = () => chamar(base).then(setInfo).catch(e => setErro(e.message));
-  useEffect(() => { carregar(); }, [token]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { carregar(); void aparelhoEstimado(); }, [token]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const executar = async (f: () => Promise<void>) => { setOcupado(true); setMsg(null); try { await f(); } catch (e: any) { setMsg(e.message); } finally { setOcupado(false); } };
   const pedirCodigo = () => executar(async () => { const r = await chamar(`${base}/codigo`, { method: "POST" }); setEnviado(r.destino); });
@@ -101,7 +102,7 @@ export default function AssinarContrato() {
   });
   // A assinatura vale quando o servidor responde; o efeito de confirmação só roda depois disso (CodigoOtp)
   const confirmarCodigo = async (codigo: string) => {
-    await chamar(`${base}/avancada`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ codigo, leuAteOFim: leu, aceite, geo: await geo() }) });
+    await chamar(`${base}/avancada`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ codigo, leuAteOFim: leu, aceite, geo: await geo(), aparelho: await aparelhoEstimado() }) });
   };
   const reenviarCodigo = async () => { const r = await chamar(`${base}/codigo`, { method: "POST" }); setEnviado(r.destino); };
   const assinarCertificado = () => executar(async () => {
@@ -174,7 +175,7 @@ export default function AssinarContrato() {
                     <div className="space-y-3">
                       <label className="flex items-start gap-2 text-sm">
                         <input type="checkbox" className="mt-1" checked={aceite} onChange={e => setAceite(e.target.checked)} disabled={!leu} />
-                        <span>Li o contrato inteiro e concordo com todas as cláusulas. Sei que esta assinatura eletrônica tem validade jurídica (MP 2.200-2/2001, art. 10, § 2º).</span>
+                        <span>Li o contrato inteiro e concordo com todas as cláusulas. Sei que esta assinatura eletrônica tem validade jurídica (MP 2.200-2/2001, art. 10, § 2º) e que, como prova de autoria, ficam registrados data, IP, localização (se eu permitir) e um identificador estimado deste aparelho.</span>
                       </label>
                       {!enviado && (
                         <button disabled={!leu || ocupado} onClick={pedirCodigo} className="inline-flex min-h-11 items-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold text-white disabled:opacity-40" style={{ background: VERDE }}>

@@ -30,6 +30,7 @@ export const SECOES_PRIVACIDADE: SecaoPrivacidade[] = [
       'Mensagens trocadas com a gente pelo WhatsApp, Instagram ou Facebook, inclusive áudios, fotos e documentos que você enviar.',
       'Dados da visita agendada: data, horário e local de encontro.',
       'Se você fizer uma proposta ou fechar negócio: CPF, RG, estado civil e dados do cônjuge, profissão, endereço, comprovantes e demais documentos exigidos para o contrato e o registro.',
+      'Ao assinar um contrato eletronicamente: data e hora, IP, navegador, localização (só se você permitir) e um identificador estimado do aparelho. Ele é calculado no seu navegador, não é enviado a terceiros, guardamos só um resumo cifrado e serve apenas como prova de autoria da assinatura; nunca impede você de assinar.',
       'De onde você veio (o anúncio ou o link que trouxe você até nós) e, só se você aceitar os cookies, dados de navegação nas páginas de divulgação (Google Analytics e Google Ads).',
     ],
   },

@@ -62,6 +62,6 @@ for (const [preco, cods] of [...faixas.entries()].sort((a, b) => a[0] - b[0])) {
   out.push(`| ${brl(preco)} | ${brl(preco * 0.3)} | ${parc.join(' | ')} | ${cods.length > 12 ? `${cods.length} unidades` : cods.join(', ')} |`);
 }
 out.push('', '\\* centavos de arredondamento ajustados na última parcela da entrada.', '');
-out.push('---', 'Romatec Consultoria Total — gestão e administração de vendas · Atendimento (99) 9 9101-1970 · Vendas (99) 9 9181-1246');
+out.push('---', 'Romatec Consultoria Total — gestão e administração de vendas · Atendimento (99) 9 9181-6426 · Vendas (99) 9 9181-1246');
 writeFileSync(saida, out.join('\n'), 'utf8');
 console.log(saida, lotes.length, Math.min(...precos), Math.max(...precos), faixas.size);

@@ -107,7 +107,7 @@ export async function carimbarAvancada(pdf: Buffer, cx: Caixa, s: { nome: string
   return Buffer.from(await d.save({ useObjectStreams: false }));
 }
 
-export interface LinhaManifesto { papel: string; nome: string; cpf: string; metodo: string; quando: Date | null; ip?: string | null; emissor?: string | null; status: string }
+export interface LinhaManifesto { papel: string; nome: string; cpf: string; metodo: string; quando: Date | null; ip?: string | null; emissor?: string | null; aparelho?: string | null; status: string }
 
 /** Manifesto de assinaturas (Anexo VII): arquivo separado, com o hash da versão final e QR da verificação pública */
 export async function renderManifesto(o: { numero: string; codigo: string; sha256: string; url: string; marca: string; empreendimento: string; linhas: LinhaManifesto[]; emitidoEm: Date; nota?: string | null }): Promise<Buffer> {
@@ -144,7 +144,7 @@ export async function renderManifesto(o: { numero: string; codigo: string; sha25
       [ROTULO_PAPEL[l.papel] ?? l.papel],
       [l.nome, `CPF ${cpfMascarado(l.cpf)}`],
       [ROTULO_METODO[l.metodo] ?? l.metodo],
-      [quando, l.ip ? `IP ${l.ip}` : '', l.emissor ? `Certificado: ${l.emissor}` : ''].filter(Boolean),
+      [quando, l.ip ? `IP ${l.ip}` : '', l.emissor ? `Certificado: ${l.emissor}` : l.aparelho ? `Aparelho (estimado): ${l.aparelho}` : ''].filter(Boolean),
     ];
     let cx = X0;
     celulas.forEach((linhas, j) => {

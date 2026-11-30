@@ -389,7 +389,17 @@ async function concluirSignatario(s: any, metodo: string, evid: Record<string, u
 }
 
 /** Avançada: leitura integral + código + aceite → carimbo na caixa (enquanto não houver assinatura digital no arquivo) */
-export async function confirmarAvancada(token: string, codigo: string, o: { ip: string; ua?: string; leuAteOFim: boolean; aceite: boolean; geo?: { lat: number; lon: number } | null }) {
+/**
+ * Identificador estimado do aparelho (vem do navegador). Guarda só um resumo SHA-256 de 16 caracteres, nunca o valor
+ * original; é evidência, nunca motivo para recusar a assinatura.
+ */
+export function resumoAparelho(v: unknown): string | null {
+  const s = typeof v === 'string' ? v.trim().toLowerCase() : '';
+  if (!/^[0-9a-f]{8,64}$/.test(s)) return null;
+  return createHash('sha256').update(`romatec-aparelho:${s}`).digest('hex').slice(0, 16);
+}
+
+export async function confirmarAvancada(token: string, codigo: string, o: { ip: string; ua?: string; leuAteOFim: boolean; aceite: boolean; geo?: { lat: number; lon: number } | null; aparelho?: unknown }) {
   const { s, c } = await signatarioPorToken(token);
   if (s.status === 'assinado') throw new AssinaturaErro('ASSINADO', 'Você já assinou este contrato', 409);
   if (s.metodo !== 'avancada') throw new AssinaturaErro('METODO', 'Este link é para assinatura digital', 409);
@@ -427,7 +437,7 @@ export async function confirmarAvancada(token: string, codigo: string, o: { ip: 
 }
 
 /** Carimbo da assinatura avançada no PDF e conclusão do signatário (depois do código conferido) */
-async function registrarAvancada(s: any, c: any, o: { ip: string; ua?: string; geo?: { lat: number; lon: number } | null }) {
+async function registrarAvancada(s: any, c: any, o: { ip: string; ua?: string; geo?: { lat: number; lon: number } | null; aparelho?: unknown }) {
   const quando = new Date();
   const atual = await pdfAtual(s.contratoId);
   const hashAssinado = sha256(atual);
@@ -454,7 +464,7 @@ async function registrarAvancada(s: any, c: any, o: { ip: string; ua?: string; g
     }
   }
   return concluirSignatario(s, 'avancada', {
-    ip: o.ip, ua: o.ua ?? null, geo: o.geo ?? null, otpCanal: 'whatsapp', quando: quando.toISOString(), hashVersaoLida: hashAssinado, carimbado,
+    ip: o.ip, ua: o.ua ?? null, geo: o.geo ?? null, aparelho: resumoAparelho(o.aparelho), otpCanal: 'whatsapp', quando: quando.toISOString(), hashVersaoLida: hashAssinado, carimbado,
   });
 }
 
@@ -510,7 +520,7 @@ export async function gravarManifesto(contratoId: number, final: Buffer, sigs: a
     empreendimento, emitidoEm: new Date(), nota: o.nota ?? null,
     linhas: [...sigs].sort((a, b) => a.ordem - b.ordem).map(x => {
       const e = json<Record<string, any>>(x.evidenciasJson) ?? {};
-      return { papel: x.papel, nome: x.nome, cpf: x.cpf, metodo: x.metodo, quando: x.assinadoEm ? new Date(x.assinadoEm) : null, ip: e.ip, emissor: e.emissor, status: x.status };
+      return { papel: x.papel, nome: x.nome, cpf: x.cpf, metodo: x.metodo, quando: x.assinadoEm ? new Date(x.assinadoEm) : null, ip: e.ip, emissor: e.emissor, aparelho: e.aparelho ?? null, status: x.status };
     }),
   });
   const chave = `contratos/${contratoId}/manifesto-${c.numero}${o.sufixo ?? ''}.pdf`;

@@ -72,7 +72,7 @@ export function registrarRotasAssinatura(app: Express) {
     try {
       const b = req.body ?? {};
       const geo = b.geo && Number.isFinite(b.geo.lat) && Number.isFinite(b.geo.lon) ? { lat: Number(b.geo.lat), lon: Number(b.geo.lon) } : null;
-      const r = await confirmarAvancada(req.params.token, String(b.codigo ?? ''), { ip: ipDe(req), ua: req.get('user-agent'), leuAteOFim: b.leuAteOFim === true, aceite: b.aceite === true, geo });
+      const r = await confirmarAvancada(req.params.token, String(b.codigo ?? ''), { ip: ipDe(req), ua: req.get('user-agent'), leuAteOFim: b.leuAteOFim === true, aceite: b.aceite === true, geo, aparelho: b.aparelho });
       res.json({ ok: true, ...r });
     } catch (e) { erro(res, e); }
   });
