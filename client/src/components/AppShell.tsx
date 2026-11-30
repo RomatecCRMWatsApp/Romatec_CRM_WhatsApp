@@ -13,11 +13,11 @@ import { Scale,
   Settings, UserCog, Users, X, Eye, ClipboardList, CalendarDays, Map as MapIcon, Smartphone, Wallet, IdCard, FolderOpen, Bell, FileSignature, Handshake, Mic, CalendarCheck, UserPlus, BookCopy, BadgeDollarSign, Hourglass, Bot, Trophy, Link2, Zap, MessagesSquare, ListOrdered, Plug, Inbox, Building, Rotate3d, Box, Video,
   ChevronDown, ChevronLeft, ChevronRight,
   Radar, BookOpen,
- Shuffle, CheckCheck, ShieldCheck, Search, Camera, Sun, Moon, Monitor, Volume2, VolumeX, SlidersHorizontal,
+ Shuffle, CheckCheck, ShieldCheck, Search, Camera, Sun, Moon, Monitor, Volume2, VolumeX, SlidersHorizontal, Type,
   Instagram,
 } from "lucide-react";
 import { abrirNovidades, SinoNovidades, useNovidadesNaoLidas } from "./sistema/Novidades";
-import { definirAparencia, definirSom, tocarNavegacao, usePreferenciasVisuais, useTemaDoApp, type Aparencia } from "@/lib/aparencia";
+import { definirAparencia, definirSom, definirTamanhoTexto, TAMANHOS_TEXTO, tocarNavegacao, usePreferenciasVisuais, useTemaDoApp, type Aparencia } from "@/lib/aparencia";
 import { useNotificacoes } from "./sistema/Notificacoes";
 import { APP_VERSION } from "@/brand";
 
@@ -374,7 +374,7 @@ const APARENCIAS: { valor: Aparencia; rotulo: string; icone: Item["icone"] }[] =
 
 /** Aparência (Claro/Escuro/Sistema) e Som de navegação (começa desligado). Só preferências deste navegador. */
 function PreferenciasMenu() {
-  const { aparencia, som } = usePreferenciasVisuais();
+  const { aparencia, som, texto } = usePreferenciasVisuais();
   return (
     <div className="space-y-2 rounded-2xl border border-[var(--rt-text-2)]/15 bg-[var(--rt-bg)]/30 p-2.5">
       <div role="radiogroup" aria-label="Aparência" className="space-y-1.5">
@@ -386,6 +386,21 @@ function PreferenciasMenu() {
               <button key={valor} type="button" role="radio" aria-checked={sel} onClick={() => definirAparencia(valor)}
                 className={`flex min-h-11 items-center justify-center gap-1 rounded-xl border px-1 text-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--rt-gold)] ${sel ? "rt-pref-sel border-[var(--rt-gold)]/55 bg-[var(--rt-gold)]/15 font-semibold text-[var(--rt-gold-light)]" : "border-[var(--rt-text-2)]/20 text-[var(--rt-text-2)] hover:text-[var(--rt-text)]"}`}>
                 <Icone className="h-3.5 w-3.5 shrink-0" aria-hidden />{rotulo}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+      <div role="radiogroup" aria-label="Tamanho do texto" className="space-y-1.5">
+        <p className="flex items-center gap-2 px-1 text-xs text-[var(--rt-text-2)]"><Type className="h-3.5 w-3.5" aria-hidden />Tamanho do texto</p>
+        <div className="grid grid-cols-4 gap-1">
+          {TAMANHOS_TEXTO.map(t => {
+            const sel = texto === t.valor;
+            return (
+              <button key={t.valor} type="button" role="radio" aria-checked={sel} aria-label={t.titulo} title={t.titulo} onClick={() => definirTamanhoTexto(t.valor)}
+                className={`flex min-h-11 items-center justify-center rounded-xl border px-1 font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--rt-gold)] ${sel ? "rt-pref-sel border-[var(--rt-gold)]/55 bg-[var(--rt-gold)]/15 text-[var(--rt-gold-light)]" : "border-[var(--rt-text-2)]/20 text-[var(--rt-text-2)] hover:text-[var(--rt-text)]"}`}
+                style={{ fontSize: `${11 + ["p", "m", "g", "gg"].indexOf(t.valor) * 2}px` }}>
+                {t.rotulo}
               </button>
             );
           })}
@@ -418,7 +433,7 @@ function BotaoPreferencias() {
   }, [aberto]);
   return (
     <>
-      <button ref={botao} type="button" aria-label="Preferências: aparência e som" title="Preferências" aria-expanded={!!aberto} aria-haspopup="true"
+      <button ref={botao} type="button" aria-label="Preferências: aparência, tamanho do texto e som" title="Preferências" aria-expanded={!!aberto} aria-haspopup="true"
         onClick={() => { const r = botao.current!.getBoundingClientRect(); setAberto(aberto ? null : { bottom: Math.max(16, window.innerHeight - r.bottom) }); }}
         className="flex h-11 w-11 items-center justify-center rounded-xl text-[var(--rt-text-2)] hover:bg-[var(--rt-glow)]/[0.07] hover:text-[var(--rt-text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--rt-gold)]">
         <SlidersHorizontal className="h-5 w-5" />

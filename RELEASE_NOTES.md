@@ -3,6 +3,15 @@
 Cada versão nova vai no TOPO. Depois rode `npm run release` (valida e atualiza o package.json);
 ao subir, o servidor grava a versão no banco e todos recebem o aviso "Novidades da versão".
 
+## 1.221.0 — 2026-11-30
+tipo: minor
+obrigatoria: nao
+titulo: Tamanho do texto ajustável
+publico: todos
+
+### Novo
+- Menu › Preferências (onde ficam Aparência e Som): **Tamanho do texto** com P, M, G e GG. O sistema inteiro aumenta ou diminui junto. Fica gravado neste aparelho: no celular pode ser maior e no computador normal.
+
 ## 1.220.0 — 2026-11-30
 tipo: minor
 obrigatoria: nao

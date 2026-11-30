@@ -11,6 +11,16 @@ export type TemaAplicado = "dark" | "light";
 
 const CHAVE_APARENCIA = "rt.aparencia";
 const CHAVE_SOM = "rt.somNavegacao";
+const CHAVE_TEXTO = "rt.tamanhoTexto";
+
+/** Tamanho do texto (escala o rem da página: tudo o que usa rem cresce junto). Só dentro do app. */
+export type TamanhoTexto = "p" | "m" | "g" | "gg";
+export const TAMANHOS_TEXTO: { valor: TamanhoTexto; rotulo: string; titulo: string; escala: number }[] = [
+  { valor: "p", rotulo: "P", titulo: "Pequeno", escala: 0.9375 },
+  { valor: "m", rotulo: "M", titulo: "Normal", escala: 1 },
+  { valor: "g", rotulo: "G", titulo: "Grande", escala: 1.125 },
+  { valor: "gg", rotulo: "GG", titulo: "Muito grande", escala: 1.25 },
+];
 const ouvintes = new Set<() => void>();
 const avisar = () => ouvintes.forEach(f => f());
 
@@ -46,6 +56,22 @@ export function definirAparencia(a: Aparencia) {
   avisar();
 }
 
+export function lerTamanhoTexto(): TamanhoTexto {
+  const v = ler(CHAVE_TEXTO);
+  return v === "p" || v === "g" || v === "gg" ? v : "m";
+}
+
+export function aplicarTamanhoTexto(t: TamanhoTexto | null) {
+  const e = TAMANHOS_TEXTO.find(x => x.valor === t)?.escala ?? 1;
+  document.documentElement.style.fontSize = e === 1 || !t ? "" : `${e * 100}%`;
+}
+
+export function definirTamanhoTexto(t: TamanhoTexto) {
+  gravar(CHAVE_TEXTO, t);
+  if (document.documentElement.dataset.rtShell) aplicarTamanhoTexto(t);
+  avisar();
+}
+
 export function somLigado(): boolean {
   return ler(CHAVE_SOM) === "1";
 }
@@ -63,6 +89,7 @@ const assinar = (f: () => void) => { ouvintes.add(f); return () => { ouvintes.de
 export function usePreferenciasVisuais() {
   const aparencia = useSyncExternalStore(assinar, lerAparencia, () => "escuro" as Aparencia);
   const som = useSyncExternalStore(assinar, somLigado, () => false);
+  const texto = useSyncExternalStore(assinar, lerTamanhoTexto, () => "m" as TamanhoTexto);
   useEffect(() => {
     if (aparencia !== "sistema") return;
     const mq = window.matchMedia("(prefers-color-scheme: light)");
@@ -70,12 +97,16 @@ export function usePreferenciasVisuais() {
     mq.addEventListener("change", mudar);
     return () => mq.removeEventListener("change", mudar);
   }, [aparencia]);
-  return { aparencia, som, tema: temaDe(aparencia) };
+  return { aparencia, som, texto, tema: temaDe(aparencia) };
 }
 
 /** Dentro do app (AppShell): aplica a aparência escolhida; ao sair para uma tela pública, volta ao escuro */
 export function useTemaDoApp() {
-  const { tema } = usePreferenciasVisuais();
+  const { tema, texto } = usePreferenciasVisuais();
+  useLayoutEffect(() => {
+    aplicarTamanhoTexto(texto);
+    return () => aplicarTamanhoTexto(null);
+  }, [texto]);
   useLayoutEffect(() => {
     const raiz = document.documentElement;
     raiz.dataset.rtShell = "1";

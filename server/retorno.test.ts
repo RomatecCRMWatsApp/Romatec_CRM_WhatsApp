@@ -98,7 +98,7 @@ describe('link de retorno', () => {
   });
 
   it('horário que já passou é recusado', async () => {
-    const ontem = new Date(Date.now() - 3 * 3600_000).toISOString().slice(0, 10);
+    const ontem = new Date(Date.now() - 2 * 86_400_000).toISOString().slice(0, 10);
     const p = retornoSchema.parse({ ...base, tipo: 'ligacao', dia: ontem, hora: '07:00' });
     await expect(R.registrarRetorno('bom-jardims', p)).rejects.toThrow();
   });
