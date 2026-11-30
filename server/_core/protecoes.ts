@@ -1,7 +1,8 @@
 /**
  * Proteções gerais do servidor (revisão de segurança de 01/11/2026), sem bibliotecas novas:
  *
- * 1. Tamanho do corpo JSON: 1 MB nas rotas públicas e webhooks; 50 MB só para o CRM logado (tRPC ou cookie de sessão),
+ * 1. Tamanho do corpo JSON: 1 MB nas rotas públicas e webhooks; 36 MB na ponte do WhatsApp oficial (assinada por HMAC);
+ *    50 MB só para o CRM logado (tRPC ou cookie de sessão),
  *    que manda fotos/documentos em base64. Uploads binários seguem com o limite próprio de cada rota (express.raw).
  * 2. Cabeçalhos de segurança: nosniff, Referrer-Policy, HSTS (em HTTPS), Permissions-Policy e frame-ancestors (o CRM
  *    só pode ser exibido em iframe nos domínios da Romatec — evita roubo de clique). Sem CSP de script, para não
@@ -13,6 +14,9 @@ import { COOKIE_NAME } from '../../shared/const';
 
 export const LIMITE_JSON_PUBLICO = '1mb';
 export const LIMITE_JSON_LOGADO = '50mb';
+/** Ponte do WhatsApp oficial (ZAYRA/AvalieImob): chega sem sessão, mas traz PDF em base64 (até 25 MB → ~34 MB em base64). A assinatura HMAC é conferida logo depois. */
+export const LIMITE_JSON_PONTE = '36mb';
+export const ehRotaPonteEnvio = (req: Pick<Request, 'url'>) => String(req.url ?? '').startsWith('/api/integracoes/whatsapp-oficial/enviar');
 
 export const temSessao = (req: Pick<Request, 'headers'>) =>
   String(req.headers.cookie ?? '').split(';').some(c => c.trim().startsWith(`${COOKIE_NAME}=`));
@@ -27,11 +31,12 @@ export const precisaCorpoGrande = (req: Pick<Request, 'url' | 'headers'>) =>
 /** express.json com limite por tipo de requisição (o `verify` guarda o corpo cru dos webhooks assinados) */
 export function jsonComLimite(verify: (req: any, res: any, buf: Buffer) => void) {
   const grande = express.json({ limit: LIMITE_JSON_LOGADO, verify });
+  const ponte = express.json({ limit: LIMITE_JSON_PONTE, verify });
   const pequeno = express.json({ limit: LIMITE_JSON_PUBLICO, verify });
   const formGrande = express.urlencoded({ limit: LIMITE_JSON_LOGADO, extended: true });
   const formPequeno = express.urlencoded({ limit: LIMITE_JSON_PUBLICO, extended: true });
   return [
-    (req: Request, res: Response, next: NextFunction) => (precisaCorpoGrande(req) ? grande : pequeno)(req, res, next),
+    (req: Request, res: Response, next: NextFunction) => (ehRotaPonteEnvio(req) ? ponte : precisaCorpoGrande(req) ? grande : pequeno)(req, res, next),
     (req: Request, res: Response, next: NextFunction) => (precisaCorpoGrande(req) ? formGrande : formPequeno)(req, res, next),
   ];
 }

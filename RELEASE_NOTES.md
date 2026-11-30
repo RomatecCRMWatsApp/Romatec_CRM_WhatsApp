@@ -3,6 +3,15 @@
 Cada versão nova vai no TOPO. Depois rode `npm run release` (valida e atualiza o package.json);
 ao subir, o servidor grava a versão no banco e todos recebem o aviso "Novidades da versão".
 
+## 1.218.1 — 2026-11-30
+tipo: patch
+obrigatoria: nao
+titulo: Ponte do WhatsApp oficial aceita PDF grande da ZAYRA
+publico: admin
+
+### Correções
+- Ponte do WhatsApp oficial: a ZAYRA e o AvalieImob agora conseguem mandar PDF de até 25 MB (antes recusava com "HTTP 413" acima de 1 MB). O dossiê assinado do PA chega como arquivo no WhatsApp do associado.
+
 ## 1.218.0 — 2026-11-30
 tipo: minor
 obrigatoria: nao

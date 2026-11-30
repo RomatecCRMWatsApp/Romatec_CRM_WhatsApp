@@ -24,7 +24,7 @@ export type Origem = typeof ORIGENS[number];
 const SEGREDO: Record<Origem, string> = { avalieimob: 'AVALIEIMOB_INTEGRACAO_SECRET', zayra: 'ZAYRA_INTEGRACAO_SECRET' };
 const NOME: Record<Origem, string> = { avalieimob: 'AvalieImob', zayra: 'ZAYRA' };
 const JANELA_S = 300;
-const MAX_ARQUIVO = 12 * 1024 * 1024;
+const MAX_ARQUIVO = 25 * 1024 * 1024; // dossiê assinado da ZAYRA passa de 12 MB; o WhatsApp oficial aceita documento até 100 MB
 
 export class GatewayErro extends Error { constructor(msg: string, public status = 400) { super(msg); this.name = 'GatewayErro'; } }
 
@@ -67,7 +67,7 @@ function validar(p: PedidoEnvio) {
     if (String(p.texto).length > 4000) throw new GatewayErro('Texto acima de 4.000 caracteres');
   } else {
     if (!p.arquivoBase64 || !p.mime) throw new GatewayErro('Informe arquivoBase64 e mime');
-    if (Buffer.byteLength(p.arquivoBase64, 'base64') > MAX_ARQUIVO) throw new GatewayErro('Arquivo acima de 12 MB');
+    if (Buffer.byteLength(p.arquivoBase64, 'base64') > MAX_ARQUIVO) throw new GatewayErro('Arquivo acima de 25 MB', 413);
     if (tipo === 'documento' && !p.nomeArquivo) throw new GatewayErro('Informe nomeArquivo');
   }
   return { fone, tipo };

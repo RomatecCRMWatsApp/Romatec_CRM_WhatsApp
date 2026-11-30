@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { criarLimiteGlobal, frameAncestors, ipReal, LIMITE_MIN, precisaCorpoGrande, cabecalhosSeguranca } from './_core/protecoes';
+import { criarLimiteGlobal, frameAncestors, ipReal, LIMITE_MIN, precisaCorpoGrande, cabecalhosSeguranca, jsonComLimite, ehRotaPonteEnvio } from './_core/protecoes';
+import express from 'express';
+import http from 'node:http';
 
 const req = (url: string, headers: Record<string, string> = {}) => ({ url, headers, socket: { remoteAddress: '10.0.0.1' }, protocol: 'http' } as any);
 function res() {
@@ -14,6 +16,24 @@ describe('proteções gerais', () => {
     expect(precisaCorpoGrande(req('/api/qualquer', { cookie: 'app_session_id=x' }))).toBe(true);
     expect(precisaCorpoGrande(req('/api/public/lead'))).toBe(false);
     expect(precisaCorpoGrande(req('/api/webhook/asaas'))).toBe(false);
+  });
+
+  it('ponte do WhatsApp oficial aceita PDF grande sem sessão (antes: 413 acima de 1 MB)', async () => {
+    expect(ehRotaPonteEnvio(req('/api/integracoes/whatsapp-oficial/enviar'))).toBe(true);
+    expect(ehRotaPonteEnvio(req('/api/integracoes/whatsapp-oficial/mensagens'))).toBe(false);
+    const app = express();
+    app.use(...jsonComLimite(() => undefined));
+    app.post('*', (r, s) => { s.json({ tam: JSON.stringify(r.body).length }); });
+    const srv = app.listen(0); const porta = (srv.address() as any).port;
+    const post = (url: string, corpo: string) => new Promise<number>((ok) => {
+      const q = http.request({ port: porta, path: url, method: 'POST', headers: { 'Content-Type': 'application/json' } }, (r) => { r.resume(); r.on('end', () => ok(r.statusCode ?? 0)); });
+      q.end(corpo);
+    });
+    const grande = JSON.stringify({ arquivoBase64: 'A'.repeat(20 * 1024 * 1024) });
+    try {
+      expect(await post('/api/integracoes/whatsapp-oficial/enviar', grande)).toBe(200);
+      expect(await post('/api/public/lead', grande)).toBe(413);
+    } finally { srv.close(); }
   });
 
   it('IP real é o último do X-Forwarded-For', () => {
