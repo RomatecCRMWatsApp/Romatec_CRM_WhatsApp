@@ -3,6 +3,15 @@
 Cada versão nova vai no TOPO. Depois rode `npm run release` (valida e atualiza o package.json);
 ao subir, o servidor grava a versão no banco e todos recebem o aviso "Novidades da versão".
 
+## 1.223.4 — 2026-11-30
+tipo: patch
+obrigatoria: nao
+titulo: Mapa de vendas com o WhatsApp oficial
+publico: admin
+
+### Melhorias
+- Mapa de vendas do Bom Jardims (robô, folder digital e kit do parceiro): o quadro "Informações e vendas" passa a mostrar o WhatsApp oficial (99) 9 9181-6426 · atendimento 24 h, mantendo o corretor José Romário.
+
 ## 1.223.3 — 2026-11-30
 tipo: patch
 obrigatoria: nao
