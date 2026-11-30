@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { Minus, Plus, RotateCw } from "lucide-react";
+import { Loader2, Minus, Plus, RotateCw, ScanFace } from "lucide-react";
+import { detectarRosto, enquadrarNoOval } from "./detectarRosto";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 
@@ -22,12 +23,15 @@ export default function EnquadrarFoto({ arquivo, nome, onCancelar, onConfirmar }
   const arrasto = useRef<{ x: number; y: number; px: number; py: number } | null>(null);
   const toques = useRef<Map<number, { x: number; y: number }>>(new Map());
   const pinca = useRef<{ dist: number; zoom: number } | null>(null);
+  // Enquadramento automático: acha o rosto e encaixa no oval; se a pessoa já mexeu, não sobrescreve
+  const [auto, setAuto] = useState<"procurando" | "ok" | "sem_rosto" | null>(null);
+  const mexeu = useRef(false);
 
   useEffect(() => {
     if (!arquivo) { setImg(null); return; }
     const url = URL.createObjectURL(arquivo);
     const i = new Image();
-    i.onload = () => { setImg(i); setZoom(1); setGiro(0); setPos({ x: 0, y: 0 }); };
+    i.onload = () => { mexeu.current = false; setImg(i); setZoom(1); setGiro(0); setPos({ x: 0, y: 0 }); };
     i.src = url;
     return () => URL.revokeObjectURL(url);
   }, [arquivo]);
@@ -42,9 +46,23 @@ export default function EnquadrarFoto({ arquivo, nome, onCancelar, onConfirmar }
     const e = cobre * z, mx = (lados[0] * e + QW) / 2 - 40, my = (lados[1] * e + QH) / 2 - 40;
     return { x: Math.min(mx, Math.max(-mx, p.x)), y: Math.min(my, Math.max(-my, p.y)) };
   };
-  const mudarZoom = (z: number) => { const nz = Math.min(4, Math.max(0.5, z)); setZoom(nz); setPos(p => limitar(p, nz)); };
+  const mudarZoom = (z: number) => { mexeu.current = true; const nz = Math.min(4, Math.max(0.5, z)); setZoom(nz); setPos(p => limitar(p, nz)); };
+
+  const centralizar = async (manual = false) => {
+    if (!img) return;
+    setAuto("procurando");
+    const r = await detectarRosto(img, giro);
+    if (!r) { setAuto("sem_rosto"); return; }
+    if (mexeu.current && !manual) { setAuto(null); return; }
+    const l = giro % 180 === 0 ? [img.naturalWidth, img.naturalHeight] : [img.naturalHeight, img.naturalWidth];
+    const c = Math.max(QW / l[0], QH / l[1]);
+    const e = enquadrarNoOval(r, [l[0], l[1]], c, QW, QH);
+    setZoom(e.zoom); setPos(limitar(e.pos, e.zoom)); setAuto("ok");
+  };
+  useEffect(() => { if (img) void centralizar(); }, [img, giro]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const desce = (e: React.PointerEvent) => {
+    mexeu.current = true;
     (e.target as Element).setPointerCapture(e.pointerId);
     toques.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
     if (toques.current.size === 2) {
@@ -125,7 +143,17 @@ export default function EnquadrarFoto({ arquivo, nome, onCancelar, onConfirmar }
           <Button size="icon" variant="outline" className="h-9 w-9" onClick={() => mudarZoom(zoom / 1.15)} aria-label="Afastar"><Minus className="h-4 w-4" /></Button>
           <input type="range" min={0.5} max={4} step={0.01} value={zoom} onChange={e => mudarZoom(Number(e.target.value))} className="w-32 accent-[var(--rt-gold)]" aria-label="Aproximar" />
           <Button size="icon" variant="outline" className="h-9 w-9" onClick={() => mudarZoom(zoom * 1.15)} aria-label="Aproximar"><Plus className="h-4 w-4" /></Button>
-          <Button size="icon" variant="outline" className="h-9 w-9" onClick={() => { setGiro(g => (g + 90) % 360); setPos({ x: 0, y: 0 }); setZoom(1); }} aria-label="Girar"><RotateCw className="h-4 w-4" /></Button>
+          <Button size="icon" variant="outline" className="h-9 w-9" onClick={() => { mexeu.current = false; setGiro(g => (g + 90) % 360); setPos({ x: 0, y: 0 }); setZoom(1); }} aria-label="Girar"><RotateCw className="h-4 w-4" /></Button>
+        </div>
+        <div className="flex min-h-5 flex-wrap items-center justify-center gap-2 text-xs text-muted-foreground">
+          {auto === "procurando" && <span className="inline-flex items-center gap-1"><Loader2 className="h-3.5 w-3.5 animate-spin" /> Procurando o rosto…</span>}
+          {auto === "ok" && <span>Rosto centralizado automaticamente. Ajuste se quiser.</span>}
+          {auto === "sem_rosto" && <span>Não achei um rosto nesta foto. Ajuste à mão ou use outra foto.</span>}
+          {img && auto !== "procurando" && (
+            <Button size="sm" variant="outline" className="h-7 px-2 text-xs" onClick={() => void centralizar(true)}>
+              <ScanFace className="h-3.5 w-3.5" /> Centralizar rosto
+            </Button>
+          )}
         </div>
         <div className="flex justify-end gap-2">
           <Button variant="ghost" onClick={onCancelar}>Cancelar</Button>

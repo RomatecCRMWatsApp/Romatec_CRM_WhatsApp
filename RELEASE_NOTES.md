@@ -3,6 +3,16 @@
 Cada versão nova vai no TOPO. Depois rode `npm run release` (valida e atualiza o package.json);
 ao subir, o servidor grava a versão no banco e todos recebem o aviso "Novidades da versão".
 
+## 1.220.0 — 2026-11-30
+tipo: minor
+obrigatoria: nao
+titulo: Foto da carteirinha se enquadra sozinha
+publico: admin
+
+### Novo
+- Contratos › Carteirinhas: ao subir a foto, o sistema acha o rosto e já o encaixa no oval (zoom e posição). Você ainda pode arrastar, aproximar e girar. O botão **Centralizar rosto** refaz o enquadramento.
+- Tudo roda no próprio celular ou computador: a foto não vai para ninguém e o sistema só acha onde está o rosto, sem reconhecer quem é.
+
 ## 1.219.0 — 2026-11-30
 tipo: minor
 obrigatoria: nao

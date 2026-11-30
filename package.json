@@ -1,6 +1,6 @@
 {
   "name": "romatec-crm-whatsapp",
-  "version": "1.219.0",
+  "version": "1.220.0",
   "type": "module",
   "license": "MIT",
   "scripts": {
@@ -20,6 +20,7 @@
     "@fingerprintjs/fingerprintjs": "5.3.0",
     "@hookform/resolvers": "^5.2.2",
     "@huggingface/transformers": "3.7.5",
+    "@mediapipe/tasks-vision": "1.2.3",
     "@radix-ui/react-accordion": "^1.2.12",
     "@radix-ui/react-alert-dialog": "^1.1.15",
     "@radix-ui/react-aspect-ratio": "^1.1.7",
