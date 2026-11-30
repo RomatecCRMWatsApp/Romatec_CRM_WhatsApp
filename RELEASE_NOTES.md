@@ -3,6 +3,15 @@
 Cada versão nova vai no TOPO. Depois rode `npm run release` (valida e atualiza o package.json);
 ao subir, o servidor grava a versão no banco e todos recebem o aviso "Novidades da versão".
 
+## 1.223.3 — 2026-11-30
+tipo: patch
+obrigatoria: nao
+titulo: Folder digital do Bom Jardims sem preço fixo
+publico: admin
+
+### Melhorias
+- O folder em PDF que o robô e a página mandam (folder-digital-bom-jardims.pdf) foi refeito sem valores: oferta, como funciona o pagamento e o mapa com a infraestrutura. Os valores atuais seguem no texto, pelo simulador.
+
 ## 1.223.2 — 2026-11-30
 tipo: patch
 obrigatoria: nao
