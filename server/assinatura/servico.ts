@@ -258,7 +258,7 @@ const MENSAGEM_CONVITE = (s: { nome: string }, numero: string, link: string, bol
   `Leia e assine pelo link (válido por ${VALIDADE_LINK_DIAS} dias): ${link}` +
   (boleto ? `\n\n${boleto.cartao ? 'Entrada — parte no boleto/PIX' : 'Boleto da entrada'}: ${brlTxt(boleto.valor)}, vencimento em ${boleto.vencimento.split('-').reverse().join('/')}.\nBoleto (PDF): ${boleto.boletoUrl}${boleto.pixUrl ? `\nPagar por Pix: ${boleto.pixUrl}` : ''}` : '') +
   (boleto?.cartao ? `\n\nEntrada — parte no cartão de crédito: ${brlTxt(boleto.cartao.valor)}.\nPagar no cartão: ${boleto.cartao.url}` : '') +
-  `\n\nDúvidas: responda esta mensagem ou fale com José Romário, (99) 9 9181-1246.`;
+  `\n\nDúvidas: WhatsApp oficial da Romatec, (99) 9 9181-6426 (é só responder esta mensagem), ou José Romário, (99) 9 9181-1246.`;
 
 /** Convites (WhatsApp) de quem ainda não assinou; sem telefone, o operador copia o link */
 export async function enviarConvites(contratoId: number, soSignatarioId?: number) {

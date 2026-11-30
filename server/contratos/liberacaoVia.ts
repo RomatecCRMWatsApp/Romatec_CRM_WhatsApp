@@ -132,8 +132,8 @@ export async function enviarViasAssinadas(contratoId: number): Promise<Resultado
     const ehComprador = ehDoComprador(String(s.papel));
     if (ehComprador && !situacao.liberada) { out.aguardando.push({ papel: s.papel, nome: s.nome, motivo: 'entrada não paga' }); continue; }
     const msg = ehComprador
-      ? `Olá, ${primeiroNome(s.nome)}! Pagamento da entrada confirmado. ✅\n\nA via assinada do contrato ${c.numero} (Chácara ${c.loteCodigo}) já está liberada para você, com o manifesto das assinaturas e o seu carnê: ${A.urlPublica()}/c/${c.codigoVerificacao}\n\nDúvidas: responda esta mensagem ou fale com José Romário, (99) 9 9181-1246.`
-      : `Olá, ${primeiroNome(s.nome)}! Todas as assinaturas do contrato ${c.numero} (Chácara ${c.loteCodigo}) foram concluídas. ✅\n\nSegue a via oficial assinada, com o manifesto das assinaturas. Conferência da autenticidade: ${conferencia}\n\nRomatec Consultoria Total · Dúvidas: responda esta mensagem ou fale com José Romário, (99) 9 9181-1246.`;
+      ? `Olá, ${primeiroNome(s.nome)}! Pagamento da entrada confirmado. ✅\n\nA via assinada do contrato ${c.numero} (Chácara ${c.loteCodigo}) já está liberada para você, com o manifesto das assinaturas e o seu carnê: ${A.urlPublica()}/c/${c.codigoVerificacao}\n\nDúvidas: WhatsApp oficial da Romatec, (99) 9 9181-6426 (é só responder esta mensagem), ou José Romário, (99) 9 9181-1246.`
+      : `Olá, ${primeiroNome(s.nome)}! Todas as assinaturas do contrato ${c.numero} (Chácara ${c.loteCodigo}) foram concluídas. ✅\n\nSegue a via oficial assinada, com o manifesto das assinaturas. Conferência da autenticidade: ${conferencia}\n\nRomatec Consultoria Total · Dúvidas: WhatsApp oficial da Romatec, (99) 9 9181-6426 (é só responder esta mensagem), ou José Romário, (99) 9 9181-1246.`;
     try {
       await A.enviarMensagem(s.whatsapp, msg);
       const pdf = await anexarPdf(s.whatsapp, await pegarVia(), `Contrato ${c.numero} — via assinada`);

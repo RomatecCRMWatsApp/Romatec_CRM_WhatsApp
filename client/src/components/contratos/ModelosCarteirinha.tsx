@@ -79,7 +79,7 @@ export function CarteirinhaVerso() {
         <p>Uso pessoal e intransferível.</p>
         <p>Apresente na portaria com um documento com foto.</p>
         <p>Aponte a câmera para o QR para conferir a autenticidade.</p>
-        <p className="pt-[1cqw] font-bold">Administração: (99) 9 9181-1246</p>
+        <p className="pt-[1cqw] font-bold">Administração: (99) 9 9181-6426</p>
         <p className="font-bold">Vendas: (99) 9 9181-1246</p>
       </div>
       <p className="absolute bottom-[6%] left-[44%] right-[4%] text-center opacity-60" style={{ fontSize: "2.8cqw" }}>BJ-000123 · contrato MODELO</p>

@@ -243,7 +243,7 @@ async function enviarBoletosComissao(c: any, comprador: any, linhas: string[], f
   const nome = String(comprador.nome ?? '').trim().split(/\s+/)[0] || 'cliente';
   const emp = await nomeDoEmpreendimento(Number(c.empreendimentoId));
   try {
-    await enviarMensagem(fone, `Olá, ${nome}! Seguem os boletos da comissão de gestão da concessão da chácara ${c.loteCodigo} do ${emp} (contrato ${c.numero}). Cada um pode ser pago pelo boleto ou pelo PIX:\n\n${linhas.join('\n\n')}\n\nDúvidas: responda esta mensagem ou fale com José Romário, (99) 9 9181-1246.`);
+    await enviarMensagem(fone, `Olá, ${nome}! Seguem os boletos da comissão de gestão da concessão da chácara ${c.loteCodigo} do ${emp} (contrato ${c.numero}). Cada um pode ser pago pelo boleto ou pelo PIX:\n\n${linhas.join('\n\n')}\n\nDúvidas: WhatsApp oficial da Romatec, (99) 9 9181-6426 (é só responder esta mensagem), ou José Romário, (99) 9 9181-1246.`);
     return true;
   } catch (e: any) { falhas.push(`WhatsApp: ${String(e?.message ?? e).slice(0, 120)}`); return false; }
 }

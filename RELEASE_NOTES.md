@@ -3,6 +3,17 @@
 Cada versão nova vai no TOPO. Depois rode `npm run release` (valida e atualiza o package.json);
 ao subir, o servidor grava a versão no banco e todos recebem o aviso "Novidades da versão".
 
+## 1.218.4 — 2026-11-30
+tipo: patch
+obrigatoria: nao
+titulo: WhatsApp oficial vira o contato de atendimento
+publico: admin
+
+### Correções
+- Atendimento agora é o WhatsApp oficial da Romatec, (99) 9 9181-6426, que cai na Caixa de entrada: carnê, boletos e instruções de pagamento, carteirinha ("Administração") e o primeiro botão da página do Bom Jardims.
+- Mensagens de contrato e de comissão dizem: "Dúvidas: WhatsApp oficial da Romatec (é só responder esta mensagem) ou José Romário, (99) 9 9181-1246".
+- Vendas e corretor continuam com o José Romário.
+
 ## 1.218.3 — 2026-11-30
 tipo: patch
 obrigatoria: nao

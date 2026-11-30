@@ -13,8 +13,8 @@ export const SERIF = "'Playfair Display', Georgia, 'Times New Roman', serif";
 export const SANS = "Lato, 'Segoe UI', Arial, sans-serif";
 
 export const CONTATOS = [
+  { papel: "WhatsApp oficial · atendimento", nome: "Romatec", telefone: "(99) 9 9181-6426", whatsapp: "5599991816426" },
   { papel: "Corretor · CRECI/MA F-4.705", nome: "José Romário", telefone: "(99) 9 9181-1246", whatsapp: "5599991811246" },
-  { papel: "Empreendimento", nome: "Bom Jardims", telefone: "(99) 9 9181-1246", whatsapp: "5599991811246" },
 ];
 
 /** Fotos e vídeo do empreendimento (não há galeria por chácara) */
@@ -84,10 +84,9 @@ export function useBrandFonts() {
  */
 export function useContatos() {
   const cartao = useCartaoDoLink();
-  // Sem corretor parceiro: só o José (o "Empreendimento" usa o mesmo número)
-  if (!cartao?.whatsapp) return [CONTATOS[0]];
+  if (!cartao?.whatsapp) return CONTATOS;
   const papel = cartao.creci ? `${cartao.papel} · ${cartao.creci}` : cartao.papel;
-  return [{ papel, nome: cartao.nome, telefone: cartao.telefones[0] ?? "", whatsapp: cartao.whatsapp }, CONTATOS[1]];
+  return [{ papel, nome: cartao.nome, telefone: cartao.telefones[0] ?? "", whatsapp: cartao.whatsapp }, CONTATOS[0]];
 }
 
 /** Instagram de quem compartilhou o link (?c=…); sem ele, o institucional @avalieimob */
