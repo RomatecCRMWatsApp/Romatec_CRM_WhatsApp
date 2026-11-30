@@ -296,3 +296,16 @@ export function iniciarJobFollowUp(intervaloMs = 10 * 60_000) {
   }).catch(e => console.warn('[FollowUp] Job não iniciado:', e?.message));
   console.log('[FollowUp] Job de follow-up iniciado (1, 3, 7, 14 e 30 dias)');
 }
+
+/** Follow-ups que venceram enquanto os robôs estavam pausados: cancela (evita rajada ao liberar). Devolve quantos. */
+export async function cancelarFollowUpsAtrasados(agora = Date.now()): Promise<number> {
+  const d = await db();
+  if (!d) return 0;
+  const { leadQualifications } = await import('../../drizzle/schema');
+  const alvo: any[] = await d.select({ id: leadQualifications.id }).from(leadQualifications)
+    .where(and(isNotNull(leadQualifications.proximoFollowUpAt), lte(leadQualifications.proximoFollowUpAt, new Date(agora))));
+  if (!alvo.length) return 0;
+  await d.update(leadQualifications).set({ proximoFollowUpAt: null } as any).where(inArray(leadQualifications.id, alvo.map(x => Number(x.id))));
+  console.log(`[FollowUp] ${alvo.length} follow-up(s) atrasado(s) da pausa cancelado(s) ao liberar os robôs`);
+  return alvo.length;
+}

@@ -119,7 +119,7 @@ export default function RespostasAutomaticas() {
 
   const { data: pausa } = trpc.autoResposta.pausaGeral.useQuery(undefined, { refetchInterval: 60_000 });
   const pausarTodos = trpc.autoResposta.pausarTodos.useMutation({
-    onSuccess: r => { toast.success(r.pausado ? "Todos os robôs pausados. Ninguém recebe resposta automática." : "Robôs liberados: cada um volta como estava."); utils.autoResposta.pausaGeral.invalidate(); },
+    onSuccess: r => { toast.success(r.pausado ? "Todos os robôs pausados. Ninguém recebe resposta automática." : `Robôs liberados: cada um volta como estava.${(r as any).atrasadosCancelados ? ` ${(r as any).atrasadosCancelados} follow-up(s) atrasado(s) da pausa foram cancelados (não saem em rajada).` : ""}`); utils.autoResposta.pausaGeral.invalidate(); },
     onError: e => toast.error(e.message),
   });
   const pausado = !!pausa?.pausado;
@@ -141,7 +141,7 @@ export default function RespostasAutomaticas() {
             </p>
           </div>
           <Button variant={pausado ? "outline" : "destructive"} disabled={pausarTodos.isPending}
-            onClick={() => { if (confirm(pausado ? "Liberar os robôs? Cada um volta como estava antes (o do empreendimento só responde se estiver ligado)." : "Pausar TODOS os robôs agora? Ninguém recebe resposta automática até você liberar.")) pausarTodos.mutate({ pausado: !pausado }); }}>
+            onClick={() => { if (confirm(pausado ? "Liberar os robôs? Cada um volta como estava antes (o do empreendimento só responde se estiver ligado). Os follow-ups que venceram durante a pausa são cancelados, para não sair uma rajada de mensagens." : "Pausar TODOS os robôs agora? Ninguém recebe resposta automática até você liberar.")) pausarTodos.mutate({ pausado: !pausado }); }}>
             {pausarTodos.isPending ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : pausado ? <Play className="mr-1 h-4 w-4" /> : <OctagonPause className="mr-1 h-4 w-4" />}
             {pausado ? "Liberar robôs" : "Pausar todos os robôs"}
           </Button>

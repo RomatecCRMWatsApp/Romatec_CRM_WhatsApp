@@ -37,8 +37,11 @@ export const autoRespostaRouter = router({
   pausarTodos: protectedProcedure.input(z.object({ pausado: z.boolean() })).mutation(async ({ ctx, input }) => {
     escritorio(ctx);
     const { gravarConfig } = await import("../configSistema");
+    // Ao liberar: os follow-ups que venceram durante a pausa NÃO saem em rajada (cancelados); o robô volta só para
+    // quem escrever e as sequências novas seguem normalmente
+    const atrasados = input.pausado ? 0 : await import("../leads/followup").then(m => m.cancelarFollowUpsAtrasados()).catch(() => 0);
     await gravarConfig("robos_pausados", input.pausado ? "1" : "0", ctx.user.id);
-    return { pausado: input.pausado };
+    return { pausado: input.pausado, atrasadosCancelados: atrasados };
   }),
   empreendimentos: protectedProcedure.query(async ({ ctx }) => {
     escritorio(ctx);

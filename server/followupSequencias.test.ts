@@ -72,3 +72,22 @@ describe('sequências de follow-up — envio', () => {
     expect(ms(l1.proximoFollowUpAt)).toBe(SEG_10H + DIA);
   });
 });
+
+describe('liberar os robôs depois da pausa', () => {
+  it('cancela só os follow-ups que já venceram, sem mexer nos futuros', async () => {
+    const db: any = await getDb();
+    const agora = Date.parse('2026-12-01T13:00:00Z');
+    const { leadQualifications } = await import('../drizzle/schema');
+    await db.insert(leadQualifications).values([
+      { phone: '5599900001001', nome: 'Atrasado 1', proximoFollowUpAt: new Date(agora - 3 * 86_400_000) },
+      { phone: '5599900001002', nome: 'Atrasado 2', proximoFollowUpAt: new Date(agora - 3_600_000) },
+      { phone: '5599900001003', nome: 'Futuro', proximoFollowUpAt: new Date(agora + 86_400_000) },
+    ] as any);
+    expect(await F.cancelarFollowUpsAtrasados(agora)).toBeGreaterThanOrEqual(2);
+    const { eq } = await import('drizzle-orm');
+    const [fut]: any[] = await db.select().from(leadQualifications).where(eq(leadQualifications.phone, '5599900001003'));
+    expect(fut.proximoFollowUpAt).not.toBeNull();
+    const [atr]: any[] = await db.select().from(leadQualifications).where(eq(leadQualifications.phone, '5599900001001'));
+    expect(atr.proximoFollowUpAt).toBeNull();
+  });
+});

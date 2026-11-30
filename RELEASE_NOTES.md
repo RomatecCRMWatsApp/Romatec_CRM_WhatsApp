@@ -3,6 +3,15 @@
 Cada versão nova vai no TOPO. Depois rode `npm run release` (valida e atualiza o package.json);
 ao subir, o servidor grava a versão no banco e todos recebem o aviso "Novidades da versão".
 
+## 1.223.1 — 2026-11-30
+tipo: patch
+obrigatoria: nao
+titulo: Liberar os robôs não dispara rajada de follow-up
+publico: admin
+
+### Correções
+- Respostas automáticas › **Liberar robôs**: os follow-ups que venceram durante a pausa são cancelados na hora de liberar, para não sair uma rajada de mensagens para os leads antigos. O robô volta a responder quem escrever e as sequências novas seguem normalmente.
+
 ## 1.223.0 — 2026-11-30
 tipo: minor
 obrigatoria: nao
