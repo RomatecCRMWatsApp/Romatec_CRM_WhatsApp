@@ -3,6 +3,16 @@
 Cada versão nova vai no TOPO. Depois rode `npm run release` (valida e atualiza o package.json);
 ao subir, o servidor grava a versão no banco e todos recebem o aviso "Novidades da versão".
 
+## 1.223.5 — 2026-12-01
+tipo: patch
+obrigatoria: nao
+titulo: Contato do número pessoal não vira mais lead sozinho
+publico: admin
+
+### Correções
+- WhatsApp pessoal (Z-API): quem escreve sem código ou link de campanha (amigos, família, clientes antigos) não vira mais lead "WhatsApp direto", o robô não responde e ninguém recebe alerta de atendimento. Lead no número pessoal só pelo código/link da campanha.
+- Número oficial continua como está: contato novo vira lead, porque ele só é divulgado pelos links, anúncios e parcerias.
+
 ## 1.223.4 — 2026-11-30
 tipo: patch
 obrigatoria: nao

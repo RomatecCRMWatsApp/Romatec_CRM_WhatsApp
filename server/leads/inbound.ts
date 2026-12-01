@@ -300,6 +300,16 @@ export function acaoWhatsappDireto(lead: { origemCanal?: string | null } | null 
 }
 
 /** Antes do bot: este telefone ainda não tem lead? (só contato novo vira "WhatsApp direto") */
+/**
+ * Contato novo SEM código/link de campanha vira lead "WhatsApp direto"?
+ * Só no número oficial (divulgado apenas pelos links, anúncios e parcerias). No número pessoal (Z-API) não:
+ * é amigo, família, cliente antigo… Lead ali só chega pelo código/link da campanha (que entra antes, pela abertura).
+ * WHATSAPP_PESSOAL_VIRA_LEAD=1 volta ao comportamento antigo.
+ */
+export function contatoPessoalViraLead(canalOficial: boolean, env = process.env): boolean {
+  return canalOficial || String(env.WHATSAPP_PESSOAL_VIRA_LEAD ?? '') === '1';
+}
+
 export async function ehContatoNovo(phone: string): Promise<boolean> {
   const { getDb } = await import('../db');
   const db = await getDb();

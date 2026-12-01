@@ -170,6 +170,8 @@ async function startServer() {
         }
         const resposta = { json: (_: unknown) => resposta, status: (_: number) => resposta, sendStatus: (_: number) => resposta } as any;
         const corpo = await anexarMidiaCloud(m).catch(() => m);
+        // Número oficial: só é divulgado pelos links, anúncios e parcerias — contato novo aqui é lead
+        (corpo as any).canalOficial = true;
         await processarEntradaWhatsapp({ body: corpo, headers: {}, query: {} } as any, resposta)
           .catch((e: unknown) => console.error('[WhatsApp oficial] Erro ao tratar mensagem:', e));
       }
@@ -391,8 +393,14 @@ async function startServer() {
             return res.json({ received: true, processed: true, lead: 'novo' });
           }
           if (entrada.acao === 'nenhuma') {
-            const { ehContatoNovo } = await import('../leads/inbound');
+            const { ehContatoNovo, contatoPessoalViraLead } = await import('../leads/inbound');
             contatoNovo = await ehContatoNovo(payload.phone);
+            // Número pessoal (Z-API): contato que escreveu sem código/link de campanha é conversa normal, não lead —
+            // não cria lead, o robô não responde e ninguém recebe alerta de atendimento
+            if (contatoNovo && !contatoPessoalViraLead(!!req.body?.canalOficial)) {
+              console.log(`[Entrada] ${payload.phone}: contato do número pessoal sem link de campanha — não vira lead`);
+              return res.json({ received: true, processed: false, reason: 'contato_pessoal' });
+            }
           }
         } catch (e) {
           console.warn('[Entrada] Erro na atribuição (bot segue normal):', e);
