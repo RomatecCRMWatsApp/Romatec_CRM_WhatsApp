@@ -3,7 +3,7 @@
  * (capa → folha do plano → lâminas 3/página → contracapa), recibo de pagamento e declaração anual de quitação.
  */
 import {
-  A4, COR, LAMINA_ALTURA, MM, botaoPix, brl, campo, cartao, dataBR, desenharLamina, faixaModelo, linkClicavel, linhaCorte, novoKit, paginaComMarca, qrPng,
+  A4, COR, LAMINA_ALTURA, preferenciasImpressao, MM, botaoPix, brl, campo, cartao, dataBR, desenharLamina, faixaModelo, linkClicavel, linhaCorte, novoKit, paginaComMarca, qrPng,
   quebrar, retArredondado, texto, textoCentro, textoDir, tituloPagina, type DadosLamina, type Kit,
 } from './comum';
 import { ESCRITORIO } from '../../../shared/escritorio';
@@ -11,7 +11,7 @@ import { renderBoletoComissaoA4 } from './comissao';
 import { DIAS_MAX_SEGUNDA_VIA, JUROS_MES_TEXTO, MULTA_TEXTO } from '../encargos';
 
 const [W, H] = A4;
-const salvar = async (k: Kit) => Buffer.from(await k.doc.save({ useObjectStreams: false }));
+const salvar = async (k: Kit) => { preferenciasImpressao(k.doc); return Buffer.from(await k.doc.save({ useObjectStreams: false })); };
 
 export interface DadosParcela extends DadosLamina {
   /** "A01 · Quadra A · 3.025,11 m²" */
@@ -269,9 +269,10 @@ export async function renderCarneV2(d: DadosCarne, o: OpcoesDoc = {}): Promise<B
     const grupo = d.laminas.slice(i, i + 3);
     for (let j = 0; j < grupo.length; j++) {
       const l = grupo[j];
-      const yTopo = H - 14 - j * (LAMINA_ALTURA + 10);
+      // 22 pt (≈ 8 mm) livres em cima e embaixo: dentro da área que qualquer impressora alcança, sem cortar o código de barras
+      const yTopo = H - 22 - j * (LAMINA_ALTURA + 6);
       await desenharLamina(k, p, yTopo, l);
-      if (j < grupo.length - 1) linhaCorte(p, yTopo - LAMINA_ALTURA - 5);
+      if (j < grupo.length - 1) linhaCorte(p, yTopo - LAMINA_ALTURA - 3);
     }
     faixaModelo(k, p);
   }

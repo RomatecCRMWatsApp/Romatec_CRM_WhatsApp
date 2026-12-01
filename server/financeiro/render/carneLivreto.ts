@@ -8,7 +8,7 @@
  * Impressão: frente e verso, virando pela BORDA CURTA; depois junta as folhas na ordem, dobra ao meio e grampeia.
  */
 import { PDFDocument, rgb } from 'pdf-lib';
-import { A4, COR, LAMINA_ALTURA, campo, desenharLamina, faixaModelo, novoKit, qrPng, retArredondado, texto, textoCentro, type Kit } from './comum';
+import { A4, COR, preferenciasImpressao, LAMINA_ALTURA, campo, desenharLamina, faixaModelo, novoKit, qrPng, retArredondado, texto, textoCentro, type Kit } from './comum';
 import type { DadosCarne } from './documentos';
 import type { Contato, OpcoesDoc } from './documentos';
 
@@ -139,6 +139,7 @@ export async function imporLivreto(paginas: Buffer, titulo: string): Promise<Buf
   const src = await PDFDocument.load(paginas);
   const out = await PDFDocument.create();
   out.setTitle(titulo); out.setProducer('Romatec CRM');
+  preferenciasImpressao(out, { duplexBordaCurta: true });
   const n = src.getPageCount();
   const emb = await out.embedPdf(src, src.getPageIndices());
   const marca = (p: import('pdf-lib').PDFPage) => {

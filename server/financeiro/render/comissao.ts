@@ -10,7 +10,7 @@ import { degrees, rgb, type PDFImage, type PDFPage, type RGB } from 'pdf-lib';
 import { pastaTemplates } from '../../contratos/render';
 import { ESCRITORIO } from '../../../shared/escritorio';
 import {
-  A4, COR, LAMINA_ALTURA, MM, brl, dataBR, desenharLamina, faixaModelo, linkClicavel, linhaCorte, novoKit, qrPng,
+  A4, COR, LAMINA_ALTURA, preferenciasImpressao, MM, brl, dataBR, desenharLamina, faixaModelo, linkClicavel, linhaCorte, novoKit, qrPng,
   quebrar, retArredondado, texto, textoCentro, textoDir, type Kit,
 } from './comum';
 import type { Contato, DadosParcela } from './documentos';
@@ -196,5 +196,6 @@ export async function renderBoletoComissaoA4(d: DadosParcela, o: { modelo?: bool
     texto(p, d.pago.autenticacao, 31, yLam - 31 - 26 * 7 - 20, 7.4, k.fb, CARIMBO);
     carimboPago(k, p, d.pago);
   } else faixaModelo(k, p);
+  preferenciasImpressao(k.doc);
   return Buffer.from(await k.doc.save({ useObjectStreams: false }));
 }

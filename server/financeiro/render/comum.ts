@@ -6,7 +6,7 @@
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import QRCode from 'qrcode';
-import { PDFDocument, PDFName, PDFString, StandardFonts, rgb, degrees, type PDFFont, type PDFImage, type PDFPage, type RGB } from 'pdf-lib';
+import { Duplex, PDFDocument, PDFName, PDFString, StandardFonts, rgb, degrees, type PDFFont, type PDFImage, type PDFPage, type RGB } from 'pdf-lib';
 import { pastaTemplates } from '../../contratos/render';
 
 export const A4: [number, number] = [595.28, 841.89];
@@ -27,8 +27,20 @@ export interface Kit {
   doc: PDFDocument;
   f: PDFFont; fb: PDFFont; fi: PDFFont; times: PDFFont; mono: PDFFont;
   cabecalho: PDFImage; rodape: PDFImage; marcaDagua: PDFImage; logo: PDFImage;
+  /** Logo pequeno (≈200 px) para a faixa das lâminas: o grande repetido em cada boleto deixava a impressão pesada */
+  logoMini: PDFImage;
   /** Faixa "MODELO — SEM VALOR" (fora de produção / exemplos) */
   modelo: boolean;
+}
+
+/**
+ * Preferências de impressão gravadas no PDF: escolher a bandeja pelo tamanho da página (A4) e,
+ * no livreto, frente e verso virando pela borda curta. Leitores como o Adobe já abrem a impressão assim.
+ */
+export function preferenciasImpressao(doc: PDFDocument, o: { duplexBordaCurta?: boolean } = {}) {
+  const vp = doc.catalog.getOrCreateViewerPreferences();
+  vp.setPickTrayByPDFSize(true);
+  if (o.duplexBordaCurta) vp.setDuplex(Duplex.DuplexFlipShortEdge);
 }
 
 export async function novoKit(opcoes: { marca?: string; modelo?: boolean; titulo: string }): Promise<Kit> {
@@ -38,8 +50,9 @@ export async function novoKit(opcoes: { marca?: string; modelo?: boolean; titulo
   const dir = path.join(pastaTemplates(), 'marca', opcoes.marca ?? 'bomjardims');
   const png = async (f: string) => doc.embedPng(await readFile(path.join(dir, f)));
   const [cabecalho, rodape, marcaDagua, logo] = await Promise.all(['cabecalho.png', 'rodape.png', 'marca_dagua.png', 'logo.png'].map(png));
+  const logoMini = await png('logo_mini.png').catch(() => logo);
   return {
-    doc, cabecalho, rodape, marcaDagua, logo,
+    doc, cabecalho, rodape, marcaDagua, logo, logoMini,
     f: await doc.embedFont(StandardFonts.Helvetica), fb: await doc.embedFont(StandardFonts.HelveticaBold),
     fi: await doc.embedFont(StandardFonts.HelveticaOblique), times: await doc.embedFont(StandardFonts.TimesRomanBold),
     mono: await doc.embedFont(StandardFonts.Courier),
@@ -228,7 +241,7 @@ export async function desenharLamina(k: Kit, p: PDFPage, yTopo: number, d: Dados
   // Faixa verde com logo, empreendimento, contrato/parcela e vencimento · valor
   p.drawRectangle({ x: X0, y: yTopo - 25, width: X1 - X0, height: 25, color: COR.verde });
   p.drawRectangle({ x: X0, y: yTopo - 27, width: X1 - X0, height: 2, color: COR.dourado });
-  const logoFaixa = marca?.logo ?? k.logo;
+  const logoFaixa = marca?.logo ?? k.logoMini;
   const lh = 21, lw = Math.min(30, (lh * logoFaixa.width) / logoFaixa.height);
   p.drawImage(logoFaixa, { x: X0 + 3, y: yTopo - 12.5 - (lw * logoFaixa.height / logoFaixa.width) / 2, width: lw, height: lw * logoFaixa.height / logoFaixa.width });
   texto(p, marca?.titulo ?? 'CONDOMÍNIO DE CHÁCARAS BOM JARDIMS', X0 + 30, yTopo - 11, 8.3, k.fb, COR.branco, 260);

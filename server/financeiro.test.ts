@@ -207,6 +207,8 @@ describe('5. renders', () => {
   it('carnê v2 com 18 cobranças → 9 páginas; boleto A4 → 1 página', async () => {
     const pdf = await renderCarneV2(dadosCarne(ctx, cobs.slice(0, 18), 1), { modelo: true });
     expect((await PDFDocument.load(pdf)).getPageCount()).toBe(9);
+    expect(pdf.length).toBeLessThan(1_500_000); // logo otimizado: o carnê pesava 3,2 MB e travava impressoras
+    if (process.env.SALVAR_CARNE) (await import('node:fs')).writeFileSync(process.env.SALVAR_CARNE, pdf);
     const a4 = await renderBoletoA4(dadosParcela(ctx, cobs[7], cobs), { modelo: true });
     expect((await PDFDocument.load(a4)).getPageCount()).toBe(1);
   });

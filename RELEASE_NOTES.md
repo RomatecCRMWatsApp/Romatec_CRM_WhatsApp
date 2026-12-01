@@ -3,6 +3,18 @@
 Cada versão nova vai no TOPO. Depois rode `npm run release` (valida e atualiza o package.json);
 ao subir, o servidor grava a versão no banco e todos recebem o aviso "Novidades da versão".
 
+## 1.224.1 — 2026-12-01
+tipo: patch
+obrigatoria: nao
+titulo: Carnê e boletos mais leves e certos para imprimir
+publico: admin
+
+### Correções
+- O carnê pesava 3,2 MB por causa do logo em alta resolução repetido em cada boleto, o que travava ou dava erro em impressoras mais simples. Agora o mesmo carnê sai com cerca de 1,2 MB e o boleto usa um logo pequeno.
+- As páginas de boletos do carnê ficaram com margem de 8 mm em cima e embaixo, dentro da área que qualquer impressora alcança. Antes, o primeiro boleto encostava no topo da folha e podia sair cortado.
+- Os PDFs financeiros (carnê, boleto, recibo e comissão) avisam a impressora para usar papel A4, e o carnê em livreto já vem marcado para frente e verso virando pela borda curta.
+- Contratos e anexos com marca d'água também ficaram mais leves.
+
 ## 1.224.0 — 2026-12-01
 tipo: minor
 obrigatoria: nao
