@@ -3,6 +3,16 @@
 Cada versão nova vai no TOPO. Depois rode `npm run release` (valida e atualiza o package.json);
 ao subir, o servidor grava a versão no banco e todos recebem o aviso "Novidades da versão".
 
+## 1.224.0 — 2026-12-01
+tipo: minor
+obrigatoria: nao
+titulo: Carnê para imprimir em livreto (A4, dobrar e grampear)
+publico: admin
+
+### Novo
+- No contrato, ao lado de "Carnê", há o botão "Carnê p/ imprimir (livreto)". Ele gera o carnê já montado para virar um livreto: imprima em A4 frente e verso virando pela borda curta, junte as folhas na ordem, dobre ao meio e grampeie na dobra.
+- Cada página do livreto é meia folha A4 deitada, com a capa, o plano de pagamento, um boleto por página em tamanho real (mesmo código de barras e PIX) e a contracapa com o QR do carnê digital. Páginas de anotações completam o livreto quando faltam.
+
 ## 1.223.5 — 2026-12-01
 tipo: patch
 obrigatoria: nao

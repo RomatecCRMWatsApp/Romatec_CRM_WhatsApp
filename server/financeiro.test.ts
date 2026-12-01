@@ -211,6 +211,19 @@ describe('5. renders', () => {
     expect((await PDFDocument.load(a4)).getPageCount()).toBe(1);
   });
 
+  it('carnê em livreto: 12 boletos → 16 páginas de meia folha em 4 folhas A4 (8 lados), ordem de dobra correta', async () => {
+    const { renderCarneLivreto, ordemLivreto, MEIA } = await import('./financeiro/render/carneLivreto');
+    const { CONTATO_PADRAO } = await import('./financeiro/render/documentos');
+    expect(ordemLivreto(16)[0]).toEqual({ frente: [15, 0], verso: [1, 14] });
+    expect(ordemLivreto(16)[3]).toEqual({ frente: [9, 6], verso: [7, 8] });
+    expect(MEIA[1] * 2).toBeCloseTo(841.89, 1);
+    const pdf = await renderCarneLivreto(dadosCarne(ctx, cobs.slice(0, 12), 1), { modelo: true }, CONTATO_PADRAO);
+    const doc = await PDFDocument.load(pdf);
+    expect(doc.getPageCount()).toBe(8);
+    expect(doc.getPage(0).getSize().height).toBeCloseTo(841.89, 1);
+    if (process.env.SALVAR_LIVRETO) (await import('node:fs')).writeFileSync(process.env.SALVAR_LIVRETO, pdf);
+  });
+
   it('boleto da comissão de gestão: modelo do CRM com o empreendimento e sem saldo devedor', async () => {
     const ctxC = { ...ctx, empreendimento: { nome: 'Condomínio de Chácaras Bom Jardims', local: 'Açailândia/MA' } };
     const c = { id: 900, tipo: 'comissao' as const, numero: 1, total: 1, vencimento: '2026-11-16', valor: 7843.23, juros: 0, amortizacao: 0, saldoDevedor: 0, asaas: snapAsaas(1), dataDocumento: '2026-11-16' };

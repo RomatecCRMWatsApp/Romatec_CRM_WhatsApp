@@ -383,6 +383,7 @@ export default function ContratoDetalhe() {
                   </select>
                 </label>
                 {f.cobrancas.length > 0 && <AcoesPdf compacto rotulo="Carnê" url={`/api/financeiro/contratos/${id}/carne-v2.pdf?bloco=${bloco}`} nomeArquivo={`CARNE-${c.numero}-${bloco}.pdf`} mensagem={`Carnê de pagamento — contrato ${c.numero}, chácara ${c.loteCodigo}`} />}
+                {f.cobrancas.length > 0 && <AcoesPdf compacto rotulo="Carnê p/ imprimir (livreto)" url={`/api/financeiro/contratos/${id}/carne-livreto.pdf?bloco=${bloco}`} nomeArquivo={`CARNE-LIVRETO-${c.numero}-${bloco}.pdf`} mensagem={`Carnê para imprimir — contrato ${c.numero}`} />}
                 {d.pode.cobranca && c.status === "ativo" && bloco !== "completo" && (
                   <Button disabled={!f.asaasConfigurado || emitir.isPending} onClick={() => { if (confirm(`Emitir no Asaas as cobranças do carnê ${bloco}? O cliente passa a poder pagar por elas.`)) emitir.mutate({ id, bloco: Number(bloco) }); }}
                     title={f.asaasConfigurado ? "" : "Asaas não configurado"}>

@@ -487,6 +487,24 @@ export function registrarRotasFinanceiro(app: Express) {
     } catch (e) { erro(res, e); }
   });
 
+  // Carnê em livreto: imprime em A4 frente e verso (virar pela borda curta), dobra ao meio e grampeia
+  app.get(`${base}/contratos/:id/carne-livreto.pdf`, async (req, res) => {
+    try {
+      const bloco = req.query.bloco === 'completo' ? 'completo' : Math.max(1, Number(req.query.bloco) || 1);
+      const a = await acesso(req, `${req.path}?bloco=${bloco}`);
+      if (!a) return res.status(401).json({ erro: 'nao_autorizado' });
+      const contratoId = Number(req.params.id) || 0;
+      const ctx = await contextoDocs(contratoId);
+      const doBloco = blocoDoCarne(await cobrancasDoContrato(contratoId), bloco);
+      if (!doBloco.length) return res.status(404).json({ erro: 'bloco_vazio' });
+      const { renderCarneLivreto } = await import('./render/carneLivreto');
+      const { CONTATO_PADRAO } = await import('./render/documentos');
+      const buf = await renderCarneLivreto(dadosCarne(ctx, doBloco, bloco), {}, CONTATO_PADRAO);
+      await auditar('carne_livreto', { contratoId, usuarioId: a.usuarioId, origem: a.origem, ip: req.ip, detalhe: { bloco } });
+      pdf(res, buf, `Carne-livreto-${ctx.contrato.numero}-${bloco}.pdf`);
+    } catch (e) { erro(res, e); }
+  });
+
   // Plano completo do contrato em planilha (todas as parcelas, com status e pagamento)
   app.get(`${base}/contratos/:id/plano.xlsx`, async (req, res) => {
     try {
