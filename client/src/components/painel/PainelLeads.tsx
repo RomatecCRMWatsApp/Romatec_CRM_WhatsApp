@@ -20,14 +20,15 @@ export function useRelatorio30() {
 
 export function Cartao({ titulo, acao, className = "", children }: { titulo?: string; acao?: React.ReactNode; className?: string; children: React.ReactNode }) {
   return (
-    <div className={`rounded-2xl bg-card border border-border/60 p-4 md:p-5 ${className}`}>
+    // Padrão Tabler: cabeçalho separado por linha, corpo com respiro próprio
+    <div className={`rounded-lg bg-card border border-border shadow-sm min-w-0 ${className}`}>
       {(titulo || acao) && (
-        <div className="flex items-center justify-between mb-3">
-          {titulo && <h3 className="text-sm font-semibold text-foreground">{titulo}</h3>}
+        <div className="flex items-center justify-between gap-2 px-4 py-3 border-b border-border">
+          {titulo && <h3 className="text-[15px] font-medium text-foreground">{titulo}</h3>}
           {acao}
         </div>
       )}
-      {children}
+      <div className="p-4">{children}</div>
     </div>
   );
 }

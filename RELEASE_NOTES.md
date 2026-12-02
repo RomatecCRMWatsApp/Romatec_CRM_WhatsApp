@@ -3,6 +3,18 @@
 Cada versão nova vai no TOPO. Depois rode `npm run release` (valida e atualiza o package.json);
 ao subir, o servidor grava a versão no banco e todos recebem o aviso "Novidades da versão".
 
+## 1.225.0 — 2026-12-02
+tipo: minor
+obrigatoria: nao
+titulo: Painel novo, no estilo Tabler
+publico: admin
+
+### Novo
+- O Painel ganhou o visual do Tabler: cabeçalho com saudação e data, e os atalhos Relatório e Leads no alto.
+- Quatro indicadores no topo com mini-gráfico: leads dos últimos 30 dias (com a variação contra os 15 dias anteriores), qualificação completa, leads quentes e custo por lead quente.
+- Logo abaixo, quatro cartões pequenos: leads quentes, clientes, imóveis e mensagens enviadas. Toque em qualquer um para abrir a tela correspondente.
+- Os cartões de gráficos e tabelas agora têm cabeçalho separado por linha. No celular, os indicadores aparecem em 2 colunas.
+
 ## 1.224.1 — 2026-12-01
 tipo: patch
 obrigatoria: nao

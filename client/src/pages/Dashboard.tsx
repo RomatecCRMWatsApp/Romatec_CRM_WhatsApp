@@ -1,13 +1,13 @@
 ﻿import { useMemo, useState, useEffect, lazy, Suspense, useRef } from "react";
 import { toast } from "sonner";
 import { useAuth } from "@/_core/hooks/useAuth";
-import { useRelatorio30, KpisLeads, GraficoLeadsDia, DonutPagoOrganico, TopCampanhas, LeadsPorCanal, GaugeQualificacao, Cartao } from "@/components/painel/PainelLeads";
+import { useRelatorio30, GraficoLeadsDia, DonutPagoOrganico, TopCampanhas, LeadsPorCanal, GaugeQualificacao, Cartao, COR } from "@/components/painel/PainelLeads";
+import { CabecalhoPagina, CartaoPequeno, IndicadoresTabler } from "@/components/painel/PainelTabler";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Users, Send, Settings, LogOut, WifiOff, TrendingUp, Building2, BarChart3, CheckCircle2, XCircle, RefreshCw, UserPlus, Flame, ChevronRight, MessageCircle, ExternalLink, Activity, Zap, Clock, Images } from "lucide-react";
 import { useLocation } from "wouter";
 import { trpc } from "@/lib/trpc";
-import RelogioPainel from "@/components/RelogioPainel";
 import { AtalhosPainel } from "@/components/painel/AtalhosPainel";
 import { CabecalhoEmpreendimento } from "@/components/empreendimento/Vitrine";
 import { Map as MapIcon } from "lucide-react";
@@ -107,7 +107,7 @@ function PerformanceCharts({ perfData }: { perfData: any }) {
     <>
       {/* Gráficos - Linha 1 */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
-        <div className="glass-card p-5">
+        <div className="rounded-lg border border-border bg-card shadow-sm p-5">
           <h3 className="text-base font-bold text-foreground mb-4 flex items-center gap-2">
             <Activity className="h-4 w-4 text-ok-400" />
             Envios - Últimos 7 Dias
@@ -130,7 +130,7 @@ function PerformanceCharts({ perfData }: { perfData: any }) {
           </div>
         </div>
 
-        <div className="glass-card p-5">
+        <div className="rounded-lg border border-border bg-card shadow-sm p-5">
           <h3 className="text-base font-bold text-foreground mb-4 flex items-center gap-2">
             <Zap className="h-4 w-4 text-warn-400" />
             Distribuição de Status
@@ -169,7 +169,7 @@ function PerformanceCharts({ perfData }: { perfData: any }) {
 
       {/* Gráficos - Linha 2 */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
-        <div className="glass-card p-5">
+        <div className="rounded-lg border border-border bg-card shadow-sm p-5">
           <h3 className="text-base font-bold text-foreground mb-4 flex items-center gap-2">
             <TrendingUp className="h-4 w-4 text-azul-400" />
             Evolução - Últimos 30 Dias
@@ -198,7 +198,7 @@ function PerformanceCharts({ perfData }: { perfData: any }) {
           </div>
         </div>
 
-        <div className="glass-card p-5">
+        <div className="rounded-lg border border-border bg-card shadow-sm p-5">
           <h3 className="text-base font-bold text-foreground mb-4 flex items-center gap-2">
             <Clock className="h-4 w-4 text-roxo-400" />
             Distribuição por Hora do Dia
@@ -222,7 +222,7 @@ function PerformanceCharts({ perfData }: { perfData: any }) {
       </div>
 
       {/* Performance por Campanha */}
-      <div className="glass-card p-5">
+      <div className="rounded-lg border border-border bg-card shadow-sm p-5">
         <h3 className="text-base font-bold text-foreground mb-4 flex items-center gap-2">
           <BarChart3 className="h-4 w-4 text-ok-400" />
           Performance por Campanha
@@ -368,7 +368,7 @@ function WhatsAppStatusPanel() {
 
   if (!s) {
     return (
-      <div className="glass-card p-4 flex items-center gap-3 text-sm text-muted-foreground">
+      <div className="rounded-lg border border-border bg-card shadow-sm p-4 flex items-center gap-3 text-sm text-muted-foreground">
         <RefreshCw className="h-4 w-4 animate-spin" /> Verificando o WhatsApp…
       </div>
     );
@@ -376,7 +376,7 @@ function WhatsAppStatusPanel() {
 
   if (s.state === "connected") {
     return (
-      <div className="glass-card px-4 py-3 flex items-center justify-between gap-3">
+      <div className="rounded-lg border border-border bg-card shadow-sm px-4 py-3 flex items-center justify-between gap-3">
         <div className="flex items-center gap-3">
           <span className="relative flex h-3 w-3">
             <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-ok-400 opacity-60" />
@@ -519,13 +519,6 @@ export default function Dashboard() {
     [leads],
   );
 
-  const kpis = [
-    { label: "Leads novos hoje", value: leadsHoje, hint: `${leadsData?.stats.total ?? 0} no total`, icon: UserPlus, accent: "text-ok-300", route: "/leads" },
-    { label: "Leads quentes", value: leadsData?.stats.quente ?? 0, hint: "prontos para o corretor", icon: Flame, accent: "text-danger-300", route: "/leads" },
-    { label: "Clientes", value: contacts?.length ?? 0, hint: "na base de contatos", icon: Users, accent: "text-info-300", route: "/contacts" },
-    { label: "Imóveis", value: properties?.length ?? 0, hint: `${activeCampaigns} em campanha ativa`, icon: Building2, accent: "text-warn-300", route: "/properties" },
-  ];
-
   const totals = stablePerfData?.totals || { sent: 0, failed: 0, pending: 0, blocked: 0, successRate: 0, avgPerDay: 0, activeCampaigns: 0 };
   const hojeRaw = new Date().toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" });
   const hoje = hojeRaw.charAt(0).toUpperCase() + hojeRaw.slice(1);
@@ -533,36 +526,43 @@ export default function Dashboard() {
 
   return (
     <div className="p-4 md:p-6 space-y-5 max-w-[1500px] mx-auto">
-      {/* Título */}
-      <div className="flex flex-wrap items-end justify-between gap-2">
-        <div>
-          <h1 className="text-[32px] leading-tight font-semibold text-[var(--rt-gold-light)]" style={{ fontFamily: "var(--rt-font-title)" }}>Painel</h1>
-          <p className="text-sm text-muted-foreground">O essencial para o seu atendimento.</p>
-          <p className="text-xs text-muted-foreground">{primeiroNome ? `Olá, ${primeiroNome} · ` : ""}{hoje}</p>
-        </div>
-        <p className="text-xs text-muted-foreground">{config?.companyName || "Romatec"}</p>
+      {/* Cabeçalho da página no padrão Tabler: pré-título, título e ações */}
+      <CabecalhoPagina
+        pretitulo={`${primeiroNome ? `Olá, ${primeiroNome} · ` : ""}${hoje}`}
+        titulo="Painel"
+        sub={config?.companyName || "Romatec"}
+        acoes={<>
+          <Button size="sm" variant="outline" onClick={() => navigate("/leads/relatorio")}><BarChart3 className="mr-1.5 h-4 w-4" />Relatório</Button>
+          <Button size="sm" onClick={() => navigate("/leads")}><UserPlus className="mr-1.5 h-4 w-4" />Leads</Button>
+        </>}
+      />
+
+      {/* 4 indicadores com variação e mini-gráfico (primeira tela do celular) */}
+      <IndicadoresTabler r={rel} leadsHoje={leadsData ? leadsHoje : undefined} />
+
+      {/* 4 cartões pequenos com ícone em quadrado colorido */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
+        <CartaoPequeno icone={Flame} cor={COR.rosa} valor={leadsData ? leadsData.stats.quente ?? 0 : undefined} rotulo="leads quentes" apoio="prontos para o corretor" onClick={() => navigate("/leads")} />
+        <CartaoPequeno icone={Users} cor={COR.azul} valor={contacts ? contacts.length : undefined} rotulo="clientes" apoio="na base de contatos" onClick={() => navigate("/contacts")} />
+        <CartaoPequeno icone={Building2} cor={COR.ouro} valor={properties ? properties.length : undefined} rotulo="imóveis" apoio={`${activeCampaigns} em campanha ativa`} onClick={() => navigate("/properties")} />
+        <CartaoPequeno icone={Send} cor={COR.menta} valor={stablePerfData ? totals.sent : undefined} rotulo="enviadas" apoio={`${totals.successRate}% de sucesso`} onClick={() => navigate("/campaigns")} />
       </div>
-
-      <CabecalhoPainel nomeUsuario={primeiroNome} />
-
-      {/* Os indicadores principais vêm primeiro, na primeira tela do celular (Von Restorff) */}
-      <KpisLeads r={rel} leadsHoje={leadsData ? leadsHoje : undefined} />
-
-      <AtalhosPainel />
-
-      <div className="hidden md:block"><RelogioPainel /></div>
 
       <WhatsAppStatusPanel />
 
       {user?.role === "admin" && <CredenciaisPendentes />}
 
       <div className="grid grid-cols-1 xl:grid-cols-3 gap-4">
-        <div className="xl:col-span-2"><GraficoLeadsDia r={rel} /></div>
+        <div className="xl:col-span-2 min-w-0"><GraficoLeadsDia r={rel} /></div>
         <DonutPagoOrganico r={rel} />
       </div>
 
+      <CabecalhoPainel nomeUsuario={primeiroNome} />
+
+      <AtalhosPainel />
+
       <div className="grid grid-cols-1 xl:grid-cols-3 gap-4">
-        <div className="xl:col-span-2"><TopCampanhas r={rel} /></div>
+        <div className="xl:col-span-2 min-w-0"><TopCampanhas r={rel} /></div>
         <GaugeQualificacao r={rel} />
       </div>
 
@@ -626,7 +626,7 @@ export default function Dashboard() {
           </div>
 
           <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-6">
-            <div className="glass-card p-4">
+            <div className="rounded-lg border border-border bg-card shadow-sm p-4">
               <div className="flex items-center justify-between mb-2">
                 <span className="text-xs text-muted-foreground">Enviadas</span>
                 <Send className="h-4 w-4 text-ok-400" />
@@ -634,7 +634,7 @@ export default function Dashboard() {
               <p className="text-3xl font-bold text-ok-400">{totals.sent}</p>
               <p className="text-xs text-muted-foreground mt-1">com sucesso</p>
             </div>
-            <div className="glass-card p-4">
+            <div className="rounded-lg border border-border bg-card shadow-sm p-4">
               <div className="flex items-center justify-between mb-2">
                 <span className="text-xs text-muted-foreground">Taxa de sucesso</span>
                 <CheckCircle2 className="h-4 w-4 text-ok-400" />
@@ -642,7 +642,7 @@ export default function Dashboard() {
               <p className="text-3xl font-bold text-ok-400">{totals.successRate}%</p>
               <p className="text-xs text-muted-foreground mt-1">de {totals.sent + totals.failed} tentativas</p>
             </div>
-            <div className="glass-card p-4">
+            <div className="rounded-lg border border-border bg-card shadow-sm p-4">
               <div className="flex items-center justify-between mb-2">
                 <span className="text-xs text-muted-foreground">Média por dia</span>
                 <TrendingUp className="h-4 w-4 text-warn-400" />
@@ -650,7 +650,7 @@ export default function Dashboard() {
               <p className="text-3xl font-bold text-warn-400">{totals.avgPerDay}</p>
               <p className="text-xs text-muted-foreground mt-1">últimos 7 dias</p>
             </div>
-            <div className="glass-card p-4">
+            <div className="rounded-lg border border-border bg-card shadow-sm p-4">
               <div className="flex items-center justify-between mb-2">
                 <span className="text-xs text-muted-foreground">Falhas</span>
                 <XCircle className="h-4 w-4 text-danger-400" />
