@@ -3,6 +3,17 @@
 Cada versão nova vai no TOPO. Depois rode `npm run release` (valida e atualiza o package.json);
 ao subir, o servidor grava a versão no banco e todos recebem o aviso "Novidades da versão".
 
+## 1.229.1 — 2026-12-03
+tipo: patch
+obrigatoria: nao
+titulo: Botão de envio com a animação do arquivo
+publico: admin
+
+### Melhorias
+- Ao soltar ou escolher o arquivo, a folha é puxada para dentro da bolha do botão e jogada para o outro lado. Em seguida o verde vem preenchendo enquanto envia e termina com ✓.
+- Se o arquivo for recusado (grande demais ou de tipo errado), o botão fica vermelho com "Não enviado".
+- Quem pediu menos movimento nas configurações do aparelho vê só o ícone girando, sem a animação.
+
 ## 1.229.0 — 2026-12-03
 tipo: minor
 obrigatoria: nao
