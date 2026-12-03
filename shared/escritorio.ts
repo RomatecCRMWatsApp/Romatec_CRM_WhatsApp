@@ -52,8 +52,9 @@ export const CONTATOS_ESCRITORIO = {
 /** Atendimento de segunda a sexta, em minutos desde 00:00 (9h–12h e 15h–17h) */
 export const JANELAS_ESCRITORIO: Array<[number, number]> = [[540, 720], [900, 1020]];
 
-/** Feriados nacionais de data fixa (MM-DD); os móveis (Carnaval, Sexta-feira Santa, Corpus Christi) ficam de fora */
-export const FERIADOS_FIXOS = ['01-01', '04-21', '05-01', '09-07', '10-12', '11-02', '11-15', '11-20', '12-25'];
+/** Feriados fixos e móveis (Carnaval, Sexta-feira Santa, Corpus Christi): fonte única em shared/feriados */
+export { FERIADOS_FIXOS } from './feriados';
+import { feriadoEm } from './feriados';
 
 export type SituacaoEscritorio =
   | { tipo: 'aberto'; ate: string }
@@ -72,7 +73,7 @@ export function horaLocalEscritorio(agora = Date.now()): { diaSemana: number; mi
 export function situacaoEscritorio(agora = Date.now()): SituacaoEscritorio {
   const { diaSemana, minutos, mmdd } = horaLocalEscritorio(agora);
   if (diaSemana === 0 || diaSemana === 6) return { tipo: 'agendamento', motivo: 'fim_de_semana' };
-  if (FERIADOS_FIXOS.includes(mmdd)) return { tipo: 'agendamento', motivo: 'feriado' };
+  if (feriadoEm(new Date(agora - 3 * 3600_000).toISOString().slice(0, 10))) return { tipo: 'agendamento', motivo: 'feriado' };
   for (const [ini, fim] of JANELAS_ESCRITORIO) if (minutos >= ini && minutos < fim) return { tipo: 'aberto', ate: hhmm(fim) };
   const proxima = JANELAS_ESCRITORIO.find(([ini]) => minutos < ini);
   if (proxima) return { tipo: 'fechado', abre: `hoje às ${hhmm(proxima[0])}` };

@@ -9,6 +9,7 @@
  * previsão (vencimento da parcela + 5 dias úteis).
  */
 import { atoPagoEm, linhasDoAto } from './entradaAto';
+import { somarDiasUteis } from './feriados';
 import { COMISSAO_LANCAMENTO } from './condicoesLancamento';
 import { PRAZO_REPASSE_DIAS_UTEIS, fatias } from './tabelaComissao';
 
@@ -59,17 +60,8 @@ export interface ParteComissao {
 }
 
 const iso = (d: Date) => d.toISOString().slice(0, 10);
-/** Soma dias úteis (segunda a sexta) a uma data AAAA-MM-DD */
-export function somarDiasUteis(data: string, dias: number): string {
-  const d = new Date(`${data.slice(0, 10)}T12:00:00Z`);
-  let n = 0;
-  while (n < dias) {
-    d.setUTCDate(d.getUTCDate() + 1);
-    const w = d.getUTCDay();
-    if (w !== 0 && w !== 6) n++;
-  }
-  return iso(d);
-}
+/** Soma dias úteis (sem fins de semana e feriados fixos e móveis) a uma data AAAA-MM-DD */
+export { somarDiasUteis } from './feriados';
 
 /** Partes da comissão do corretor no plano: gatilho (tipo/número da parcela do comprador) e percentual */
 export function gatilhosDoPlano(plano: PlanoParaRepasse): { chave: string; tipo: string; numero: number; quando: string; pct: number }[] {

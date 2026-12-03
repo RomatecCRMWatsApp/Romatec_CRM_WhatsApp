@@ -3,6 +3,18 @@
 Cada versão nova vai no TOPO. Depois rode `npm run release` (valida e atualiza o package.json);
 ao subir, o servidor grava a versão no banco e todos recebem o aviso "Novidades da versão".
 
+## 1.227.1 — 2026-12-03
+tipo: patch
+obrigatoria: nao
+titulo: Feriados móveis nos vencimentos, encargos e prazos
+publico: admin
+
+### Correções
+- O sistema só conhecia os feriados de data fixa. Agora também conta o Carnaval (segunda e terça), a Sexta-feira Santa e o Corpus Christi, calculados pela Páscoa de cada ano.
+- Parcela que vence em fim de semana ou feriado pode ser paga no dia útil seguinte sem multa nem juros: vale para a 2ª via, a renegociação e o cálculo de atraso da notificação.
+- O prazo de repasse da comissão ao corretor (5 dias úteis) passa a pular os feriados.
+- O aviso de horário do escritório mostra "só com agendamento" também nos feriados móveis.
+
 ## 1.227.0 — 2026-12-03
 tipo: minor
 obrigatoria: nao

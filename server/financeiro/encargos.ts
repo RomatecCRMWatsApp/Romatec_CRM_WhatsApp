@@ -35,6 +35,7 @@ export interface Encargos {
   semIpca: boolean;
 }
 
+import { proximoDiaUtil } from '../../shared/feriados';
 const DIA = 86_400_000;
 const utc = (iso: string) => { const [a, m, d] = iso.slice(0, 10).split('-').map(Number); return Date.UTC(a, m - 1, d); };
 export const diasEntre = (de: string, ate: string) => Math.round((utc(ate) - utc(de)) / DIA);
@@ -66,7 +67,8 @@ export function fatorIpca(vencimento: string, pagamento: string, indicesIn: Indi
 
 export function calcularEncargos(valor: number, vencimento: string, pagamento: string, indices: IndicesIpca = new Map()): Encargos {
   const dias = diasEntre(vencimento, pagamento);
-  if (dias <= 0) {
+  // Vencimento em fim de semana ou feriado: pagar no dia útil seguinte não é atraso
+  if (dias <= 0 || pagamento.slice(0, 10) <= proximoDiaUtil(vencimento)) {
     return { dias: Math.max(dias, 0), valor, fatorIpca: 1, correcao: 0, corrigido: valor, multa: 0, juros: 0, encargos: 0, total: valor, semIpca: false };
   }
   const { fator, semIpca } = fatorIpca(vencimento, pagamento, indices);
@@ -77,20 +79,5 @@ export function calcularEncargos(valor: number, vencimento: string, pagamento: s
   return { dias, valor, fatorIpca: fator, correcao: r2(corrigido - valor), corrigido, multa, juros, encargos: r2(total - valor), total, semIpca };
 }
 
-/** Feriados nacionais fixos (MM-DD) — o boleto não vence neles */
-const FERIADOS_FIXOS = ['01-01', '04-21', '05-01', '09-07', '10-12', '11-02', '11-15', '11-20', '12-25'];
-
-export function diaUtil(iso: string): boolean {
-  const d = new Date(utc(iso)).getUTCDay();
-  return d !== 0 && d !== 6 && !FERIADOS_FIXOS.includes(iso.slice(5, 10));
-}
-
-/** hoje + n dias úteis */
-export function somarDiasUteis(iso: string, n: number): string {
-  let t = utc(iso), faltam = n;
-  while (faltam > 0) {
-    t += DIA;
-    if (diaUtil(isoDe(t))) faltam--;
-  }
-  return isoDe(t);
-}
+/** Dia útil e soma de dias úteis: feriados fixos e móveis (Carnaval, Sexta-feira Santa, Corpus Christi) — fonte única */
+export { ehDiaUtil as diaUtil, somarDiasUteis } from '../../shared/feriados';
