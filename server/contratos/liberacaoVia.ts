@@ -35,7 +35,7 @@ export async function bloquearViaParaSignatario(contratoId: number, s: { papel: 
 }
 
 /** Via oficial: o contrato com todas as assinaturas + o manifesto (Anexo VII) no fim, num PDF só */
-export async function montarViaAssinada(contratoId: number): Promise<{ buf: Buffer; nome: string } | null> {
+export async function montarViaAssinada(contratoId: number, o: { impressao?: boolean } = {}): Promise<{ buf: Buffer; nome: string } | null> {
   const d: any = await getDb();
   if (!d) return null;
   const [c]: any[] = await d.select().from(contratos).where(eq(contratos.id, contratoId)).limit(1);
@@ -58,8 +58,10 @@ export async function montarViaAssinada(contratoId: number): Promise<{ buf: Buff
     const { otimizarImagensPdf } = await import('../pdf/otimizarImagens');
     await otimizarImagensPdf(via);
     (await import('../financeiro/render/comum')).preferenciasImpressao(via);
+    // Cópia para imprimir: sem marca d'água e sem transparência (o Acrobat deixa de "achatar" página por página)
+    if (o.impressao) (await import('../pdf/semTransparencia')).semTransparencia(via);
   } catch (e: any) { console.warn('[via assinada] otimização das imagens falhou:', e?.message); }
-  return { buf: Buffer.from(await via.save({ useObjectStreams: false })), nome: `CONTRATO-${c.numero}-VIA-ASSINADA.pdf` };
+  return { buf: Buffer.from(await via.save({ useObjectStreams: false })), nome: `CONTRATO-${c.numero}-VIA-ASSINADA${o.impressao ? '-IMPRESSAO' : ''}.pdf` };
 }
 
 /** Streams com dicionário e conteúdo idênticos viram um só objeto (sem perda: os mesmos bytes) */

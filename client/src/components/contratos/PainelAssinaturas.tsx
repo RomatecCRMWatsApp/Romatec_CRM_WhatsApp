@@ -152,6 +152,7 @@ export default function PainelAssinaturas({ id, status, podeEnviar }: { id: numb
             </Button>
           )}
           {data.manifesto && <AcoesPdf compacto rotulo="Via assinada completa" url={`/api/contratos/${id}/via-assinada.pdf`} nomeArquivo={`CONTRATO-${id}-VIA-ASSINADA.pdf`} mensagem="Contrato com todas as assinaturas e o manifesto (Anexo VII)" />}
+          {data.manifesto && <AcoesPdf compacto rotulo="Via para imprimir (rápida)" url={`/api/contratos/${id}/via-assinada.pdf?impressao=1`} nomeArquivo={`CONTRATO-${id}-VIA-ASSINADA-IMPRESSAO.pdf`} mensagem="Contrato assinado, versão para imprimir" />}
           {data.manifesto && admin && (
             <Button size="sm" variant="outline" onClick={() => setCorrigindo(v => !v)} aria-expanded={corrigindo}
               title="Refaz os carimbos no lugar certo a partir da versão enviada para assinatura, com os mesmos dados de cada assinatura">

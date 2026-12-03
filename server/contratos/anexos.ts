@@ -16,10 +16,22 @@ const LINHA_PAR = rgb(0.95, 0.94, 0.9);
 
 export interface MarcaPdf { cabecalho: PDFImage; rodape: PDFImage; marcaDagua: PDFImage }
 
+/**
+ * Marca d'água já pintada sobre o branco (JPEG, sem transparência): é sempre a primeira coisa desenhada numa
+ * página nova, então o resultado é igual e o Acrobat não precisa "achatar" cada página para imprimir.
+ */
+export async function marcaDaguaSobreBranco(doc: PDFDocument, arquivo: string): Promise<PDFImage> {
+  const buf = await readFile(arquivo);
+  try {
+    const sharp = (await import('sharp')).default;
+    return await doc.embedJpg(await sharp(buf).flatten({ background: '#ffffff' }).jpeg({ quality: 85 }).toBuffer());
+  } catch { return doc.embedPng(buf); }
+}
+
 export async function embutirMarca(doc: PDFDocument, slug: string): Promise<MarcaPdf> {
   const dir = path.join(pastaTemplates(), 'marca', slug);
-  const [cabecalho, rodape, marcaDagua] = await Promise.all(['cabecalho.png', 'rodape.png', 'marca_dagua.png']
-    .map(async f => doc.embedPng(await readFile(path.join(dir, f)))));
+  const [cabecalho, rodape] = await Promise.all(['cabecalho.png', 'rodape.png'].map(async f => doc.embedPng(await readFile(path.join(dir, f)))));
+  const marcaDagua = await marcaDaguaSobreBranco(doc, path.join(dir, 'marca_dagua.png'));
   return { cabecalho, rodape, marcaDagua };
 }
 

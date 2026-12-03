@@ -223,6 +223,12 @@ describe('5. renders', () => {
     const doc = await PDFDocument.load(pdf);
     expect(doc.getPageCount()).toBe(8);
     expect(doc.getPage(0).getSize().height).toBeCloseTo(841.89, 1);
+    // sem transparência em nenhuma página (o Acrobat não precisa "achatar" antes de imprimir)
+    const { paginasComTransparencia } = await import('./pdf/semTransparencia');
+    const real = await renderCarneLivreto(dadosCarne(ctx, cobs.slice(0, 12), 1), { modelo: false }, CONTATO_PADRAO);
+    expect(paginasComTransparencia(await PDFDocument.load(real))).toBe(0);
+    const v2 = await renderCarneV2(dadosCarne(ctx, cobs.slice(0, 12), 1), { modelo: false });
+    expect(paginasComTransparencia(await PDFDocument.load(v2))).toBe(0);
     if (process.env.SALVAR_LIVRETO) (await import('node:fs')).writeFileSync(process.env.SALVAR_LIVRETO, pdf);
   });
 

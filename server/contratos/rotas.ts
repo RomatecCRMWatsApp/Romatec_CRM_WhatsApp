@@ -349,12 +349,13 @@ export function registrarRotasContratos(app: Express) {
       const c = await contratoPorId(Number(req.params.id) || 0);
       if (!(perfil === 'admin' || perfil === 'secretario' || (perfil === 'corretor' && c.corretorUserId === user.id) || await juridicoVe(user, c)) || !c.pdfAtual) return res.status(404).send('Contrato sem PDF');
       if (!['assinado', 'ativo', 'quitado'].includes(String(c.status))) return res.status(409).send('A via assinada sai depois que todos assinarem');
-      const via = await (await import('./liberacaoVia')).montarViaAssinada(c.id);
+      const impressao = req.query.impressao === '1';
+      const via = await (await import('./liberacaoVia')).montarViaAssinada(c.id, { impressao });
       if (!via) return res.status(404).send('Contrato sem PDF');
       const buf = via.buf;
       res.setHeader('Content-Type', 'application/pdf');
       res.setHeader('Cache-Control', 'private, no-store');
-      res.setHeader('Content-Disposition', `inline; filename="CONTRATO-${c.numero}-VIA-ASSINADA.pdf"`);
+      res.setHeader('Content-Disposition', `inline; filename="${via.nome}"`);
       res.send(buf);
     } catch (e: any) { res.status(e instanceof ContratoErro ? e.status : 500).send(e?.message ?? 'Falha'); }
   });

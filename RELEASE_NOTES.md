@@ -3,6 +3,17 @@
 Cada versão nova vai no TOPO. Depois rode `npm run release` (valida e atualiza o package.json);
 ao subir, o servidor grava a versão no banco e todos recebem o aviso "Novidades da versão".
 
+## 1.226.1 — 2026-12-03
+tipo: patch
+obrigatoria: nao
+titulo: Impressão rápida do contrato e do carnê (sem "achatamento")
+publico: admin
+
+### Correções
+- A impressão demorava porque o Acrobat "achatava" a transparência página por página: a marca d'água do fundo e os logos são imagens transparentes. No contrato BJ-2026-0008, 48 das 54 páginas tinham transparência.
+- Novo botão "Via para imprimir (rápida)" no contrato, ao lado da via assinada. Ele gera a mesma via sem a marca d'água do fundo e com os desenhos opacos: sobram 4 páginas com transparência, só as de selos e cartões com fundo transparente. A via assinada normal continua igual.
+- Carnês, boletos, recibos e anexos novos não têm mais transparência: a marca d'água sai pintada sobre o branco e o logo, sobre o verde. O visual é o mesmo.
+
 ## 1.226.0 — 2026-12-03
 tipo: minor
 obrigatoria: nao

@@ -34,8 +34,8 @@ function moldura(p: import('pdf-lib').PDFPage) {
 function capa(k: Kit, d: DadosCarne, contato: Contato) {
   const p = k.doc.addPage(MEIA);
   moldura(p);
-  const lw = 150, lh = (lw * k.logo.height) / k.logo.width;
-  p.drawImage(k.logo, { x: 48, y: H - 58 - lh, width: lw, height: lh });
+  const lw = 150, lh = (lw * k.logoVerde.height) / k.logoVerde.width;
+  p.drawImage(k.logoVerde, { x: 48, y: H - 58 - lh, width: lw, height: lh });
   textoCentro(p, 'CARNÊ DE', 123, H - 92 - lh, 17, k.times, COR.branco);
   textoCentro(p, 'PAGAMENTO', 123, H - 112 - lh, 17, k.times, COR.branco);
   textoCentro(p, 'Bom Jardims · Açailândia/MA', 123, H - 128 - lh, 8.5, k.times, COR.dourado);
@@ -92,8 +92,8 @@ function plano(k: Kit, d: DadosCarne) {
 async function contracapa(k: Kit, d: DadosCarne, contato: Contato) {
   const p = k.doc.addPage(MEIA);
   moldura(p);
-  const lw = 130, lh = (lw * k.logo.height) / k.logo.width;
-  p.drawImage(k.logo, { x: 56, y: H - 62 - lh, width: lw, height: lh });
+  const lw = 130, lh = (lw * k.logoVerde.height) / k.logoVerde.width;
+  p.drawImage(k.logoVerde, { x: 56, y: H - 62 - lh, width: lw, height: lh });
   textoCentro(p, 'CARNÊ DIGITAL', 121, H - 92 - lh, 15, k.times, COR.branco);
   textoCentro(p, 'E 2ª VIA', 121, H - 110 - lh, 15, k.times, COR.branco);
   const bw = 170, bx = W - 60 - bw, by = (H - bw) / 2 + 12;

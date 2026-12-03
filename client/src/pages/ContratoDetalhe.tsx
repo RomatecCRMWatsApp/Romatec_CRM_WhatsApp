@@ -147,6 +147,10 @@ export default function ContratoDetalhe() {
             <AcoesPdf compacto rotulo="Via assinada (cliente e arquivo)" url={`/api/contratos/${id}/via-assinada.pdf`} nomeArquivo={`CONTRATO-${c.numero}-VIA-ASSINADA.pdf`}
               mensagem={`Contrato ${c.numero} (Chácara ${c.loteCodigo}) — via assinada, com o manifesto das assinaturas`} />
           )}
+          {["assinado", "ativo", "quitado"].includes(c.status) && (
+            <AcoesPdf compacto rotulo="Via para imprimir (rápida)" url={`/api/contratos/${id}/via-assinada.pdf?impressao=1`} nomeArquivo={`CONTRATO-${c.numero}-VIA-ASSINADA-IMPRESSAO.pdf`}
+              mensagem={`Contrato ${c.numero} — via assinada para imprimir`} />
+          )}
           {(d.comprador as any)?.id && <Button size="sm" variant="outline" onClick={() => navigate(`/clientes/comprador/${(d.comprador as any).id}`)}>Ficha do cliente</Button>}
         </div>}
         subtitulo={<span className="inline-flex flex-wrap items-center gap-2"><SeloStatus status={c.status} /> {c.empreendimento} · Chácara {c.loteCodigo} · {d.comprador?.nome ?? "—"}</span>} />

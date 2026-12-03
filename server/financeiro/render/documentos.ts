@@ -180,8 +180,8 @@ function moldura(p: import('pdf-lib').PDFPage, k: Kit) {
 function capa(k: Kit, d: DadosCarne, contato: Contato) {
   const p = k.doc.addPage(A4);
   moldura(p, k);
-  const lw = 170, lh = (lw * k.logo.height) / k.logo.width;
-  p.drawImage(k.logo, { x: (W - lw) / 2, y: H - 100 - lh, width: lw, height: lh });
+  const lw = 170, lh = (lw * k.logoVerde.height) / k.logoVerde.width;
+  p.drawImage(k.logoVerde, { x: (W - lw) / 2, y: H - 100 - lh, width: lw, height: lh });
   textoCentro(p, 'CARNÊ DE PAGAMENTO', W / 2, H - 278, 27, k.times, COR.branco);
   textoCentro(p, 'Condomínio de Chácaras Bom Jardims · Açailândia/MA', W / 2, H - 300, 12, k.times, COR.dourado);
   const cx = 70, cw = W - 140, ch = 333, ct = H - 310;
@@ -215,7 +215,7 @@ function folhaPlano(k: Kit, d: DadosCarne) {
   for (const c of cols) { texto(p, c.t, x + 4, y - 11, 7.4, k.fb, COR.branco); x += c.w; }
   y -= AL;
   d.linhas.forEach((l, i) => {
-    if (i % 2 === 1) p.drawRectangle({ x: X0, y: y - AL, width: X1 - X0, height: AL, color: COR.creme, opacity: 0.9 });
+    if (i % 2 === 1) p.drawRectangle({ x: X0, y: y - AL, width: X1 - X0, height: AL, color: COR.creme });
     const vals = [String(i + 1), l.parcela, dataBR(l.vencimento), brl(l.valor), brl(l.juros), brl(l.amortizacao), l.saldoApos != null && !/^Entrada/.test(l.parcela) ? brl(l.saldoApos) : '—'];
     x = X0;
     vals.forEach((v, j) => { texto(p, v, x + 4, y - 11, 7.1, k.f); x += cols[j].w; });
@@ -244,8 +244,8 @@ function folhaPlano(k: Kit, d: DadosCarne) {
 async function contracapa(k: Kit, d: DadosCarne, contato: Contato) {
   const p = k.doc.addPage(A4);
   moldura(p, k);
-  const lw = 140, lh = (lw * k.logo.height) / k.logo.width;
-  p.drawImage(k.logo, { x: (W - lw) / 2, y: H - 100 - lh, width: lw, height: lh });
+  const lw = 140, lh = (lw * k.logoVerde.height) / k.logoVerde.width;
+  p.drawImage(k.logoVerde, { x: (W - lw) / 2, y: H - 100 - lh, width: lw, height: lh });
   textoCentro(p, 'CARNÊ DIGITAL E 2ª VIA', W / 2, H - 258, 21, k.times, COR.branco);
   const bw = 152, bx = (W - bw) / 2, by = H - 285 - bw;
   retArredondado(p, bx, by, bw, bw, 8, { cor: COR.branco });

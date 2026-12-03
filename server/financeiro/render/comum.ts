@@ -29,6 +29,8 @@ export interface Kit {
   cabecalho: PDFImage; rodape: PDFImage; marcaDagua: PDFImage; logo: PDFImage;
   /** Logo pequeno (≈200 px) para a faixa das lâminas: o grande repetido em cada boleto deixava a impressão pesada */
   logoMini: PDFImage;
+  /** Logo e logo pequeno já pintados sobre o verde da marca (sem transparência: a impressora não precisa "achatar" a página) */
+  logoVerde: PDFImage; logoMiniVerde: PDFImage;
   /** Faixa "MODELO — SEM VALOR" (fora de produção / exemplos) */
   modelo: boolean;
 }
@@ -49,10 +51,17 @@ export async function novoKit(opcoes: { marca?: string; modelo?: boolean; titulo
   doc.setProducer('Romatec CRM');
   const dir = path.join(pastaTemplates(), 'marca', opcoes.marca ?? 'bomjardims');
   const png = async (f: string) => doc.embedPng(await readFile(path.join(dir, f)));
-  const [cabecalho, rodape, marcaDagua, logo] = await Promise.all(['cabecalho.png', 'rodape.png', 'marca_dagua.png', 'logo.png'].map(png));
+  const [cabecalho, rodape, logo] = await Promise.all(['cabecalho.png', 'rodape.png', 'logo.png'].map(png));
+  // Marca d'água sem transparência (sempre a primeira coisa desenhada na página): impressão sem "achatamento"
+  const marcaDagua = await (await import('../../contratos/anexos')).marcaDaguaSobreBranco(doc, path.join(dir, 'marca_dagua.png'));
   const logoMini = await png('logo_mini.png').catch(() => logo);
+  const sobreVerde = async (f: string) => {
+    const sharp = (await import('sharp')).default;
+    return doc.embedJpg(await sharp(await readFile(path.join(dir, f))).flatten({ background: '#0C3320' }).jpeg({ quality: 88 }).toBuffer());
+  };
+  const [logoVerde, logoMiniVerde] = await Promise.all([sobreVerde('logo.png').catch(() => logo), sobreVerde('logo_mini.png').catch(() => logoMini)]);
   return {
-    doc, cabecalho, rodape, marcaDagua, logo, logoMini,
+    doc, cabecalho, rodape, marcaDagua, logo, logoMini, logoVerde, logoMiniVerde,
     f: await doc.embedFont(StandardFonts.Helvetica), fb: await doc.embedFont(StandardFonts.HelveticaBold),
     fi: await doc.embedFont(StandardFonts.HelveticaOblique), times: await doc.embedFont(StandardFonts.TimesRomanBold),
     mono: await doc.embedFont(StandardFonts.Courier),
@@ -241,7 +250,7 @@ export async function desenharLamina(k: Kit, p: PDFPage, yTopo: number, d: Dados
   // Faixa verde com logo, empreendimento, contrato/parcela e vencimento · valor
   p.drawRectangle({ x: X0, y: yTopo - 25, width: X1 - X0, height: 25, color: COR.verde });
   p.drawRectangle({ x: X0, y: yTopo - 27, width: X1 - X0, height: 2, color: COR.dourado });
-  const logoFaixa = marca?.logo ?? k.logoMini;
+  const logoFaixa = marca?.logo ?? k.logoMiniVerde;
   const lh = 21, lw = Math.min(30, (lh * logoFaixa.width) / logoFaixa.height);
   p.drawImage(logoFaixa, { x: X0 + 3, y: yTopo - 12.5 - (lw * logoFaixa.height / logoFaixa.width) / 2, width: lw, height: lw * logoFaixa.height / logoFaixa.width });
   texto(p, marca?.titulo ?? 'CONDOMÍNIO DE CHÁCARAS BOM JARDIMS', X0 + 30, yTopo - 11, 8.3, k.fb, COR.branco, 260);
