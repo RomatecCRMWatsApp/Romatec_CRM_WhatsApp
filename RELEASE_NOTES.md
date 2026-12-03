@@ -3,6 +3,17 @@
 Cada versão nova vai no TOPO. Depois rode `npm run release` (valida e atualiza o package.json);
 ao subir, o servidor grava a versão no banco e todos recebem o aviso "Novidades da versão".
 
+## 1.225.1 — 2026-12-03
+tipo: patch
+obrigatoria: nao
+titulo: Contrato assinado leve para imprimir
+publico: admin
+
+### Correções
+- A via assinada do contrato chegava a 12 MB, com fotos, documentos digitalizados e logos em resolução muito maior que a de impressão, o que deixava a impressora lenta ou travada. Agora as imagens saem no tamanho certo para imprimir: o contrato BJ-2026-0008 cai de 12 MB para 4,6 MB, com a mesma aparência.
+- A via também avisa a impressora para usar papel A4.
+- O arquivo original do contrato e as assinaturas não mudam: a redução é feita só na via baixada.
+
 ## 1.225.0 — 2026-12-02
 tipo: minor
 obrigatoria: nao

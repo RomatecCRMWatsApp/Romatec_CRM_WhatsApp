@@ -52,6 +52,13 @@ export async function montarViaAssinada(contratoId: number): Promise<{ buf: Buff
   }
   // O contrato repete as mesmas imagens (cabeçalho, mapas) em várias páginas: sem as cópias cabe no limite do WhatsApp (15 MB)
   await deduplicarStreams(via);
+  // Fotos, documentos digitalizados e logos em alta resolução deixavam a via com 12 MB e travavam impressoras:
+  // reduz para o tamanho de impressão (o arquivo original do contrato no armazenamento não muda)
+  try {
+    const { otimizarImagensPdf } = await import('../pdf/otimizarImagens');
+    await otimizarImagensPdf(via);
+    (await import('../financeiro/render/comum')).preferenciasImpressao(via);
+  } catch (e: any) { console.warn('[via assinada] otimização das imagens falhou:', e?.message); }
   return { buf: Buffer.from(await via.save({ useObjectStreams: false })), nome: `CONTRATO-${c.numero}-VIA-ASSINADA.pdf` };
 }
 
