@@ -3,6 +3,18 @@
 Cada versão nova vai no TOPO. Depois rode `npm run release` (valida e atualiza o package.json);
 ao subir, o servidor grava a versão no banco e todos recebem o aviso "Novidades da versão".
 
+## 1.228.0 — 2026-12-03
+tipo: minor
+obrigatoria: nao
+titulo: Contrato com empresa: CNPJ preenche os dados da Receita
+publico: admin
+
+### Novo
+- No contrato com comprador empresa (Empresa/CNPJ), ao terminar de digitar o CNPJ o sistema confere os dígitos e busca os dados públicos da Receita Federal (BrasilAPI).
+- Preenche a razão social, o endereço da sede (CEP, rua, número, bairro, cidade e UF), o telefone, o e-mail e os nomes dos sócios. Só preenche o que está vazio: nada do que você digitou é trocado.
+- Mostra a situação da empresa na Receita (ativa, baixada, inapta). Se não for ativa, avisa para conferir antes de seguir.
+- CPF e WhatsApp de cada sócio continuam com você (a Receita não os divulga).
+
 ## 1.227.1 — 2026-12-03
 tipo: patch
 obrigatoria: nao
