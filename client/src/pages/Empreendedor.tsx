@@ -7,7 +7,7 @@ import { useAuth } from "@/_core/hooks/useAuth";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { PenTool, ArrowLeft, BadgePercent, BarChart3, CalendarCheck, Trophy, Copy, Download, ExternalLink, FileText, IdCard, Images, Map as MapIcon, Receipt, Share2, Wallet, Table2, TrendingUp, Video } from "lucide-react";
+import { PenTool, ArrowLeft, BadgePercent, BarChart3, CalendarCheck, Trophy, Copy, Download, ExternalLink, FileText, IdCard, Images, Map as MapIcon, Receipt, Share2, Wallet, PiggyBank, Table2, TrendingUp, Video } from "lucide-react";
 import { PortalLateral, type GrupoMenuLateral, type ItemMenuLateral } from "@/components/AppShell";
 import { APP_VERSION, AppFooter } from "@/brand";
 import { baixarBlob, ehImagem, ehVideo, miniatura, nomeArquivo } from "@/components/MateriaisPainel";
@@ -17,6 +17,7 @@ import { ROTULO_SITUACAO, type SituacaoLote } from "@shared/lotes";
 import { CabecalhoEmpreendimento, MapaVendas } from "@/components/empreendimento/Vitrine";
 import TabelasFinanciamento from "@/components/financeiro/TabelasFinanciamento";
 import FluxoCaixaEmpreendedor from "@/components/financeiro/FluxoCaixaEmpreendedor";
+import ResumoDinheiroEmpreendedora from "@/components/financeiro/ResumoDinheiroEmpreendedora";
 import { TabelaComissao } from "@/components/corretor/TabelaComissao";
 import { PainelCarteirinhas } from "@/pages/Carteirinhas";
 import { CertificadoDigital, DocumentosJuridicos } from "@/components/juridico/CertificadoDigital";
@@ -39,7 +40,7 @@ const STATUS_BOLETO: Record<string, [string, string]> = {
   emitida: ["Emitido", "bg-warn-500/15 text-warn-300"], paga: ["Pago", "bg-ok-500/15 text-ok-300"],
   vencida: ["Vencido", "bg-danger-500/15 text-danger-300"], estornada: ["Estornado", "bg-secondary text-muted-foreground"],
 };
-const SECOES = [["mapa", "Mapa", MapIcon], ["vendas", "Vendas", TrendingUp], ["financeiro", "Financeiro e boletos", Receipt], ["fluxo", "Fluxo de caixa", Wallet], ["leads", "Leads", BarChart3], ["carteirinhas", "Carteirinhas", IdCard], ["tabelas", "Tabelas", Table2], ["comissao", "Comissão", BadgePercent], ["juridico", "Documentos jurídicos", PenTool], ["artes", "Artes", Images]] as const;
+const SECOES = [["mapa", "Mapa", MapIcon], ["vendas", "Vendas", TrendingUp], ["dinheiro", "Seu dinheiro", PiggyBank], ["financeiro", "Financeiro e boletos", Receipt], ["fluxo", "Fluxo de caixa", Wallet], ["leads", "Leads", BarChart3], ["carteirinhas", "Carteirinhas", IdCard], ["tabelas", "Tabelas", Table2], ["comissao", "Comissão", BadgePercent], ["juridico", "Documentos jurídicos", PenTool], ["artes", "Artes", Images]] as const;
 
 function Numero({ titulo, valor, sub, cor }: { titulo: string; valor: string | number; sub?: string; cor?: string }) {
   return (
@@ -154,7 +155,7 @@ export default function Empreendedor() {
     const por = (ids: string[]) => SECOES.filter(([id]) => ids.includes(id)).map(item);
     return [
       { cor: "", itens: por(["mapa"]) },
-      { titulo: "Meu empreendimento", cor: "", itens: por(["vendas", "financeiro", "leads", "carteirinhas", "tabelas", "comissao"]) },
+      { titulo: "Meu empreendimento", cor: "", itens: por(["vendas", "dinheiro", "financeiro", "leads", "carteirinhas", "tabelas", "comissao"]) },
       { titulo: "Documentos e artes", cor: "", itens: por(["juridico", "artes"]) },
       { titulo: "Equipe e agenda", cor: "", itens: [
         { rotulo: "Ranking de vendas", rota: "/ranking", icone: Trophy },
@@ -225,6 +226,10 @@ export default function Empreendedor() {
         )}
 
         {/* 3. Financeiro e boletos */}
+        {/* 2b. Seu dinheiro: entrou, saiu, em caixa, o que ainda vai sair e a comissão de cada venda */}
+        <Titulo id="dinheiro" icone={PiggyBank} sub="O que entrou, o que saiu de fato e o que é seu, com a comissão de cada venda">Seu dinheiro no empreendimento</Titulo>
+        <ResumoDinheiroEmpreendedora />
+
         <Titulo id="financeiro" icone={Receipt} sub="Recebimentos dos contratos e os boletos expedidos">Financeiro e boletos</Titulo>
         {fin?.totais ? (
           <>

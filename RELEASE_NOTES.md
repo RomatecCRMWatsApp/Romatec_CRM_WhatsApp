@@ -3,6 +3,20 @@
 Cada versão nova vai no TOPO. Depois rode `npm run release` (valida e atualiza o package.json);
 ao subir, o servidor grava a versão no banco e todos recebem o aviso "Novidades da versão".
 
+## 1.227.0 — 2026-12-03
+tipo: minor
+obrigatoria: nao
+titulo: Portal da proprietária: "Seu dinheiro no empreendimento"
+publico: admin
+
+### Novo
+- No portal da proprietária, nova seção "Seu dinheiro no empreendimento", logo depois de Vendas.
+- Extrato em cascata: quanto entrou (entradas e parcelas), cada saída lançada com a data e a ciência dela (empréstimo, pagamentos, comissão do corretor e o que foi transferido à gestora) e quanto está em caixa agora.
+- O que ainda vai sair: a comissão da gestora já devida, a do corretor a repassar, as concessões a pagar e o que se deve a quem bancou despesas. No fim, o "Livre para você".
+- Aviso em destaque quando nenhum valor das entradas foi transferido à gestora.
+- "Para onde vai cada entrada": com os números reais de uma venda, mostra quanto da entrada de R$ 10 mil fica com ela, quanto vai ao corretor (2%) e à gestora (3%), e que da 1ª à 4ª parcela sai um pedaço da comissão; da 5ª em diante, a parcela é toda dela.
+- "Venda a venda": cada chácara com a situação da comissão na entrada (corretor pago ou a repassar, gestora paga ou devida) e quantas parcelas já tiveram a comissão descontada, mais as concessões.
+
 ## 1.226.1 — 2026-12-03
 tipo: patch
 obrigatoria: nao

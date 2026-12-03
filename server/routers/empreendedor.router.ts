@@ -153,6 +153,14 @@ export const empreendedorRouter = router({
     })), totaisDespesas: desp.totais, saldo, comissoes: { devidas, programadas, pagas, totalProgramado: soma(programadas) }, concessoes: conc };
   }),
 
+  /** "Seu dinheiro no empreendimento": extrato em cascata (entrou, saiu, em caixa, ainda vai sair, livre) e a comissão por venda */
+  resumoDinheiro: protectedProcedure.query(async ({ ctx }) => {
+    const { emp } = await contexto(ctx);
+    if (!emp) return null;
+    const { hojeBrasil } = await import("../financeiro/servico");
+    return (await import("../financeiro/resumoProprietaria")).resumoDinheiroProprietaria(Number(emp.id), hojeBrasil());
+  }),
+
   /** Comissão de gestão das concessões: o valor integral (5%) que a proprietária paga à gestora, e se já pagou */
   concessoes: protectedProcedure.query(async ({ ctx }) => {
     const { emp } = await contexto(ctx);
