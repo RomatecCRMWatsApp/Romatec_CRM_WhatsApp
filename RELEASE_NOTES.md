@@ -3,6 +3,18 @@
 Cada versão nova vai no TOPO. Depois rode `npm run release` (valida e atualiza o package.json);
 ao subir, o servidor grava a versão no banco e todos recebem o aviso "Novidades da versão".
 
+## 1.226.0 — 2026-12-03
+tipo: minor
+obrigatoria: nao
+titulo: Régua no mapa 3D: distância da chácara até o rio
+publico: todos
+
+### Novo
+- O mapa 3D do Bom Jardims ganhou o botão "Medir". Com ele ligado, clique e arraste no mapa para medir em linha reta. A medida aparece na linha e no quadro da régua.
+- Com a régua ligada, toque numa chácara: o sistema traça a menor distância da divisa dela até o rio e enquadra os dois na tela (por exemplo, C11 até o rio: 484 m).
+- Funciona também na página pública de cada chácara, para o cliente ver a distância sozinho. No celular, dois dedos continuam movendo o mapa enquanto a régua está ligada.
+- A medida é em linha reta sobre o mapa, a partir do traçado do rio. Serve para orientação.
+
 ## 1.225.1 — 2026-12-03
 tipo: patch
 obrigatoria: nao

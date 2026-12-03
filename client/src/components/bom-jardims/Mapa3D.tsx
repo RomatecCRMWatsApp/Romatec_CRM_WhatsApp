@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Compass, Loader2, Mountain, Rotate3d, SlidersHorizontal } from "lucide-react";
+import { Compass, Loader2, Mountain, Rotate3d, Ruler, SlidersHorizontal, X } from "lucide-react";
+import { distanciaMetros, formatarDistancia, menorDistancia } from "@shared/medidaMapa";
 import type { Map as MapLibre, StyleSpecification } from "maplibre-gl";
 import { STATUS_COR, STATUS_LABEL, type LoteInfo, type MapaData } from "./LoteMap";
 import { BotaoSatelite, SATELITE_CREDITO, SATELITE_TILES, useSatelite } from "@/lib/satelite";
@@ -65,6 +66,11 @@ export default function Mapa3D({ lotes, selected, onSelect, dados, destaque, alt
   const [girando, setGirando] = useState(false);
   const [filtro, setFiltro] = useState({ aberto: false, soLivres: false, areaMin: 0 });
   const [vista, setVista] = useState<"plano" | "relevo" | "cima">("plano");
+  // Régua: arrastar no mapa mede em linha reta; tocar numa chácara mede da divisa dela até o rio
+  const [medir, setMedir] = useState(false);
+  const [medida, setMedida] = useState<{ a: Pt; b: Pt; metros: number; rotulo?: string } | null>(null);
+  const medirRef = useRef(false);
+  const rotuloMedida = useRef<any>(null);
   const [satelite, setSatelite] = useSatelite();
   const tela = useTelaCheia();
   const relevo = vista === "relevo";
@@ -133,6 +139,40 @@ export default function Mapa3D({ lotes, selected, onSelect, dados, destaque, alt
         const mostrarRotulos = () => { const z = m.getZoom(); rotulos.current.forEach(r => { r.getElement().style.display = z >= 16.3 ? "block" : "none"; }); };
         m.on("zoom", mostrarRotulos); mostrarRotulos();
         m.on("click", "lotes", e => { const c = e.features?.[0]?.properties?.codigo; if (c) onSelect(String(c)); });
+        // Régua: linha tracejada com os dois pontos e a medida no meio
+        m.addSource("medida", { type: "geojson", data: fc([]) });
+        m.addLayer({ id: "medida-fundo", type: "line", source: "medida", filter: ["==", "$type", "LineString"], layout: { "line-cap": "round" }, paint: { "line-color": "#0C3320", "line-width": 6, "line-opacity": 0.6 } });
+        m.addLayer({ id: "medida-linha", type: "line", source: "medida", filter: ["==", "$type", "LineString"], layout: { "line-cap": "round" }, paint: { "line-color": "#FFD23F", "line-width": 3, "line-dasharray": [2, 1.2] } });
+        m.addLayer({ id: "medida-pontos", type: "circle", source: "medida", filter: ["==", "$type", "Point"], paint: { "circle-radius": 6, "circle-color": "#FFD23F", "circle-stroke-color": "#0C3320", "circle-stroke-width": 2 } });
+        const el = document.createElement("div");
+        el.style.cssText = "font:700 13px Lato,Arial,sans-serif;color:#fff;background:#0C3320;border:1px solid #FFD23F;border-radius:8px;padding:3px 8px;white-space:nowrap;pointer-events:none;display:none;";
+        rotuloMedida.current = new maplibre.Marker({ element: el }).setLngLat([0, 0]).addTo(m);
+        // Clica e arrasta: começa a medir depois de 6 px de movimento (um toque simples continua escolhendo a chácara)
+        let inicio: { px: { x: number; y: number }; ll: Pt } | null = null, arrastando = false;
+        const desenhar = (a: Pt, b: Pt) => {
+          (m.getSource("medida") as any)?.setData(fc([linha([a, b]), { type: "Feature", properties: {}, geometry: { type: "Point", coordinates: a } }, { type: "Feature", properties: {}, geometry: { type: "Point", coordinates: b } }]));
+          const r = rotuloMedida.current; r.setLngLat([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]); r.getElement().textContent = formatarDistancia(distanciaMetros(a, b)); r.getElement().style.display = "block";
+        };
+        const comecar = (e: any) => {
+          if (!medirRef.current || (e.originalEvent?.touches && e.originalEvent.touches.length > 1)) { inicio = null; return; }
+          inicio = { px: e.point, ll: [e.lngLat.lng, e.lngLat.lat] }; arrastando = false;
+        };
+        const mover = (e: any) => {
+          if (!inicio || !medirRef.current) return;
+          if (!arrastando && Math.hypot(e.point.x - inicio.px.x, e.point.y - inicio.px.y) < 6) return;
+          arrastando = true;
+          desenhar(inicio.ll, [e.lngLat.lng, e.lngLat.lat]);
+        };
+        const soltar = (e: any) => {
+          if (inicio && arrastando) {
+            const b: Pt = [e.lngLat.lng, e.lngLat.lat];
+            setMedida({ a: inicio.ll, b, metros: distanciaMetros(inicio.ll, b) });
+          }
+          inicio = null; arrastando = false;
+        };
+        m.on("mousedown", comecar); m.on("touchstart", comecar);
+        m.on("mousemove", mover); m.on("touchmove", mover);
+        m.on("mouseup", soltar); m.on("touchend", soltar);
         m.on("mouseenter", "lotes", () => { m.getCanvas().style.cursor = "pointer"; });
         m.on("mouseleave", "lotes", () => { m.getCanvas().style.cursor = ""; });
         setPronto(true);
@@ -141,6 +181,44 @@ export default function Mapa3D({ lotes, selected, onSelect, dados, destaque, alt
     return () => { vivo = false; rotulos.current.forEach(r => r.remove()); mapa.current?.remove(); mapa.current = null; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [data]);
+
+  // Régua ligada: o arrasto mede em vez de mover o mapa (dois dedos continuam girando e aproximando)
+  useEffect(() => {
+    medirRef.current = medir;
+    const m = mapa.current;
+    if (!pronto || !m) return;
+    if (medir) { m.dragPan.disable(); m.getCanvas().style.cursor = "crosshair"; } else { m.dragPan.enable(); m.getCanvas().style.cursor = ""; setMedida(null); }
+  }, [medir, pronto]);
+
+  // Chácara escolhida com a régua ligada: menor distância da divisa dela até o rio
+  const ateORio = (codigo: string | undefined) => {
+    const l = data?.lotes.find(x => x.codigo === codigo);
+    const rio = data?.rio?.line as Pt[] | undefined;
+    if (!l || !rio?.length) return;
+    const r = menorDistancia(l.poly as Pt[], rio);
+    if (!r) return;
+    setMedida({ a: r.de, b: r.ate, metros: r.metros, rotulo: `Chácara ${l.codigo} até o rio` });
+    // Enquadra a chácara e o ponto do rio juntos (depois do voo até a chácara escolhida)
+    window.setTimeout(() => {
+      const m = mapa.current;
+      if (!m) return;
+      const pts = [...(l.poly as Pt[]), r.ate];
+      const lons = pts.map(p => p[0]), lats = pts.map(p => p[1]);
+      m.fitBounds([[Math.min(...lons), Math.min(...lats)], [Math.max(...lons), Math.max(...lats)]], { padding: { top: 70, bottom: 170, left: 40, right: 60 }, pitch: m.getPitch(), bearing: m.getBearing(), maxZoom: 18, duration: 800 });
+    }, 950);
+  };
+  useEffect(() => { if (medir && pronto && selected) ateORio(selected); }, [selected, medir, pronto]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Desenha a medida guardada (ou limpa)
+  useEffect(() => {
+    const m = mapa.current;
+    if (!pronto || !m) return;
+    const src: any = m.getSource("medida");
+    const r = rotuloMedida.current;
+    if (!medida) { src?.setData(fc([])); if (r) r.getElement().style.display = "none"; return; }
+    src?.setData(fc([linha([medida.a, medida.b]), { type: "Feature", properties: {}, geometry: { type: "Point", coordinates: medida.a } }, { type: "Feature", properties: {}, geometry: { type: "Point", coordinates: medida.b } }]));
+    if (r) { r.setLngLat([(medida.a[0] + medida.b[0]) / 2, (medida.a[1] + medida.b[1]) / 2]); r.getElement().textContent = formatarDistancia(medida.metros); r.getElement().style.display = "block"; }
+  }, [medida, pronto]);
 
   // Situação/filtro/seleção mudaram: atualiza só os dados das chácaras
   useEffect(() => {
@@ -230,6 +308,7 @@ export default function Mapa3D({ lotes, selected, onSelect, dados, destaque, alt
             {!semBuscador && <button type="button" style={botao} onClick={() => setFiltro(f => ({ ...f, aberto: !f.aberto }))}><SlidersHorizontal size={15} /> Buscar chácaras</button>}
 
             <button type="button" style={botao} onClick={() => setGirando(g => !g)}><Rotate3d size={15} /> {girando ? "Parar" : "Girar"}</button>
+            <button type="button" aria-pressed={medir} style={{ ...botao, ...(medir ? { background: "var(--c-0c3320)", color: "var(--c-ffffff)", borderColor: "var(--c-0c3320)" } : {}) }} onClick={() => { setMedir(v => !v); setFiltro(f => ({ ...f, aberto: false })); }}><Ruler size={15} /> Medir</button>
             <div role="group" aria-label="Vista do mapa" style={{ display: "inline-flex", borderRadius: 10, border: "1px solid var(--c-cfd8bf)", overflow: "hidden", background: "var(--c-ffffff)" }}>
               {([["plano", "Plano", Rotate3d], ["relevo", "Alto relevo", Mountain], ["cima", "Vista de cima", Compass]] as const).map(([k, r, Icone]) => (
                 <button key={k} type="button" aria-pressed={vista === k} onClick={() => setVista(k)}
@@ -241,7 +320,32 @@ export default function Mapa3D({ lotes, selected, onSelect, dados, destaque, alt
             <BotaoSatelite ligado={satelite} onChange={setSatelite} estilo={{ boxShadow: "none" }} />
           </div>
         )}
-        {pronto && destaque && <div style={{ position: "absolute", left: 10, top: 10 }}><BotaoSatelite ligado={satelite} onChange={setSatelite} /></div>}
+        {pronto && destaque && (
+          <div style={{ position: "absolute", left: 10, top: 10, display: "flex", gap: 6, flexWrap: "wrap" }}>
+            <BotaoSatelite ligado={satelite} onChange={setSatelite} />
+            <button type="button" aria-pressed={medir} style={{ ...botao, ...(medir ? { background: "var(--c-0c3320)", color: "var(--c-ffffff)", borderColor: "var(--c-0c3320)" } : {}) }} onClick={() => { setMedir(v => !v); setFiltro(f => ({ ...f, aberto: false })); }}><Ruler size={15} /> Medir</button>
+          </div>
+        )}
+        {pronto && medir && (
+          <div role="status" style={{ position: "absolute", left: 10, bottom: tela.cheia ? "calc(env(safe-area-inset-bottom) + 64px)" : 28, width: "min(290px, calc(100% - 20px))", padding: 12, borderRadius: 12, background: "color-mix(in srgb, var(--c-ffffff) 96%, transparent)", color: "var(--c-23352a)", fontSize: 13, boxShadow: "0 6px 20px var(--c-00000033)", zIndex: 3 }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 4 }}>
+              <Ruler size={15} color="var(--c-0c3320)" /><b style={{ flex: 1, color: "var(--c-0c3320)" }}>Régua</b>
+              <button type="button" aria-label="Fechar a régua" onClick={() => setMedir(false)} style={{ border: "none", background: "transparent", cursor: "pointer", color: "var(--c-0c3320)", padding: 2 }}><X size={16} /></button>
+            </div>
+            {medida ? (
+              <>
+                <p style={{ margin: "2px 0", fontSize: 26, fontWeight: 800, color: "var(--c-0c3320)" }}>{formatarDistancia(medida.metros)}</p>
+                <p style={{ margin: 0 }}>{medida.rotulo ?? "Medida em linha reta"}</p>
+              </>
+            ) : (
+              <p style={{ margin: 0 }}>Clique e arraste no mapa para medir.{data?.rio ? " Toque numa chácara para ver a distância até o rio." : ""}</p>
+            )}
+            {sel && data?.rio && (!medida?.rotulo || !medida.rotulo.includes(sel.codigo)) && (
+              <button type="button" onClick={() => ateORio(sel.codigo)} style={{ ...botao, marginTop: 8, padding: "6px 10px", fontSize: 12 }}>Chácara {sel.codigo} até o rio</button>
+            )}
+            <p style={{ margin: "8px 0 0", fontSize: 11, color: "var(--c-23352a)", opacity: 0.75 }}>Linha reta sobre o mapa, da divisa da chácara até o traçado do rio. Medida aproximada, para orientação.</p>
+          </div>
+        )}
         {filtro.aberto && (
           <div style={{ position: "absolute", left: 10, top: 56, width: 250, padding: 12, borderRadius: 12, background: "color-mix(in srgb, var(--c-ffffff) 96%, transparent)", color: "var(--c-23352a)", fontSize: 13, boxShadow: "0 6px 20px var(--c-00000033)" }}>
             <label style={{ display: "flex", gap: 8, alignItems: "center", marginBottom: 10 }}>
@@ -260,7 +364,7 @@ export default function Mapa3D({ lotes, selected, onSelect, dados, destaque, alt
             ))}
           </div>
         )}
-        {pronto && <p style={{ position: "absolute", left: 10, bottom: tela.cheia ? "calc(env(safe-area-inset-bottom) + 8px)" : 8, margin: 0, fontSize: 11, color: "var(--c-0c3320)", textShadow: "0 0 3px var(--c-ffffff)" }}>Dois dedos giram e inclinam · toque numa chácara</p>}
+        {pronto && <p style={{ position: "absolute", left: 10, bottom: tela.cheia ? "calc(env(safe-area-inset-bottom) + 8px)" : 8, margin: 0, fontSize: 11, color: "var(--c-0c3320)", textShadow: "0 0 3px var(--c-ffffff)" }}>{medir ? "Régua ligada · arraste para medir · dois dedos movem o mapa" : "Dois dedos giram e inclinam · toque numa chácara"}</p>}
       </div>
       {!destaque && (
         <div style={{ display: "flex", flexWrap: "wrap", gap: 12, marginTop: 10, fontSize: 13 }}>
