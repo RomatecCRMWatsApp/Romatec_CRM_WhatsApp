@@ -26,6 +26,16 @@ const INICIAL = new RegExp('(^|\\s|/|-)(\\p{L})', 'gu');
 const titulo = (s: string) => String(s ?? '').toLowerCase().replace(INICIAL, (_, a, b) => a + b.toUpperCase())
   .replace(/\b(Da|De|Do|Das|Dos|E)\b/g, m => m.toLowerCase());
 
+/**
+ * A Receita guarda o telefone no formato antigo (DDD + 8 dígitos). Celular (começa com 6 a 9) ganha o 9 da frente;
+ * fixo (começa com 2 a 5) fica como está.
+ */
+export function celularComNove(tel: string): string {
+  const t = so(tel);
+  if (t.length === 10 && /^[6-9]$/.test(t[2])) return `${t.slice(0, 2)}9${t.slice(2)}`;
+  return t.length === 10 || t.length === 11 ? t : '';
+}
+
 /** Converte a resposta da BrasilAPI (/api/cnpj/v1/{cnpj}) para os campos da ficha */
 export function dadosDaBrasilApi(j: any): DadosCnpj {
   const tipoLog = String(j?.descricao_tipo_de_logradouro ?? '').trim();
@@ -38,7 +48,7 @@ export function dadosDaBrasilApi(j: any): DadosCnpj {
     cep: so(j?.cep ?? ''), logradouro: titulo([tipoLog && !log.toUpperCase().startsWith(tipoLog.toUpperCase()) ? tipoLog : '', log].filter(Boolean).join(' ')),
     numero: String(j?.numero ?? '').trim(), complemento: titulo(String(j?.complemento ?? '').trim()), bairro: titulo(j?.bairro ?? ''),
     cidade: titulo(j?.municipio ?? ''), uf: String(j?.uf ?? '').trim().toUpperCase(),
-    telefone: tel.length >= 10 ? tel : '', email: String(j?.email ?? '').trim().toLowerCase(),
+    telefone: celularComNove(tel), email: String(j?.email ?? '').trim().toLowerCase(),
     socios: Array.isArray(j?.qsa) ? j.qsa.map((s: any) => titulo(String(s?.nome_socio ?? '').trim())).filter(Boolean) : [],
   };
 }

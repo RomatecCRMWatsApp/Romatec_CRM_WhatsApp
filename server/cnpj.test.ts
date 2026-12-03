@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cnpjValido, consultarCnpj, dadosDaBrasilApi } from '../shared/cnpj';
+import { celularComNove, cnpjValido, consultarCnpj, dadosDaBrasilApi } from '../shared/cnpj';
 
 // Resposta no formato da BrasilAPI (/api/cnpj/v1) — empresa fictícia
 const resposta = {
@@ -20,9 +20,16 @@ describe('consulta de CNPJ (empresa compradora)', () => {
     const d = dadosDaBrasilApi(resposta);
     expect(d).toMatchObject({
       razaoSocial: 'EMPRESA EXEMPLO DE TESTE LTDA', ativa: true, cep: '65930000', logradouro: 'Rua Sao Raimundo', numero: '10',
-      complemento: 'Sala 2', bairro: 'Centro', cidade: 'Acailandia', uf: 'MA', telefone: '9991234567', email: 'contato@exemplo.com.br',
+      complemento: 'Sala 2', bairro: 'Centro', cidade: 'Acailandia', uf: 'MA', telefone: '99991234567', email: 'contato@exemplo.com.br',
       socios: ['Fulano de Tal', 'Beltrana da Silva'],
     });
+  });
+
+  it('celular de 8 dígitos da Receita ganha o 9; fixo fica como está', () => {
+    expect(celularComNove('9991811246')).toBe('99991811246');
+    expect(celularComNove('9935381234')).toBe('9935381234');
+    expect(celularComNove('99991811246')).toBe('99991811246');
+    expect(celularComNove('123')).toBe('');
   });
 
   it('não consulta CNPJ inválido e devolve null quando a consulta falha', async () => {

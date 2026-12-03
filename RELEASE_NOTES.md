@@ -3,6 +3,15 @@
 Cada versão nova vai no TOPO. Depois rode `npm run release` (valida e atualiza o package.json);
 ao subir, o servidor grava a versão no banco e todos recebem o aviso "Novidades da versão".
 
+## 1.228.1 — 2026-12-03
+tipo: patch
+obrigatoria: nao
+titulo: CNPJ: celular da Receita já vem com o 9
+publico: admin
+
+### Correções
+- A Receita guarda o telefone das empresas no formato antigo, com 8 dígitos. Ao buscar o CNPJ no contrato, o celular agora vem com o 9 da frente, por exemplo (99) 9 9181-1246, e o WhatsApp da empresa funciona. Telefone fixo continua como está.
+
 ## 1.228.0 — 2026-12-03
 tipo: minor
 obrigatoria: nao
