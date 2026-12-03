@@ -2,9 +2,10 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { trpc } from "@/lib/trpc";
 import { Button } from "@/components/ui/button";
+import BotaoEnvio from "@/components/sistema/BotaoEnvio";
 import { brl } from "@shared/simulador";
 import { CATEGORIAS_DESPESA, FORMAS_DESPESA, MODALIDADES_TERCEIRO, ROTULO_CATEGORIA, ROTULO_MODALIDADE, type CategoriaDespesa, type FormaDespesa, type ModalidadeTerceiro } from "@shared/despesas";
-import { Ban, CheckCircle2, Download, FileText, HandCoins, Loader2, Paperclip, Pencil, Plus, RotateCcw, ScanText, ShieldCheck, Undo2, X } from "lucide-react";
+import { Ban, CheckCircle2, Download, FileText, HandCoins, Loader2, Paperclip, Pencil, Plus, RotateCcw, ShieldCheck, Undo2, X } from "lucide-react";
 
 const hoje = () => new Date(Date.now() - 3 * 3600_000).toISOString().slice(0, 10);
 const inicioMes = () => `${hoje().slice(0, 7)}-01`;
@@ -99,15 +100,15 @@ function Formulario({ emps, inicial, onFechar }: { emps: Emp[]; inicial: typeof 
     onError: (e: any) => toast.error(e.message),
   });
   const ler = trpc.financeiro.lerComprovanteDespesa.useMutation({ onError: e => toast.error(e.message) });
-  const lerComprovante = async (arq?: File) => {
-    if (!arq) return;
+  const lerComprovante = async (arq?: File): Promise<boolean> => {
+    if (!arq) return false;
     const mime = arq.type === "application/pdf" ? "application/pdf" : arq.type === "image/jpeg" ? "image/jpeg" : arq.type === "image/png" ? "image/png" : null;
-    if (!mime) { toast.error("Envie PDF, PNG ou JPG"); return; }
-    if (arq.size > 10 * 1024 * 1024) { toast.error("Arquivo grande demais (máx. 10 MB)"); return; }
+    if (!mime) { toast.error("Envie PDF, PNG ou JPG"); return false; }
+    if (arq.size > 10 * 1024 * 1024) { toast.error("Arquivo grande demais (máx. 10 MB)"); return false; }
     const base64 = await paraBase64(arq);
     const r = await ler.mutateAsync({ mime, base64 }).catch(() => null);
     setComprovante({ nomeArquivo: arq.name.slice(0, 120), mime, base64 });
-    if (!r) return;
+    if (!r) return true;
     const valorAtual = paraNumero(f.valor);
     const valorTxt = r.valor ? r.valor.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : null;
     const detalhes = [
@@ -131,6 +132,7 @@ function Formulario({ emps, inicial, onFechar }: { emps: Emp[]; inicial: typeof 
     } else {
       toast.success(r.faltando.length ? `Comprovante lido. Confira: não achei ${r.faltando.join(", ")}.` : "Comprovante lido: confira os campos e lance.");
     }
+    return true;
   };
   const editar = trpc.financeiro.editarDespesa.useMutation(ok);
   const salvar = (e: React.FormEvent) => {
@@ -151,12 +153,9 @@ function Formulario({ emps, inicial, onFechar }: { emps: Emp[]; inicial: typeof 
     <form onSubmit={salvar} className="space-y-3 rounded-xl border border-primary/40 bg-card p-4">
       <div className="flex flex-wrap items-center gap-y-2"><p className="text-sm font-semibold">{f.id ? "Editar despesa" : "Nova despesa"}</p>
         {!f.id && (
-          <label className={`ml-3 inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border border-primary/50 px-3 text-xs font-medium text-primary hover:bg-primary/10 ${ler.isPending ? "pointer-events-none opacity-60" : ""}`}
-            title="PDF ou foto do comprovante: preenche valor, fornecedor, data e forma de pagamento">
-            {ler.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <ScanText className="h-4 w-4" />}
-            {ler.isPending ? "Lendo comprovante…" : comprovante ? "Trocar comprovante" : "Ler comprovante"}
-            <input type="file" accept="application/pdf,image/png,image/jpeg" className="hidden" onChange={e => { lerComprovante(e.target.files?.[0]); e.target.value = ""; }} />
-          </label>
+          <BotaoEnvio className="ml-3 h-8" rotulo={comprovante ? "Trocar comprovante" : "Ler comprovante"} rotuloEnviando="Lendo comprovante…" rotuloEnviado="Anexado"
+            titulo="PDF ou foto do comprovante (ou arraste aqui): preenche valor, fornecedor, data e forma de pagamento"
+            accept="application/pdf,image/png,image/jpeg" onArquivo={lerComprovante} />
         )}
         {comprovante && <span className="ml-2 flex min-w-0 items-center gap-1 truncate text-xs text-muted-foreground"><Paperclip className="h-3.5 w-3.5 shrink-0" /><span className="truncate">{comprovante.nomeArquivo}</span> (anexa ao lançar)</span>}
         <button type="button" className="ml-auto text-muted-foreground hover:text-foreground" onClick={() => onFechar(false)}><X className="h-4 w-4" /></button></div>
@@ -251,11 +250,11 @@ function Acoes({ l, onFeito, onEditar }: { l: Linha; onFeito: () => void; onEdit
   const cancelar = trpc.financeiro.cancelarDespesa.useMutation({ onSuccess: r => { toast.success(`${r.canceladas} despesa(s) cancelada(s)`); onFeito(); }, onError: e => toast.error(e.message) });
   const comprovante = trpc.financeiro.comprovanteDespesa.useMutation({ onSuccess: () => { toast.success("Comprovante anexado"); onFeito(); }, onError: e => toast.error(e.message) });
   const anexar = async (f?: File) => {
-    if (!f) return;
+    if (!f) return false;
     const mime = f.type === "application/pdf" ? "application/pdf" : f.type === "image/jpeg" ? "image/jpeg" : f.type === "image/png" ? "image/png" : null;
-    if (!mime) { toast.error("Envie PDF, PNG ou JPG"); return; }
-    if (f.size > 10 * 1024 * 1024) { toast.error("Arquivo grande demais (máx. 10 MB)"); return; }
-    comprovante.mutate({ id: l.id, nomeArquivo: f.name, mime, base64: await paraBase64(f) });
+    if (!mime) { toast.error("Envie PDF, PNG ou JPG"); return false; }
+    if (f.size > 10 * 1024 * 1024) { toast.error("Arquivo grande demais (máx. 10 MB)"); return false; }
+    return comprovante.mutateAsync({ id: l.id, nomeArquivo: f.name, mime, base64: await paraBase64(f) }).then(() => true, () => false);
   };
   const pedir = trpc.financeiro.pedirCienciaDespesa.useMutation({
     onSuccess: r => { if (r.enviado) toast.success(`Pedido de ciência enviado no WhatsApp de ${r.proprietaria}`); else toast.error(`Pedido criado, mas o WhatsApp não saiu${r.erroEnvio ? ` (${r.erroEnvio})` : ''}. Link: ${r.link}`, { duration: 15000 }); onFeito(); },
@@ -290,10 +289,7 @@ function Acoes({ l, onFeito, onEditar }: { l: Linha; onFeito: () => void; onEdit
       {l.status === "aberta" && <Pagar l={l} onFeito={onFeito} />}
       {l.status === "aberta" && <Button size="sm" variant="ghost" className="h-7 px-2" title="Editar" onClick={onEditar}><Pencil className="h-3.5 w-3.5" /></Button>}
       {l.status === "paga" && <Button size="sm" variant="ghost" className="h-7 text-xs" disabled={reabrir.isPending} onClick={() => confirm("Desfazer o pagamento desta despesa?") && reabrir.mutate({ id: l.id })}><RotateCcw className="mr-1 h-3.5 w-3.5" /> Desfazer</Button>}
-      <label className={`inline-flex h-7 cursor-pointer items-center rounded-md px-2 text-muted-foreground hover:bg-secondary hover:text-foreground ${comprovante.isPending ? "pointer-events-none opacity-50" : ""}`} title={l.comprovanteUrl ? "Trocar comprovante" : "Anexar comprovante"}>
-        {comprovante.isPending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Paperclip className="h-3.5 w-3.5" />}
-        <input type="file" accept="application/pdf,image/png,image/jpeg" className="hidden" onChange={e => { anexar(e.target.files?.[0]); e.target.value = ""; }} />
-      </label>
+      <BotaoEnvio compacto rotulo={l.comprovanteUrl ? "Trocar comprovante" : "Anexar comprovante"} accept="application/pdf,image/png,image/jpeg" onArquivo={anexar} />
       {l.status === "aberta" && <Button size="sm" variant="ghost" className="h-7 px-2 text-danger-300" title="Cancelar" disabled={cancelar.isPending} onClick={() => {
         const motivo = window.prompt(`Cancelar "${l.descricao}" (${br(l.vencimento)})? Ela não é apagada, fica como cancelada. Motivo:`);
         if (!motivo || motivo.trim().length < 3) return;

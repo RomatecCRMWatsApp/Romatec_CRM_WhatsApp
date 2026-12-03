@@ -6,6 +6,7 @@ import { useAuth } from "@/_core/hooks/useAuth";
 import { perfilDe } from "@shared/equipe";
 import { trpc } from "@/lib/trpc";
 import { Button } from "@/components/ui/button";
+import BotaoEnvio from "@/components/sistema/BotaoEnvio";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { brl } from "@shared/simulador";
 import { ROTULO_SITUACAO_REPASSE, type SituacaoRepasse } from "@shared/repasseComissao";
@@ -72,15 +73,16 @@ export default function ComissoesAPagar() {
     </label>
   );
   const [doCaixa, setDoCaixa] = useState(true);
-  const escolherComp = (f?: File) => {
-    if (!f) return;
+  const escolherComp = (f?: File) => new Promise<boolean>(ok => {
+    if (!f) return ok(false);
     const mime = f.type === "application/pdf" ? "application/pdf" : f.type === "image/jpeg" ? "image/jpeg" : f.type === "image/png" ? "image/png" : null;
-    if (!mime) { toast.error("Envie PDF, PNG ou JPG"); return; }
-    if (f.size > 10 * 1024 * 1024) { toast.error("Arquivo grande demais (máx. 10 MB)"); return; }
+    if (!mime) { toast.error("Envie PDF, PNG ou JPG"); return ok(false); }
+    if (f.size > 10 * 1024 * 1024) { toast.error("Arquivo grande demais (máx. 10 MB)"); return ok(false); }
     const r = new FileReader();
-    r.onload = () => { setPedeValor(false); setValorComp(""); setComp({ base64: String(r.result).split(",")[1] ?? "", mime, nomeArquivo: f.name.slice(0, 120) }); };
+    r.onload = () => { setPedeValor(false); setValorComp(""); setComp({ base64: String(r.result).split(",")[1] ?? "", mime, nomeArquivo: f.name.slice(0, 120) }); ok(true); };
+    r.onerror = () => ok(false);
     r.readAsDataURL(f);
-  };
+  });
   const utils = trpc.useUtils();
   const { data: d, isLoading, error } = trpc.comissoes.aPagar.useQuery(corretorId ? { corretorId } : undefined, { placeholderData: prev => prev });
   const registrar = trpc.comissoes.registrarPagamento.useMutation({
@@ -110,15 +112,16 @@ export default function ComissoesAPagar() {
     },
     onError: e => { if (e.message.startsWith("Não consegui ler o valor")) setPedeValor(true); toast.error(e.message, { duration: 12000 }); },
   });
-  const novoComprovante = (contratoId: number, chave: string, f?: File) => {
-    if (!f) return;
+  const novoComprovante = (contratoId: number, chave: string, f?: File) => new Promise<boolean>(ok => {
+    if (!f) return ok(false);
     const mime = f.type === "application/pdf" ? "application/pdf" : f.type === "image/jpeg" ? "image/jpeg" : f.type === "image/png" ? "image/png" : null;
-    if (!mime) { toast.error("Envie PDF, PNG ou JPG"); return; }
-    if (f.size > 10 * 1024 * 1024) { toast.error("Arquivo grande demais (máx. 10 MB)"); return; }
+    if (!mime) { toast.error("Envie PDF, PNG ou JPG"); return ok(false); }
+    if (f.size > 10 * 1024 * 1024) { toast.error("Arquivo grande demais (máx. 10 MB)"); return ok(false); }
     const r = new FileReader();
-    r.onload = () => { setNota(""); setPedeValor(false); setValorComp(""); setRecado({ acao: "trocar", contratoId, chave, rotulo: f.name, comprovante: { base64: String(r.result).split(",")[1] ?? "", mime, nomeArquivo: f.name.slice(0, 120) } }); };
+    r.onload = () => { setNota(""); setPedeValor(false); setValorComp(""); setRecado({ acao: "trocar", contratoId, chave, rotulo: f.name, comprovante: { base64: String(r.result).split(",")[1] ?? "", mime, nomeArquivo: f.name.slice(0, 120) } }); ok(true); };
+    r.onerror = () => ok(false);
     r.readAsDataURL(f);
-  };
+  });
   const debitar = trpc.comissoes.debitarRepasse.useMutation({
     onSuccess: () => { toast.success("Lançado no caixa do empreendimento; a proprietária recebeu o pedido de ciência"); setRecado(null); setNota(""); utils.comissoes.aPagar.invalidate(); },
     onError: e => toast.error(e.message),
@@ -287,11 +290,8 @@ export default function ComissoesAPagar() {
                     {p.comprovanteUrl && <a href={p.comprovanteUrl} target="_blank" rel="noopener noreferrer" className="block text-[11px] text-primary hover:underline">comprovante</a>}
                     {escritorio && p.situacao === "paga" && (
                       <span className="flex flex-wrap gap-x-2 text-[11px]">
-                        <label className="relative cursor-pointer text-primary hover:underline">
-                          {p.comprovanteUrl ? "trocar comprovante" : "anexar comprovante"}
-                          <input type="file" className="sr-only" accept="application/pdf,image/png,image/jpeg" disabled={trocarComp.isPending}
-                            onChange={e => { novoComprovante(p.venda.contratoId, p.chave, e.target.files?.[0]); e.target.value = ""; }} />
-                        </label>
+                        <BotaoEnvio compacto rotulo={p.comprovanteUrl ? "Trocar comprovante" : "Anexar comprovante"} accept="application/pdf,image/png,image/jpeg"
+                          disabled={trocarComp.isPending} onArquivo={f => novoComprovante(p.venda.contratoId, p.chave, f)} />
                         {p.comprovanteUrl && (
                           <button type="button" className="text-danger-300 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary" disabled={trocarComp.isPending}
                             onClick={() => { setNota(""); setPedeValor(false); setValorComp(""); setRecado({ acao: "remover", contratoId: p.venda.contratoId, chave: p.chave, rotulo: `${p.venda.lote}, ${p.quando}` }); }}>
@@ -455,12 +455,11 @@ export default function ComissoesAPagar() {
                   {["Pix", "Transferência", "Dinheiro", "Split Asaas"].map(f => <option key={f}>{f}</option>)}
                 </select>
               </label>
-              <label className="block text-xs text-muted-foreground">Comprovante do pagamento (PDF ou foto)
-                <input type="file" accept="application/pdf,image/png,image/jpeg" onChange={e => { escolherComp(e.target.files?.[0]); e.target.value = ""; }}
-                  className="mt-1 block w-full text-sm text-foreground file:mr-2 file:rounded-md file:border file:border-border file:bg-secondary file:px-3 file:py-1.5 file:text-sm" />
+              <div className="block text-xs text-muted-foreground">Comprovante do pagamento (PDF ou foto)
+                <div className="mt-1"><BotaoEnvio rotulo={comp ? "Trocar comprovante" : "Escolher ou arrastar o comprovante"} rotuloEnviado="Anexado" accept="application/pdf,image/png,image/jpeg" onArquivo={escolherComp} /></div>
                 {comp && <span className="mt-1 block text-xs text-ok-300">Anexado: {comp.nomeArquivo}</span>}
                 <span className="mt-1 block text-[11px]">O valor do comprovante é conferido com o desta parte: se não bater, o registro não é feito.</span>
-              </label>
+              </div>
               {comp && pedeValor && campoValor}
               <p className="rounded-md bg-secondary/60 p-2 text-xs text-muted-foreground">O demonstrativo em PDF (venda, condições do comprador, partes da comissão{comp ? " e o comprovante anexo" : ""}) só vai ao corretor depois que o administrador assinar com o certificado digital.</p>
               <label className="flex items-start gap-2 text-sm"><input type="checkbox" className="mt-1" checked={doCaixa} onChange={e => setDoCaixa(e.target.checked)} /> Pago com o caixa do empreendimento: lança a saída no saldo da proprietária e pede a ciência dela</label>

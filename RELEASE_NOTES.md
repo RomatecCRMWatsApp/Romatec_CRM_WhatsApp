@@ -3,6 +3,17 @@
 Cada versão nova vai no TOPO. Depois rode `npm run release` (valida e atualiza o package.json);
 ao subir, o servidor grava a versão no banco e todos recebem o aviso "Novidades da versão".
 
+## 1.229.0 — 2026-12-03
+tipo: minor
+obrigatoria: nao
+titulo: Botão de envio de arquivo novo: arrastar e soltar, com confirmação
+publico: admin
+
+### Novo
+- Botão novo para enviar arquivos: dá para clicar e escolher, ou arrastar o PDF ou a foto em cima dele.
+- Mostra cada etapa: "Solte aqui" ao arrastar, girando enquanto envia, verde com ✓ quando deu certo e vermelho quando não foi (arquivo grande ou tipo errado).
+- Já está nos documentos do contrato (no cadastro e na tela do contrato), no comprovante da despesa (ler comprovante e o clipe da lista) e no comprovante do repasse de comissão.
+
 ## 1.228.1 — 2026-12-03
 tipo: patch
 obrigatoria: nao

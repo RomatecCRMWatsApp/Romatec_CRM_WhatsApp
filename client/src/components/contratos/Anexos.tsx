@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { LIMITE_ANEXO_MB, TIPOS_ANEXO, type AlvoAnexo, type TipoAnexo } from "@shared/contratos";
-import { CheckCircle2, Download, FileUp, Loader2, Paperclip, Trash2 } from "lucide-react";
+import { CheckCircle2, Download, FileUp, Paperclip, Trash2 } from "lucide-react";
+import BotaoEnvio from "@/components/sistema/BotaoEnvio";
 
 /** Um campo de documento: de quem (comprador, cônjuge ou o dependente da posição/id) e de que tipo */
 export interface Vaga { alvo: AlvoAnexo; dependente?: number; tipo: TipoAnexo; titulo: string; opcional?: boolean }
@@ -40,9 +41,10 @@ export async function enviarAnexo(contratoId: number, v: Vaga, arquivo: File) {
 /** Novo contrato: escolhe os arquivos agora; eles sobem logo depois que o contrato é criado */
 export function AnexosNovoContrato({ vagas, pendentes, onMudar }: { vagas: Vaga[]; pendentes: AnexoPendente[]; onMudar: (p: AnexoPendente[]) => void }) {
   const escolher = (v: Vaga, f: File | undefined) => {
-    if (!f) return;
-    if (grande(f)) { toast.error(`${f.name}: acima de ${LIMITE_ANEXO_MB} MB`); return; }
+    if (!f) return false;
+    if (grande(f)) { toast.error(`${f.name}: acima de ${LIMITE_ANEXO_MB} MB`); return false; }
     onMudar([...pendentes.filter(p => chave(p) !== chave(v)), { ...v, arquivo: f }]);
+    return true;
   };
   const tirar = (v: Vaga) => onMudar(pendentes.filter(p => chave(p) !== chave(v)));
   return (
@@ -62,10 +64,7 @@ export function AnexosNovoContrato({ vagas, pendentes, onMudar }: { vagas: Vaga[
                 {p && <p className="truncate text-[11px] text-muted-foreground">{p.arquivo.name}</p>}
               </div>
               {p && <button type="button" className="text-xs text-danger-300 hover:underline" onClick={() => tirar(v)}>tirar</button>}
-              <label className="cursor-pointer rounded-md border border-border px-2 py-1 text-xs hover:bg-secondary">
-                {p ? "Trocar" : "Escolher"}
-                <input type="file" accept={ACEITA} className="hidden" onChange={e => { escolher(v, e.target.files?.[0]); e.target.value = ""; }} />
-              </label>
+              <BotaoEnvio className="h-8 px-3" rotulo={p ? "Trocar" : "Escolher"} accept={ACEITA} onArquivo={f => escolher(v, f)} />
             </div>
           );
         })}
@@ -86,11 +85,11 @@ export function AnexosContrato({ contratoId, casado, dependentes }: { contratoId
   vagas.push({ alvo: "comprador", tipo: "outro", titulo: "Outro documento", opcional: true });
   const daVaga = (v: Vaga) => (lista ?? []).filter(a => a.alvo === v.alvo && a.tipo === v.tipo && (v.alvo !== "dependente" || a.dependenteId === v.dependente));
   const enviar = async (v: Vaga, f: File | undefined) => {
-    if (!f) return;
-    if (grande(f)) { toast.error(`${f.name}: acima de ${LIMITE_ANEXO_MB} MB`); return; }
+    if (!f) return false;
+    if (grande(f)) { toast.error(`${f.name}: acima de ${LIMITE_ANEXO_MB} MB`); return false; }
     setEnviando(chave(v));
-    try { await enviarAnexo(contratoId, v, f); toast.success("Documento anexado"); await carregar(); }
-    catch (e: any) { toast.error(e.message); } finally { setEnviando(null); }
+    try { await enviarAnexo(contratoId, v, f); toast.success("Documento anexado"); await carregar(); return true; }
+    catch (e: any) { toast.error(e.message); return false; } finally { setEnviando(null); }
   };
   const remover = async (a: AnexoSalvo) => {
     if (!confirm(`Remover "${a.nome}" dos anexos?`)) return;
@@ -116,10 +115,8 @@ export function AnexosContrato({ contratoId, casado, dependentes }: { contratoId
                     <button type="button" title="Remover" onClick={() => remover(a)}><Trash2 className="h-3 w-3 text-danger-300" /></button>
                   </span>
                 ))}
-                <label className="cursor-pointer rounded-md border border-border px-2 py-1 text-xs hover:bg-secondary">
-                  {enviando === chave(v) ? <Loader2 className="inline h-3 w-3 animate-spin" /> : salvos.length ? "Adicionar" : "Enviar"}
-                  <input type="file" accept={ACEITA} className="hidden" disabled={!!enviando} onChange={e => { enviar(v, e.target.files?.[0]); e.target.value = ""; }} />
-                </label>
+                <BotaoEnvio className="h-8 px-3" rotulo={salvos.length ? "Adicionar" : "Enviar"} accept={ACEITA}
+                  disabled={!!enviando && enviando !== chave(v)} onArquivo={f => enviar(v, f)} />
               </div>
             );
           })}
