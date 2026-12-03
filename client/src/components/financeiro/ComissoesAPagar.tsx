@@ -406,14 +406,15 @@ export default function ComissoesAPagar() {
                   <button type="button" className="text-primary hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary" onClick={() => setOutroArquivo(true)}>usar outro arquivo</button>
                 </p>
               ) : (<>
-              <label className="block text-xs text-muted-foreground">Arquivo do certificado (.pfx)
-                <input type="file" accept=".pfx,.p12,application/x-pkcs12" onChange={e => {
-                  const f = e.target.files?.[0]; e.target.value = "";
-                  if (!f) return;
-                  const r = new FileReader(); r.onload = () => setPfx(String(r.result).split(",")[1] ?? null); r.readAsDataURL(f);
-                }} className="mt-1 block w-full text-sm text-foreground file:mr-2 file:rounded-md file:border file:border-border file:bg-secondary file:px-3 file:py-1.5 file:text-sm" />
+              <div className="block text-xs text-muted-foreground">Arquivo do certificado (.pfx)
+                <div className="mt-1"><BotaoEnvio rotulo="Escolher certificado" rotuloEnviado="Escolhido" accept=".pfx,.p12,application/x-pkcs12" onArquivo={f => new Promise<boolean>(ok => {
+                  const r = new FileReader();
+                  r.onload = () => { const b = String(r.result).split(",")[1] ?? null; setPfx(b); ok(!!b); };
+                  r.onerror = () => ok(false);
+                  r.readAsDataURL(f);
+                })} /></div>
                 {pfx && <span className="mt-1 block text-xs text-ok-300">Certificado carregado</span>}
-              </label>
+              </div>
               {pfx && (
                 <label className="flex items-start gap-2 text-xs"><input type="checkbox" className="mt-0.5" checked={guardarPfx} onChange={e => setGuardarPfx(e.target.checked)} />
                   Guardar este certificado (cifrado; a senha não é guardada) para não precisar subir de novo</label>

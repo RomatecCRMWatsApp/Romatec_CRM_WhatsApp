@@ -10,11 +10,12 @@ const espera = (ms: number) => new Promise(r => window.setTimeout(r, ms));
  * Botão de envio de arquivo com arrastar e soltar. Ao receber o arquivo: a folha é sugada para dentro da bolha (do
  * ponto onde foi solta), a bolha a joga para o outro lado do botão, o verde vem preenchendo enquanto envia e
  * termina com ✓ (ou vermelho se falhou).
- * `onArquivo` devolve false (ou lança erro) quando o arquivo é recusado. `compacto`: só o ícone (linhas de tabela).
+ * `onArquivo` devolve false (ou lança erro) quando o arquivo é recusado. `multiplo`: aceita vários e chama `onArquivos`. `compacto`: só o ícone (linhas de tabela).
  * Sem animação para quem pediu menos movimento no aparelho.
  */
-export default function BotaoEnvio({ onArquivo, rotulo, rotuloEnviando = "Enviando…", rotuloEnviado = "Enviado", accept, compacto, ocupado, disabled, titulo, className = "" }: {
-  onArquivo: (f: File) => Promise<boolean | void> | boolean | void;
+export default function BotaoEnvio({ onArquivo, onArquivos, multiplo, rotulo, rotuloEnviando = "Enviando…", rotuloEnviado = "Enviado", accept, compacto, ocupado, disabled, titulo, className = "" }: {
+  onArquivo?: (f: File) => Promise<boolean | void> | boolean | void;
+  onArquivos?: (fs: File[]) => Promise<boolean | void> | boolean | void; multiplo?: boolean;
   rotulo: string; rotuloEnviando?: string; rotuloEnviado?: string; accept?: string; compacto?: boolean; ocupado?: boolean; disabled?: boolean; titulo?: string; className?: string;
 }) {
   const [estado, setEstado] = useState<Estado>("ocioso");
@@ -29,9 +30,12 @@ export default function BotaoEnvio({ onArquivo, rotulo, rotuloEnviando = "Envian
   useEffect(() => () => window.clearTimeout(timer.current), []);
   const voltar = (ms: number) => { window.clearTimeout(timer.current); timer.current = window.setTimeout(() => setEstado("ocioso"), ms); };
 
-  const receber = async (f?: File | null, de?: { x: number; y: number }) => {
+  const receber = async (lista: FileList | File[] | null | undefined, de?: { x: number; y: number }) => {
+    const todos = Array.from(lista ?? []);
+    const fs = multiplo ? todos : todos.slice(0, 1);
+    const f = fs[0];
     if (!f || disabled || estado === "enviando") return;
-    setNome(f.name); setEstado("enviando");
+    setNome(fs.length > 1 ? `${fs.length} arquivos` : f.name); setEstado("enviando");
     if (!calmo) {
       const r = caixa.current?.getBoundingClientRect();
       const x = de && r ? de.x - (r.left + r.width / 2) : 0;
@@ -41,7 +45,7 @@ export default function BotaoEnvio({ onArquivo, rotulo, rotuloEnviando = "Envian
     }
     try {
       // tempo mínimo para a animação aparecer mesmo quando o envio é instantâneo
-      const [ok] = await Promise.all([onArquivo(f), calmo ? null : espera(2300)]);
+      const [ok] = await Promise.all([multiplo && onArquivos ? onArquivos(fs) : onArquivo?.(f), calmo ? null : espera(2300)]);
       setEstado(ok === false ? "erro" : "enviado");
       voltar(ok === false ? 3500 : 2800);
     } catch { setEstado("erro"); voltar(3500); }
@@ -79,9 +83,9 @@ export default function BotaoEnvio({ onArquivo, rotulo, rotuloEnviando = "Envian
         title={titulo ?? (atual === "enviado" || atual === "erro" ? `${texto}: ${nome}` : `${rotulo} (ou arraste o arquivo aqui)`)}
         onDragOver={e => { e.preventDefault(); if (!desativado && estado !== "arrastando") setEstado("arrastando"); }}
         onDragLeave={() => estado === "arrastando" && setEstado("ocioso")}
-        onDrop={e => { e.preventDefault(); setEstado("ocioso"); receber(e.dataTransfer.files?.[0], { x: e.clientX, y: e.clientY }); }}
+        onDrop={e => { e.preventDefault(); setEstado("ocioso"); receber(e.dataTransfer.files, { x: e.clientX, y: e.clientY }); }}
         className={`relative inline-flex cursor-pointer select-none items-center gap-1.5 overflow-hidden rounded-full border font-medium transition-[background-color,border-color,color,transform] duration-200 focus-within:ring-2 focus-within:ring-primary
-          ${compacto ? "h-7 px-2 text-xs" : "h-9 px-3.5 text-xs sm:text-sm"} ${cor} ${desativado ? "pointer-events-none" : ""} ${disabled ? "opacity-50" : ""} ${resto}`}
+          ${compacto ? "h-7 px-2 text-xs" : "h-9 px-3.5 text-xs sm:text-sm"} ${cor} ${desativado ? "pointer-events-none" : ""} ${disabled && atual !== "enviando" ? "opacity-50" : ""} ${resto}`}
       >
         {/* a bolha joga a folha para o outro lado; ao chegar, o verde vem preenchendo até o envio terminar */}
         <AnimatePresence>
@@ -111,8 +115,8 @@ export default function BotaoEnvio({ onArquivo, rotulo, rotuloEnviando = "Envian
           </motion.span>
         </AnimatePresence>
         <span className="sr-only" role="status" aria-live="polite">{atual === "enviado" ? `${nome} enviado` : atual === "erro" ? `${nome} não enviado` : ""}</span>
-        <input type="file" accept={accept} className="sr-only" disabled={desativado} aria-label={rotulo}
-          onChange={e => { receber(e.target.files?.[0]); e.target.value = ""; }} />
+        <input type="file" accept={accept} multiple={multiplo} className="sr-only" disabled={desativado} aria-label={rotulo}
+          onChange={e => { const l = e.target.files; receber(l ? Array.from(l) : null); e.target.value = ""; }} />
       </motion.label>
     </span>
   );

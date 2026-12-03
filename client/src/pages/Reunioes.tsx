@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useRoute } from "wouter";
 import { toast } from "sonner";
-import { ArrowLeft, Copy, FileAudio, Loader2, Mic, MonitorSpeaker, Square, Trash2, TriangleAlert, Upload } from "lucide-react";
+import { ArrowLeft, Copy, FileAudio, Loader2, Mic, MonitorSpeaker, Square, Trash2, TriangleAlert } from "lucide-react";
 import { trpc } from "@/lib/trpc";
 import PageHeader from "@/components/PageHeader";
 import { Button } from "@/components/ui/button";
+import BotaoEnvio from "@/components/sistema/BotaoEnvio";
 import { GravadorReuniao, enviarParte, type EstadoEnvio } from "@/lib/gravadorReuniao";
 import {
   LIMITE_PARTE_MB, STATUS_REUNIAO, TIPOS_REUNIAO, duracaoTexto, resumoEmTexto, rotuloTipoReuniao, type ResumoReuniao, type TipoReuniao,
@@ -57,7 +58,6 @@ function NovaReuniao({ leadInicial, onPronta }: { leadInicial: { id: number; nom
   const [envio, setEnvio] = useState<EstadoEnvio>({ enviadas: 0, pendentes: 0, erro: null });
   const [ocupado, setOcupado] = useState<string | null>(null);
   const gravador = useRef<GravadorReuniao | null>(null);
-  const arquivo = useRef<HTMLInputElement>(null);
   const { data: servicos } = trpc.reunioes.status.useQuery();
   const criar = trpc.reunioes.criar.useMutation();
   const finalizar = trpc.reunioes.finalizar.useMutation();
@@ -99,9 +99,9 @@ function NovaReuniao({ leadInicial, onPronta }: { leadInicial: { id: number; nom
     onPronta(gravando.id);
   };
 
-  const importar = async (f?: File | null) => {
-    if (!f) return;
-    if (f.size > LIMITE_PARTE_MB * 1024 * 1024) { toast.error(`O arquivo tem ${(f.size / 1048576).toFixed(0)} MB; o limite é ${LIMITE_PARTE_MB} MB.`); return; }
+  const importar = async (f?: File | null): Promise<boolean> => {
+    if (!f) return false;
+    if (f.size > LIMITE_PARTE_MB * 1024 * 1024) { toast.error(`O arquivo tem ${(f.size / 1048576).toFixed(0)} MB; o limite é ${LIMITE_PARTE_MB} MB.`); return false; }
     setOcupado(`Transcrevendo ${f.name}…`);
     try {
       const { id } = await novo();
@@ -111,7 +111,8 @@ function NovaReuniao({ leadInicial, onPronta }: { leadInicial: { id: number; nom
       await enviarParte(id, 0, f, duracao);
       await finalizar.mutateAsync({ id });
       onPronta(id);
-    } catch (e: any) { toast.error(e?.message || "Não foi possível transcrever o arquivo"); } finally { setOcupado(null); if (arquivo.current) arquivo.current.value = ""; }
+      return true;
+    } catch (e: any) { toast.error(e?.message || "Não foi possível transcrever o arquivo"); return false; } finally { setOcupado(null); }
   };
 
   if (gravando) {
@@ -161,8 +162,7 @@ function NovaReuniao({ leadInicial, onPronta }: { leadInicial: { id: number; nom
         <Button onClick={iniciar} disabled={!consentimento || !!ocupado} className="bg-danger-600 hover:bg-danger-700 text-white">
           {ocupado ? <Loader2 className="mr-1.5 h-4 w-4 animate-spin" /> : <Mic className="mr-1.5 h-4 w-4" />} {ocupado ?? "Começar a gravar"}
         </Button>
-        <input ref={arquivo} type="file" accept="audio/*,video/mp4,.ogg,.opus,.m4a,.mp3,.wav,.webm" hidden onChange={e => importar(e.target.files?.[0])} />
-        <Button variant="outline" onClick={() => arquivo.current?.click()} disabled={!consentimento || !!ocupado}><Upload className="mr-1.5 h-4 w-4" /> Importar áudio</Button>
+        <BotaoEnvio rotulo="Importar áudio" rotuloEnviando="Transcrevendo…" rotuloEnviado="Transcrito" accept="audio/*,video/mp4,.ogg,.opus,.m4a,.mp3,.wav,.webm" onArquivo={importar} disabled={!consentimento || !!ocupado} />
       </div>
       <p className="text-[11px] text-muted-foreground">Funciona no celular e no computador. Áudio do WhatsApp, MP3, M4A ou gravação de ligação: use "Importar áudio" (até {LIMITE_PARTE_MB} MB).</p>
     </section>

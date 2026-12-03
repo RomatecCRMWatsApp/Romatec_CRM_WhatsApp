@@ -1,8 +1,9 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { trpc } from "@/lib/trpc";
 import { Button } from "@/components/ui/button";
-import { ArrowDownUp, Copy, Play, Download, Eye, EyeOff, FileText, Loader2, Lock, Share2, Trash2, Upload, Video } from "lucide-react";
+import BotaoEnvio from "@/components/sistema/BotaoEnvio";
+import { ArrowDownUp, Copy, Play, Download, Eye, EyeOff, FileText, Loader2, Lock, Share2, Trash2, Video } from "lucide-react";
 import { useCartaoVendas } from "@/lib/cartaoVendas";
 import { legendaDoMaterial, linkDoMaterial, pdfDoCorretor } from "@/lib/materialDoCorretor";
 import { useAuth } from "@/_core/hooks/useAuth";
@@ -298,15 +299,14 @@ export default function MateriaisPainel({ propertyId, empreendimentoSlug }: Dest
   const assinatura = comCarimbo ? assinaturaDoCarimbo(comCarimbo) : undefined;
   const { user } = useAuth();
   const escritorio = ["admin", "secretario"].includes(perfilDe(user as any) ?? "");
-  const input = useRef<HTMLInputElement>(null);
   const recarregar = () => utils.materiais.list.invalidate();
 
-  const enviar = async (files: FileList | null) => {
-    if (!files?.length) return;
+  const enviar = async (files: FileList | File[] | null): Promise<boolean> => {
+    if (!files?.length) return false;
     let alvo: Destino = { propertyId, empreendimentoSlug };
     if (!fixo) {
       const d = data?.destinos.find(x => x.chave === destino);
-      if (!d) { toast.error("Escolha primeiro o imóvel ou empreendimento"); return; }
+      if (!d) { toast.error("Escolha primeiro o imóvel ou empreendimento"); return false; }
       alvo = { propertyId: d.propertyId, empreendimentoSlug: d.empreendimentoSlug };
     }
     let ok = 0;
@@ -334,9 +334,9 @@ export default function MateriaisPainel({ propertyId, empreendimentoSlug }: Dest
       }
     }
     setEnviando(null);
-    if (input.current) input.current.value = "";
     if (ok) toast.success(`${ok} material(is) enviado(s)`);
     recarregar();
+    return ok === lista.length;
   };
 
   const naAba = (m: any) => !aba || categoriaDoArquivo(m.mime, m.url) === aba;
@@ -357,10 +357,8 @@ export default function MateriaisPainel({ propertyId, empreendimentoSlug }: Dest
             </select>
           </label>
         )}
-        <input ref={input} type="file" multiple accept={aba ? ABA_ARQUIVO[aba].aceita : "image/*,video/mp4,video/webm,video/quicktime,application/pdf"} className="hidden" onChange={e => enviar(e.target.files)} />
-        <Button type="button" onClick={() => input.current?.click()} disabled={!!enviando || (!fixo && !destino)} className="bg-ok-600 hover:bg-ok-700 text-white">
-          <Upload className="h-4 w-4 mr-1.5" /> {aba ? ABA_ARQUIVO[aba].botao : "Enviar artes, vídeos ou PDF"}
-        </Button>
+        <BotaoEnvio multiplo rotulo={aba ? ABA_ARQUIVO[aba].botao : "Enviar artes, vídeos ou PDF"} accept={aba ? ABA_ARQUIVO[aba].aceita : "image/*,video/mp4,video/webm,video/quicktime,application/pdf"}
+          disabled={!!enviando || (!fixo && !destino)} onArquivos={enviar} />
         <label className="flex flex-col gap-1 text-xs text-muted-foreground ml-auto">
           <span className="inline-flex items-center gap-1"><ArrowDownUp className="h-3.5 w-3.5" aria-hidden="true" /> Organizar</span>
           <select value={ordem} onChange={e => setOrdem(e.target.value as OrdemMaterial)} aria-label="Organizar materiais" className="h-9 rounded-md border border-border bg-secondary/30 px-2 text-sm text-foreground">

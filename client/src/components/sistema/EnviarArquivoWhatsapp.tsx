@@ -1,10 +1,11 @@
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { toast } from "sonner";
 import { FileUp, Loader2, Send } from "lucide-react";
 import { trpc } from "@/lib/trpc";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { maskPhone } from "@shared/masks";
+import BotaoEnvio from "@/components/sistema/BotaoEnvio";
 
 const campo = "h-9 w-full rounded-md border border-border bg-background px-2 text-sm";
 
@@ -16,7 +17,6 @@ export default function EnviarArquivoWhatsapp() {
   const [legenda, setLegenda] = useState("");
   const [arquivo, setArquivo] = useState<File | null>(null);
   const [enviando, setEnviando] = useState(false);
-  const input = useRef<HTMLInputElement>(null);
   const digitos = telefone.replace(/\D/g, "");
 
   const enviar = async () => {
@@ -33,7 +33,6 @@ export default function EnviarArquivoWhatsapp() {
       if (!r.ok || !j.ok) throw new Error(j.error || "Não foi possível enviar");
       toast.success(`"${j.nomeArquivo}" enviado pelo WhatsApp`);
       setArquivo(null); setLegenda("");
-      if (input.current) input.current.value = "";
     } catch (e: any) { toast.error(e?.message || "Não foi possível enviar"); } finally { setEnviando(false); }
   };
 
@@ -57,8 +56,7 @@ export default function EnviarArquivoWhatsapp() {
           <textarea className="w-full rounded-md border border-border bg-background p-2 text-sm" rows={3} maxLength={1000} value={legenda} onChange={e => setLegenda(e.target.value)} placeholder="Olá! Segue o arquivo…" />
         </label>
         <div className="flex flex-wrap items-center gap-2">
-          <input ref={input} type="file" hidden accept="application/pdf,image/jpeg,image/png,image/webp,.docx,.xlsx" onChange={e => setArquivo(e.target.files?.[0] ?? null)} />
-          <Button variant="outline" onClick={() => input.current?.click()}><FileUp className="mr-1 h-4 w-4" /> {arquivo ? "Trocar arquivo" : "Escolher arquivo"}</Button>
+          <BotaoEnvio rotulo={arquivo ? "Trocar arquivo" : "Escolher arquivo"} rotuloEnviado="Escolhido" accept="application/pdf,image/jpeg,image/png,image/webp,.docx,.xlsx" onArquivo={f => { setArquivo(f); return true; }} />
           {arquivo && <span className="text-sm">{arquivo.name} <span className="text-xs text-muted-foreground">({Math.max(1, Math.round(arquivo.size / 1024))} KB)</span></span>}
         </div>
         <Button disabled={!arquivo || digitos.length < 10 || enviando} onClick={enviar}>

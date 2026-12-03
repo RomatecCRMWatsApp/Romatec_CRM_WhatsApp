@@ -1,7 +1,8 @@
-import { useMemo, useRef, useState } from "react";
+import { useMemo, useState } from "react";
+import BotaoEnvio from "@/components/sistema/BotaoEnvio";
 import { useLocation, useRoute } from "wouter";
 import { toast } from "sonner";
-import { CalendarCheck, Copy, FileText, Loader2, Pencil, Plus, ScanLine, Send, Trash2, Upload, Users, X } from "lucide-react";
+import { CalendarCheck, Copy, FileText, Loader2, Pencil, Plus, ScanLine, Send, Trash2, Users, X } from "lucide-react";
 import { trpc } from "@/lib/trpc";
 import PageHeader from "@/components/PageHeader";
 import { Button } from "@/components/ui/button";
@@ -125,7 +126,6 @@ function Detalhe({ id }: { id: number }) {
   const [editando, setEditando] = useState(false);
   const [texto, setTexto] = useState("");
   const [enviandoFolder, setEnviandoFolder] = useState(false);
-  const arquivo = useRef<HTMLInputElement>(null);
   const recarregar = () => utils.convites.invalidate();
   const adicionar = trpc.convites.adicionarConvidados.useMutation({
     onSuccess: x => { toast.success(`${x.adicionados} convidado(s) adicionado(s)${x.repetidos ? ` · ${x.repetidos} repetido(s) ignorado(s)` : ""}`); setTexto(""); recarregar(); },
@@ -140,14 +140,15 @@ function Detalhe({ id }: { id: number }) {
   const removerFolder = trpc.convites.removerFolder.useMutation({ onSuccess: recarregar, onError: e => toast.error(e.message) });
   const lista = useMemo(() => lerLista(texto), [texto]);
 
-  const subirFolder = async (f?: File | null) => {
-    if (!f) return;
+  const subirFolder = async (f?: File | null): Promise<boolean> => {
+    if (!f) return false;
     setEnviandoFolder(true);
     try {
       const j = await fetch(`/api/convites/${id}/folder?nome=${encodeURIComponent(f.name)}`, { method: "POST", body: f, credentials: "include" }).then(x => x.json());
       if (!j.ok) throw new Error(j.error);
       toast.success("Folder anexado"); recarregar();
-    } catch (e: any) { toast.error(e?.message || "Falha ao enviar o folder"); } finally { setEnviandoFolder(false); if (arquivo.current) arquivo.current.value = ""; }
+      return true;
+    } catch (e: any) { toast.error(e?.message || "Falha ao enviar o folder"); return false; } finally { setEnviandoFolder(false); }
   };
 
   if (isLoading) return <div className="p-6"><Loader2 className="h-5 w-5 animate-spin" /></div>;
@@ -184,10 +185,7 @@ function Detalhe({ id }: { id: number }) {
             <div className="flex flex-wrap items-center gap-2 pt-1">
               <span className="text-muted-foreground">Folder:</span>
               {r.folder ? <span className="inline-flex items-center gap-1"><FileText className="h-4 w-4" />{r.folder.nome}</span> : <span className="text-muted-foreground">nenhum</span>}
-              <input ref={arquivo} type="file" accept="image/jpeg,image/png,image/webp,application/pdf" hidden onChange={e => subirFolder(e.target.files?.[0])} />
-              <Button size="sm" variant="outline" disabled={enviandoFolder} onClick={() => arquivo.current?.click()}>
-                {enviandoFolder ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />}{r.folder ? "Trocar" : "Anexar imagem/PDF"}
-              </Button>
+              <BotaoEnvio rotulo={r.folder ? "Trocar" : "Anexar imagem/PDF"} accept="image/jpeg,image/png,image/webp,application/pdf" disabled={enviandoFolder} onArquivo={subirFolder} />
               {r.folder && <Button size="sm" variant="ghost" onClick={() => removerFolder.mutate({ id })}><Trash2 className="h-4 w-4" /></Button>}
             </div>
           )}

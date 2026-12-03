@@ -3,7 +3,8 @@ import { Link } from "wouter";
 import { toast } from "sonner";
 import { trpc } from "@/lib/trpc";
 import { Button } from "@/components/ui/button";
-import { FileUp, Loader2, MessageCircle } from "lucide-react";
+import { Loader2, MessageCircle } from "lucide-react";
+import BotaoEnvio from "@/components/sistema/BotaoEnvio";
 
 const brl = (v: number | null) => (v == null || !Number.isFinite(v) ? "—" : v.toLocaleString("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 0 }));
 const pct = (a: number, b: number) => (b ? `${Math.round((a / b) * 100)}%` : "—");
@@ -51,10 +52,10 @@ export default function LeadsQualificados() {
   const taxasReais = painel.data?.taxas && t && gastoTotal > 0 ? { cpl: gastoTotal / t.leads, ...painel.data.taxas } : null;
   const funil = trpc.campanhasIg.funil.useQuery({ verba: num(verba) || 1, unidades: Math.round(num(unidades)) || 1, mesesMeta: num(meses) || 12, taxas: usarReais ? taxasReais : null });
 
-  const escolher = async (f?: File) => {
-    if (!f) return;
-    if (f.size > 5 * 1024 * 1024) { toast.error("Arquivo grande demais (máx. 5 MB)"); return; }
-    importar.mutate({ csv: await lerArquivo(f), empreendimentoSlug: bj ? "bom-jardims" : null, boasVindas });
+  const escolher = async (f?: File): Promise<boolean> => {
+    if (!f) return false;
+    if (f.size > 5 * 1024 * 1024) { toast.error("Arquivo grande demais (máx. 5 MB)"); return false; }
+    return importar.mutateAsync({ csv: await lerArquivo(f), empreendimentoSlug: bj ? "bom-jardims" : null, boasVindas }).then(() => true, () => false);
   };
 
   return (
@@ -63,10 +64,7 @@ export default function LeadsQualificados() {
         <p className="text-sm font-semibold">Importar leads da Central de Leads (Meta Business Suite)</p>
         <p className="text-xs text-muted-foreground">Enquanto o app da Meta não é aprovado, baixe os leads do formulário (CSV) e importe aqui. O CRM grava as respostas, dá a nota de 0 a 100 e separa em A, B e C. Lead A avisa você no WhatsApp na hora; lead C vai para a nutrição, fora da fila do corretor. Quando o webhook estiver ligado, isso acontece sozinho.</p>
         <div className="flex flex-wrap items-center gap-3">
-          <label className={`inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-lg border border-primary/50 px-3 text-sm text-primary hover:bg-primary/10 ${importar.isPending ? "pointer-events-none opacity-60" : ""}`}>
-            {importar.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <FileUp className="h-4 w-4" />} {importar.isPending ? "Importando…" : "Escolher CSV"}
-            <input type="file" accept=".csv,.tsv,text/csv,text/plain" className="hidden" onChange={e => { escolher(e.target.files?.[0]); e.target.value = ""; }} />
-          </label>
+          <BotaoEnvio rotulo="Escolher CSV" rotuloEnviando="Importando…" rotuloEnviado="Importado" accept=".csv,.tsv,text/csv,text/plain" onArquivo={escolher} />
           <label className="inline-flex items-center gap-2 text-sm"><input type="checkbox" checked={bj} onChange={e => setBj(e.target.checked)} /> Leads do Bom Jardims</label>
           <label className="inline-flex items-center gap-2 text-sm"><input type="checkbox" checked={boasVindas} onChange={e => setBoasVindas(e.target.checked)} /> Mandar a mensagem de boas-vindas no WhatsApp</label>
         </div>

@@ -1,6 +1,7 @@
-import { useRef, useState } from "react";
+import { useState } from "react";
+import BotaoEnvio from "@/components/sistema/BotaoEnvio";
 import { toast } from "sonner";
-import { BookCopy, Eye, FileUp, Loader2, Printer, Send, UserPlus } from "lucide-react";
+import { BookCopy, Eye, Loader2, Printer, Send, UserPlus } from "lucide-react";
 import VisualizadorPdf from "@/components/VisualizadorPdf";
 import { trpc } from "@/lib/trpc";
 import PageHeader from "@/components/PageHeader";
@@ -212,9 +213,8 @@ function Folhas({ t, onMudou }: { t: any; onMudou: () => void }) {
   const [numero, setNumero] = useState<number | null>(null);
   const [referencia, setReferencia] = useState("");
   const [enviando, setEnviando] = useState(false);
-  const input = useRef<HTMLInputElement>(null);
-  const lancar = async (status: "UTILIZADA" | "CANCELADA" | "EXTRAVIADA", arquivo?: File | null) => {
-    if (numero == null) return;
+  const lancar = async (status: "UTILIZADA" | "CANCELADA" | "EXTRAVIADA", arquivo?: File | null): Promise<boolean> => {
+    if (numero == null) return false;
     setEnviando(true);
     try {
       const corretor = t.externoId ? `externoId=${t.externoId}` : `usuarioId=${t.usuarioId}`;
@@ -224,7 +224,8 @@ function Folhas({ t, onMudou }: { t: any; onMudou: () => void }) {
       const j = await r.json().catch(() => ({}));
       if (!r.ok || !j.ok) throw new Error(j.error || "Não foi possível lançar");
       toast.success(`Folha ${numero} lançada`); setNumero(null); setReferencia(""); refetch(); onMudou();
-    } catch (e: any) { toast.error(e?.message || "Falhou"); } finally { setEnviando(false); if (input.current) input.current.value = ""; }
+      return true;
+    } catch (e: any) { toast.error(e?.message || "Falhou"); return false; } finally { setEnviando(false); }
   };
   return (
     <div className="mt-2 space-y-2">
@@ -241,8 +242,8 @@ function Folhas({ t, onMudou }: { t: any; onMudou: () => void }) {
         <div className="flex flex-wrap items-end gap-2 rounded-md bg-secondary/30 p-2">
           <span className="text-sm font-semibold">Folha {numero}</span>
           <label className="text-xs text-muted-foreground">Contrato / cliente / unidade<input className={campo} value={referencia} onChange={e => setReferencia(e.target.value)} placeholder="Ex.: Chácara A01 — Fulano" /></label>
-          <input ref={input} type="file" hidden accept="application/pdf,image/jpeg,image/png,image/webp" onChange={e => lancar("UTILIZADA", e.target.files?.[0])} />
-          <Button size="sm" disabled={!referencia.trim() || enviando} onClick={() => input.current?.click()}>{enviando ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : <FileUp className="mr-1 h-4 w-4" />} Anexar cópia e lançar</Button>
+          <BotaoEnvio rotulo="Anexar cópia e lançar" rotuloEnviando="Lançando…" rotuloEnviado="Lançada" accept="application/pdf,image/jpeg,image/png,image/webp"
+            disabled={!referencia.trim() || enviando} onArquivo={f => lancar("UTILIZADA", f)} />
           <Button size="sm" variant="outline" disabled={enviando} onClick={() => { if (confirm(`Marcar a folha ${numero} como CANCELADA?`)) lancar("CANCELADA"); }}>Cancelada</Button>
           <Button size="sm" variant="ghost" className="text-danger-300" disabled={enviando} onClick={() => { if (confirm(`Marcar a folha ${numero} como EXTRAVIADA?`)) lancar("EXTRAVIADA"); }}>Extraviada</Button>
         </div>

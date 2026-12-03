@@ -12,6 +12,7 @@ import PageHeader from "@/components/PageHeader";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { AcoesPdf } from "@/components/sistema/AcoesPdf";
+import BotaoEnvio from "@/components/sistema/BotaoEnvio";
 
 const POR_PAGINA = 40;
 const COR_STATUS: Record<StatusProspecto, string> = {
@@ -118,11 +119,17 @@ function Importar({ onFim }: { onFim: () => void }) {
     onSuccess: r => { toast.success(`${r.inseridos} importadas · ${r.repetidos} repetidas · ${r.invalidos} sem nome`); onFim(); },
     onError: e => toast.error(e.message),
   });
-  const lerArquivo = (f?: File) => { if (!f) return; const r = new FileReader(); r.onload = () => setCsv(String(r.result ?? "")); r.readAsText(f, "utf-8"); };
+  const lerArquivo = (f?: File) => new Promise<boolean>(ok => {
+    if (!f) { ok(false); return; }
+    const r = new FileReader();
+    r.onload = () => { setCsv(String(r.result ?? "")); ok(true); };
+    r.onerror = () => ok(false);
+    r.readAsText(f, "utf-8");
+  });
   return (
     <div className="space-y-2 rounded-xl border border-border bg-card p-4 text-sm">
       <p className="text-muted-foreground">CSV com cabeçalho. Colunas aceitas: <code>nome, categoria, cidade, uf, telefone, email, site, instagram, endereco, fonte, fonteId</code>. Empresas repetidas ficam de fora.</p>
-      <input type="file" accept=".csv,text/csv" onChange={e => lerArquivo(e.target.files?.[0])} />
+      <BotaoEnvio rotulo="Escolher CSV" rotuloEnviando="Lendo…" rotuloEnviado="Carregado" accept=".csv,text/csv" onArquivo={lerArquivo} />
       <textarea value={csv} onChange={e => setCsv(e.target.value)} rows={5} placeholder="…ou cole o CSV aqui" className="w-full rounded-md border border-border bg-background p-2 font-mono text-xs" />
       <Button disabled={csv.trim().length < 5 || importar.isPending} onClick={() => importar.mutate({ csv })}>
         {importar.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : `Importar ${Math.max(0, csv.trim().split("\n").length - 1)} linhas`}

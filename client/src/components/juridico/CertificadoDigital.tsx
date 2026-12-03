@@ -1,10 +1,11 @@
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { toast } from "sonner";
 import { FileKey2, Loader2, PenTool, ShieldCheck, Trash2, Upload } from "lucide-react";
 import { trpc } from "@/lib/trpc";
 import { Button } from "@/components/ui/button";
 import { AcoesPdf } from "@/components/sistema/AcoesPdf";
 import { SenhaNativa } from "@/components/ui/campo-senha";
+import BotaoEnvio from "@/components/sistema/BotaoEnvio";
 
 const dataBr = (iso: string) => new Date(iso).toLocaleDateString("pt-BR");
 /** Erro sem resposta do servidor (reinício no deploy, queda de rede) vira um aviso legível */
@@ -30,9 +31,8 @@ export function CertificadoDigital() {
   const { data: cert, isLoading } = trpc.certificado.meu.useQuery();
   const [arquivo, setArquivo] = useState<File | null>(null);
   const [senha, setSenha] = useState("");
-  const input = useRef<HTMLInputElement>(null);
   const guardar = trpc.certificado.guardar.useMutation({
-    onSuccess: r => { toast.success(`Certificado guardado: ${r?.titular}`); setArquivo(null); setSenha(""); if (input.current) input.current.value = ""; utils.certificado.meu.invalidate(); },
+    onSuccess: r => { toast.success(`Certificado guardado: ${r?.titular}`); setArquivo(null); setSenha(""); utils.certificado.meu.invalidate(); },
     onError: e => toast.error(erroLegivel(e.message)),
   });
   const remover = trpc.certificado.remover.useMutation({ onSuccess: () => { toast.success("Certificado removido"); utils.certificado.meu.invalidate(); }, onError: e => toast.error(erroLegivel(e.message)) });
@@ -59,10 +59,12 @@ export function CertificadoDigital() {
         </div>
       ) : <p className="text-xs text-warn-300">Nenhum certificado guardado.</p>}
       <div className="grid gap-2 sm:grid-cols-[1fr_200px_auto] sm:items-end">
-        <label className="text-xs text-muted-foreground">{cert ? "Trocar pelo certificado" : "Arquivo do certificado"}
-          <input ref={input} type="file" accept=".pfx,.p12,application/x-pkcs12" className="mt-1 block w-full text-xs file:mr-2 file:rounded-md file:border file:border-border file:bg-background file:px-2 file:py-1 file:text-foreground"
-            onChange={e => setArquivo(e.target.files?.[0] ?? null)} />
-        </label>
+        <div className="min-w-0 text-xs text-muted-foreground">{cert ? "Trocar pelo certificado" : "Arquivo do certificado"}
+          <div className="mt-1 flex min-w-0 items-center gap-2">
+            <BotaoEnvio rotulo="Escolher certificado" rotuloEnviado="Escolhido" accept=".pfx,.p12,application/x-pkcs12" onArquivo={f => { setArquivo(f); return true; }} />
+            {arquivo && <span className="text-xs text-muted-foreground truncate">{arquivo.name}</span>}
+          </div>
+        </div>
         <label className="text-xs text-muted-foreground">Senha do certificado
           <SenhaNativa className={`${campo} mt-1`} value={senha} onChange={e => setSenha(e.target.value)} autoComplete="new-password" name="senha-certificado-icp" />
         </label>
@@ -92,9 +94,12 @@ export function AssinarComCertificado({ documentoId, onAssinado, rotulo = "Assin
       <label className="text-xs text-muted-foreground">Senha do certificado
         <SenhaNativa className={`${campo} mt-1 w-48`} value={senha} onChange={e => setSenha(e.target.value)} autoComplete="new-password" name="senha-certificado-icp" autoFocus />
       </label>
-      <label className="text-xs text-muted-foreground">Outro certificado (opcional, não é guardado)
-        <input type="file" accept=".pfx,.p12,application/x-pkcs12" className="mt-1 block text-xs file:mr-2 file:rounded-md file:border file:border-border file:bg-background file:px-2 file:py-1 file:text-foreground" onChange={e => setArquivo(e.target.files?.[0] ?? null)} />
-      </label>
+      <div className="min-w-0 text-xs text-muted-foreground">Outro certificado (opcional, não é guardado)
+        <div className="mt-1 flex min-w-0 items-center gap-2">
+          <BotaoEnvio rotulo="Escolher certificado" rotuloEnviado="Escolhido" accept=".pfx,.p12,application/x-pkcs12" onArquivo={f => { setArquivo(f); return true; }} />
+          {arquivo && <span className="text-xs text-muted-foreground truncate">{arquivo.name}</span>}
+        </div>
+      </div>
       <Button size="sm" disabled={!senha || assinar.isPending} onClick={async () => assinar.mutate({ id: documentoId, senha, pfxBase64: arquivo ? await base64(arquivo) : null })}>
         {assinar.isPending ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : <PenTool className="mr-1 h-4 w-4" />} Assinar
       </Button>
@@ -114,10 +119,9 @@ export function DocumentosJuridicos({ slug, podeEnviar, admin }: { slug?: string
   const [enviando, setEnviando] = useState(false);
   const [semAutofill, setSemAutofill] = useState(true);
   const excluir = trpc.juridico.excluirDocumento.useMutation({ onSuccess: () => { toast.success("Documento excluído"); recarregar(); }, onError: e => toast.error(erroLegivel(e.message)) });
-  const arq = useRef<HTMLInputElement>(null);
   const recarregar = () => { utils.juridico.documentos.invalidate(); utils.juridico.inadimplencia.invalidate(); };
   const enviar = async () => {
-    const f = arquivoPdf ?? arq.current?.files?.[0];
+    const f = arquivoPdf;
     if (!f) return toast.error("Escolha o arquivo PDF");
     const t = (titulo.trim() || f.name.replace(/\.pdf$/i, "")).trim();
     if (t.length < 3) return toast.error("Dê um título ao documento (mínimo 3 letras)");
@@ -126,7 +130,7 @@ export function DocumentosJuridicos({ slug, podeEnviar, admin }: { slug?: string
       const r = await fetch("/api/juridico/documentos/avulso", { method: "POST", credentials: "include", headers: { "Content-Type": "application/octet-stream", "x-titulo": encodeURIComponent(t), ...(admin && slug ? { "x-slug": encodeURIComponent(slug) } : {}) }, body: f });
       const j = await r.json().catch(() => ({}));
       if (!r.ok || !j.ok) throw new Error(j.error || "Não foi possível enviar");
-      toast.success("Documento enviado — digite a senha do certificado e assine"); setTitulo(""); setArquivoPdf(null); if (arq.current) arq.current.value = "";
+      toast.success("Documento enviado — digite a senha do certificado e assine"); setTitulo(""); setArquivoPdf(null);
       setRecemEnviado(Number(j.id) || null); recarregar();
     } catch (e: any) { toast.error(e.message); } finally { setEnviando(false); }
   };
@@ -138,8 +142,8 @@ export function DocumentosJuridicos({ slug, podeEnviar, admin }: { slug?: string
             <input className={`${campo} mt-1`} value={titulo} onChange={e => setTitulo(e.target.value)} placeholder="Ex.: Ofício ao Cartório do 1.º Ofício — certidão"
               autoComplete="off" name="titulo-documento-juridico" data-lpignore="true" data-1p-ignore readOnly={semAutofill} onFocus={() => setSemAutofill(false)} />
           </label>
-          <input ref={arq} type="file" accept="application/pdf" className="text-xs file:mr-2 file:rounded-md file:border file:border-border file:bg-background file:px-2 file:py-1 file:text-foreground"
-            onChange={e => { const f = e.target.files?.[0] ?? null; setArquivoPdf(f); if (f && !titulo.trim()) setTitulo(f.name.replace(/\.pdf$/i, "").replace(/[_-]+/g, " ").trim()); }} />
+          <BotaoEnvio rotulo="Escolher PDF" rotuloEnviado="Escolhido" accept="application/pdf" onArquivo={f => { setArquivoPdf(f); if (!titulo.trim()) setTitulo(f.name.replace(/\.pdf$/i, "").replace(/[_-]+/g, " ").trim()); return true; }} />
+          {arquivoPdf && <span className="max-w-[200px] text-xs text-muted-foreground truncate">{arquivoPdf.name}</span>}
           <Button size="sm" disabled={enviando || !arquivoPdf} onClick={enviar}>{enviando ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : <Upload className="mr-1 h-4 w-4" />} Enviar para assinar</Button>
           <p className="basis-full text-[11px] text-muted-foreground">Escolha o PDF (o título vem do nome do arquivo e pode ser editado) e toque em Enviar para assinar; em seguida digite a senha do certificado.</p>
         </div>

@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
-import { Check, Download, Eye, ExternalLink, FileUp, Loader2, RefreshCw, Trash2, Upload } from "lucide-react";
+import { Check, Download, Eye, ExternalLink, Loader2, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { trpc } from "@/lib/trpc";
+import BotaoEnvio from "@/components/sistema/BotaoEnvio";
 import { DOCUMENTOS_PESSOAIS, MAX_DOCUMENTO_BYTES, MIMES_DOCUMENTO, ROTULO_DOCUMENTO, type TipoCredencial, type TipoDocumento } from "@shared/cadastro";
 import { Interruptor, classeCampo, dataBr, sel } from "./campos";
 
@@ -131,17 +132,16 @@ export function CredencialCard({ uid, tipo, doc, linkCertidaoPadrao, validadeSug
   const [progresso, setProgresso] = useState<number | null>(null);
   const [sobre, setSobre] = useState(false);
   const [local, setLocal] = useState({ validade: "", numero: "", linkVerificacao: "", linkEmissao: "" });
-  const input = useRef<HTMLInputElement>(null);
   const remover = trpc.cadastro.removerDocumento.useMutation();
   const { agendar, estado } = useAutoSalvar(doc?.id, onMudou);
   useEffect(() => {
     setLocal({ validade: doc?.validade ?? "", numero: doc?.numero ?? "", linkVerificacao: doc?.linkVerificacao ?? "", linkEmissao: doc?.linkEmissao ?? "" });
   }, [doc?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const subir = async (f?: File | null) => {
-    if (!f) return;
+  const subir = async (f?: File | null): Promise<boolean> => {
+    if (!f) return false;
     const p = problemaLocal(f);
-    if (p) { toast.error(p); return; }
+    if (p) { toast.error(p); return false; }
     setProgresso(0);
     try {
       if (doc) await enviar(`/api/usuarios/${uid}/documentos/${doc.id}/arquivo`, "PUT", f, {}, setProgresso);
@@ -151,8 +151,10 @@ export function CredencialCard({ uid, tipo, doc, linkCertidaoPadrao, validadeSug
       }, setProgresso);
       toast.success(`${TEXTO_CRED[tipo].titulo} ${doc ? "trocado(a)" : "enviado(a)"}`);
       onMudou();
+      return true;
     } catch (e: any) {
       toast.error(e.message);
+      return false;
     } finally {
       setProgresso(null);
     }
@@ -171,7 +173,7 @@ export function CredencialCard({ uid, tipo, doc, linkCertidaoPadrao, validadeSug
   return (
     <div className={`rounded-xl border p-3 space-y-2.5 ${sobre ? "border-primary bg-primary/5" : "border-border bg-card"}`}
       onDragOver={e => { e.preventDefault(); setSobre(true); }} onDragLeave={() => setSobre(false)}
-      onDrop={e => { e.preventDefault(); setSobre(false); subir(e.dataTransfer.files?.[0]); }}>
+      onDrop={e => { setSobre(false); if (e.defaultPrevented) return; e.preventDefault(); subir(e.dataTransfer.files?.[0]); }}>
       <div className="flex items-start gap-2">
         <div className="flex-1">
           <p className="text-sm font-semibold">{TEXTO_CRED[tipo].titulo}</p>
@@ -192,7 +194,7 @@ export function CredencialCard({ uid, tipo, doc, linkCertidaoPadrao, validadeSug
             <FaixaValidade d={doc} />
             <div className="flex flex-wrap gap-1.5">
               <Button type="button" size="sm" variant="outline" className="h-7 px-2 text-xs" onClick={() => onVer(doc)}><Eye className="mr-1 h-3 w-3" /> Visualizar</Button>
-              <Button type="button" size="sm" variant="outline" className="h-7 px-2 text-xs" onClick={() => input.current?.click()}><RefreshCw className="mr-1 h-3 w-3" /> Trocar</Button>
+              <BotaoEnvio rotulo="Trocar" rotuloEnviado="Trocado" accept={MIMES_DOCUMENTO.join(",")} onArquivo={subir} disabled={progresso != null} />
               <Button type="button" size="sm" variant="ghost" className="h-7 px-2 text-xs text-danger-300" disabled={remover.isPending}
                 onClick={async () => { if (!confirm(`Remover ${TEXTO_CRED[tipo].titulo}?`)) return; await remover.mutateAsync({ documentoId: doc.id }); onMudou(); }}>
                 <Trash2 className="mr-1 h-3 w-3" /> Remover</Button>
@@ -200,17 +202,15 @@ export function CredencialCard({ uid, tipo, doc, linkCertidaoPadrao, validadeSug
           </div>
         </div>
       ) : (
-        <button type="button" onClick={() => input.current?.click()}
-          className="flex w-full flex-col items-center gap-1 rounded-lg border border-dashed border-border py-5 text-xs text-muted-foreground hover:border-primary hover:text-foreground">
-          <Upload className="h-5 w-5" />
+        <div className="flex w-full flex-col items-center gap-2 rounded-lg border border-dashed border-border py-4 text-xs text-muted-foreground">
+          <BotaoEnvio rotulo="Enviar arquivo" accept={MIMES_DOCUMENTO.join(",")} onArquivo={subir} disabled={progresso != null} />
           Arraste aqui ou clique para enviar (PDF, JPG, PNG ou WEBP, até 10 MB)
-        </button>
+        </div>
       )}
       {progresso != null && <span data-block-idle="true" hidden />}
       {progresso != null && (
         <div className="h-1.5 overflow-hidden rounded-full bg-secondary"><div className="h-full bg-primary transition" style={{ width: `${progresso}%` }} /></div>
       )}
-      <input ref={input} type="file" accept={MIMES_DOCUMENTO.join(",")} hidden onChange={e => { subir(e.target.files?.[0]); e.target.value = ""; }} />
 
       {doc && (
         <div className="grid gap-2 sm:grid-cols-2">
@@ -262,27 +262,29 @@ export function DocumentosPessoais({ uid, docs, temConjuge, versao, onMudou, onV
   const [tipo, setTipo] = useState<TipoDocumento>("cnh");
   const [titular, setTitular] = useState<"usuario" | "conjuge">("usuario");
   const [progresso, setProgresso] = useState<number | null>(null);
-  const input = useRef<HTMLInputElement>(null);
   const remover = trpc.cadastro.removerDocumento.useMutation();
 
-  const subir = async (arquivos: File[]) => {
+  const subir = async (arquivos: File[]): Promise<boolean> => {
+    let enviados = 0;
     for (const f of arquivos) {
       const p = problemaLocal(f);
       if (p) { toast.error(`${f.name}: ${p}`); continue; }
       setProgresso(0);
       try {
         await enviar(`/api/usuarios/${uid}/documentos`, "POST", f, { "X-Tipo": tipo, "X-Titular": temConjuge ? titular : "usuario" }, setProgresso);
+        enviados++;
       } catch (e: any) {
         toast.error(`${f.name}: ${e.message}`);
       }
     }
     setProgresso(null);
     onMudou();
+    return enviados > 0;
   };
 
   return (
     <div className="space-y-2.5"
-      onDragOver={e => e.preventDefault()} onDrop={e => { e.preventDefault(); subir(Array.from(e.dataTransfer.files ?? [])); }}>
+      onDragOver={e => e.preventDefault()} onDrop={e => { if (e.defaultPrevented) return; e.preventDefault(); subir(Array.from(e.dataTransfer.files ?? [])); }}>
       <div className="flex flex-wrap items-end gap-2">
         <label className="flex flex-col gap-1 text-xs text-muted-foreground">Tipo
           <select value={tipo} onChange={e => setTipo(e.target.value as TipoDocumento)} className={`${sel} w-64`}>
@@ -296,8 +298,7 @@ export function DocumentosPessoais({ uid, docs, temConjuge, versao, onMudou, onV
             </select>
           </label>
         )}
-        <Button type="button" variant="outline" onClick={() => input.current?.click()} disabled={progresso != null}><FileUp className="mr-1.5 h-4 w-4" /> Adicionar arquivo(s)</Button>
-        <input ref={input} type="file" multiple accept={MIMES_DOCUMENTO.join(",")} hidden onChange={e => { subir(Array.from(e.target.files ?? [])); e.target.value = ""; }} />
+        <BotaoEnvio rotulo="Adicionar arquivo(s)" multiplo onArquivos={subir} accept={MIMES_DOCUMENTO.join(",")} disabled={progresso != null} />
       </div>
       {progresso != null && <span data-block-idle="true" hidden />}
       {progresso != null && <div className="h-1.5 overflow-hidden rounded-full bg-secondary"><div className="h-full bg-primary transition" style={{ width: `${progresso}%` }} /></div>}

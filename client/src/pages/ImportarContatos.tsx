@@ -3,7 +3,8 @@ import { toast } from "sonner";
 import { trpc } from "@/lib/trpc";
 import PageHeader from "@/components/PageHeader";
 import { Button } from "@/components/ui/button";
-import { AlertTriangle, Bot, FileUp, Loader2, Pause, Play, Send, Trash2, UserPlus } from "lucide-react";
+import BotaoEnvio from "@/components/sistema/BotaoEnvio";
+import { AlertTriangle, Bot, Loader2, Pause, Play, Send, Trash2, UserPlus } from "lucide-react";
 import {
   contatosMarcados, lerArquivoContatos, montarRetomada, MARCADOR_PADRAO, TEXTO_RETOMADA_PADRAO,
   type ContatoMarcado,
@@ -39,15 +40,16 @@ export default function ImportarContatos({ embutido = false }: { embutido?: bool
   });
   const mudarLote = trpc.importacaoContatos.mudarLote.useMutation({ onSuccess: () => fila.refetch(), onError: e => toast.error(e.message) });
 
-  const ler = async (f: File) => {
+  const ler = async (f: File): Promise<boolean> => {
     const texto = await f.text();
     const todos = lerArquivoContatos(texto);
-    if (!todos.length) { toast.error("Não encontrei contatos nesse arquivo. Envie o .vcf ou o .csv exportado do celular ou do Google Contatos."); return; }
+    if (!todos.length) { toast.error("Não encontrei contatos nesse arquivo. Envie o .vcf ou o .csv exportado do celular ou do Google Contatos."); return false; }
     const { contatos, semTelefone } = contatosMarcados(todos, marcador);
     setArquivo({ nome: f.name, total: todos.length, contatos, semTelefone });
     setDesmarcados(new Set());
-    if (contatos.length) previa.mutate({ contatos });
-    else toast.warning(`Nenhum contato termina com "${marcador}" no arquivo`);
+    if (contatos.length) return previa.mutateAsync({ contatos }).then(() => true, () => false);
+    toast.warning(`Nenhum contato termina com "${marcador}" no arquivo`);
+    return true;
   };
 
   const linhas = previa.data?.linhas ?? [];
@@ -79,10 +81,7 @@ export default function ImportarContatos({ embutido = false }: { embutido?: bool
               <span className="mb-1 block text-xs text-muted-foreground">Marcador no fim do nome</span>
               <input value={marcador} onChange={e => setMarcador(e.target.value.toUpperCase())} maxLength={20} className="w-32 rounded-lg border border-border bg-background px-3 py-2 text-sm" />
             </label>
-            <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:opacity-90 focus-within:ring-2 focus-within:ring-primary">
-              <FileUp className="h-4 w-4" /> Escolher arquivo (.vcf ou .csv)
-              <input type="file" accept=".vcf,.vcard,.csv,text/vcard,text/csv" className="sr-only" onChange={e => { const f = e.target.files?.[0]; if (f) ler(f); e.target.value = ""; }} />
-            </label>
+            <BotaoEnvio rotulo="Escolher arquivo (.vcf ou .csv)" rotuloEnviando="Lendo…" rotuloEnviado="Lido" accept=".vcf,.vcard,.csv,text/vcard,text/csv" onArquivo={ler} />
             {arquivo && <p className="text-xs text-muted-foreground">{arquivo.nome}: {arquivo.total} números no arquivo, {arquivo.contatos.length} com “{marcador}”{arquivo.semTelefone.length ? `, ${arquivo.semTelefone.length} sem telefone válido` : ""}</p>}
             {previa.isPending && <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />}
           </div>

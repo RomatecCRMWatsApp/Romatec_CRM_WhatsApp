@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Visualizador360 } from "@/components/Tour360";
 import { CODIGO_LOTE } from "@shared/lotes";
+import BotaoEnvio from "@/components/sistema/BotaoEnvio";
 
 const SLUG = "bom-jardims";
 
@@ -43,7 +44,10 @@ export default function Tours360() {
           <div className="grid gap-2 md:grid-cols-[1fr_140px_1fr_auto]">
             <Input value={titulo} onChange={e => setTitulo(e.target.value)} placeholder="Título (ex.: Vista da frente da chácara)" />
             <Input value={lote} onChange={e => setLote(e.target.value.toUpperCase().slice(0, 3))} placeholder="Chácara (ex.: A05)" />
-            <input type="file" accept="image/jpeg,image/png" onChange={e => setArq(e.target.files?.[0] ?? null)} className="text-xs" />
+            <div className="flex min-w-0 items-center gap-2">
+              <BotaoEnvio rotulo="Escolher foto 360°" rotuloEnviado="Escolhido" accept="image/jpeg,image/png" onArquivo={f => { if (f.size > 30 * 1024 * 1024) { toast.error("Foto maior que 30 MB"); return false; } setArq(f); return true; }} />
+              {arq && <span className="text-xs text-muted-foreground truncate">{arq.name}</span>}
+            </div>
             <Button disabled={!arq || lendo || adicionar.isPending || (!!lote && !CODIGO_LOTE.test(lote))} onClick={enviar}>
               {lendo || adicionar.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="mr-1 h-4 w-4" />} Publicar
             </Button>

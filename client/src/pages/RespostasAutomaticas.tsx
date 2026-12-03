@@ -4,7 +4,8 @@ import { toast } from "sonner";
 import { trpc } from "@/lib/trpc";
 import PageHeader from "@/components/PageHeader";
 import { Button } from "@/components/ui/button";
-import { AlertTriangle, Bot, FileText, Image as ImageIcon, Loader2, OctagonPause, Play, Power, RotateCcw, Save, Send, Upload } from "lucide-react";
+import BotaoEnvio from "@/components/sistema/BotaoEnvio";
+import { AlertTriangle, Bot, FileText, Image as ImageIcon, Loader2, OctagonPause, Play, Power, RotateCcw, Save, Send } from "lucide-react";
 import { MIDIAS, ROTULO_MIDIA, type CodigoMidia } from "@shared/autoresposta";
 
 const VARIAVEIS = "{{nome}} {{corretor}} {{creci}} {{telefone_corretor}} {{disponiveis}} {{lote}} {{link_oferta}} {{area}} {{preco}} {{avista}} {{desconto_avista}} {{entrada}} {{entrada_parcelas}} {{entrada_parcela}} {{entrada_avista}} {{saldo}} {{juros_aa}} {{juros_am}} {{prazo_maior}} {{parcela_maior}} {{total_prazo}} {{p12}} {{p24}} {{p36}} {{p60}} {{p120}} {{tabela_prazos}} {{validade_condicao}} {{link_pagamento}} {{link_mapa3d}} {{link_rota}} {{link_visita}} {{link_rio}} {{link_escritorio}} {{link_contrato}} {{link_retorno}}";
@@ -59,12 +60,12 @@ function EditorTexto({ slug, t, onSalvo }: { slug: string; t: Texto; onSalvo: ()
 function Midia({ slug, m, onSalvo }: { slug: string; m: { codigo: CodigoMidia; rotulo: string; tipo: string | null; url: string | null; nomeArquivo: string | null }; onSalvo: () => void }) {
   const enviar = trpc.autoResposta.enviarMidia.useMutation({ onSuccess: () => { toast.success("Arquivo trocado"); onSalvo(); }, onError: e => toast.error(e.message) });
   const restaurar = trpc.autoResposta.restaurarMidia.useMutation({ onSuccess: () => { toast.success("Arquivo de partida restaurado"); onSalvo(); }, onError: e => toast.error(e.message) });
-  const escolher = async (f: File | undefined) => {
-    if (!f) return;
+  const escolher = async (f: File | undefined): Promise<boolean> => {
+    if (!f) return false;
     const mime = f.type === "application/pdf" ? "application/pdf" : f.type === "image/jpeg" ? "image/jpeg" : f.type === "image/png" ? "image/png" : null;
-    if (!mime) { toast.error("Envie PNG, JPG ou PDF"); return; }
-    if (f.size > (mime === "application/pdf" ? 10 : 5) * 1024 * 1024) { toast.error(`Arquivo grande demais (máx. ${mime === "application/pdf" ? 10 : 5} MB)`); return; }
-    enviar.mutate({ slug, codigo: m.codigo, nomeArquivo: f.name, mime, base64: await paraBase64(f) });
+    if (!mime) { toast.error("Envie PNG, JPG ou PDF"); return false; }
+    if (f.size > (mime === "application/pdf" ? 10 : 5) * 1024 * 1024) { toast.error(`Arquivo grande demais (máx. ${mime === "application/pdf" ? 10 : 5} MB)`); return false; }
+    return enviar.mutateAsync({ slug, codigo: m.codigo, nomeArquivo: f.name, mime, base64: await paraBase64(f) }).then(() => true, () => false);
   };
   const ocupado = enviar.isPending || restaurar.isPending;
   return (
@@ -76,10 +77,7 @@ function Midia({ slug, m, onSalvo }: { slug: string; m: { codigo: CodigoMidia; r
       </div>
       <div className="flex items-center gap-1 p-2 text-xs">
         <span className="flex-1 font-medium">{m.rotulo}</span>
-        <label className={`inline-flex cursor-pointer items-center rounded-md border border-border px-2 py-1 hover:bg-secondary ${ocupado ? "pointer-events-none opacity-50" : ""}`} title="Trocar arquivo">
-          {enviar.isPending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Upload className="h-3.5 w-3.5" />}
-          <input type="file" accept="image/png,image/jpeg,application/pdf" className="hidden" onChange={e => { escolher(e.target.files?.[0]); e.target.value = ""; }} />
-        </label>
+        <BotaoEnvio compacto rotulo="Trocar arquivo" titulo="Trocar arquivo" accept="image/png,image/jpeg,application/pdf" disabled={restaurar.isPending} onArquivo={escolher} />
         <button className="rounded-md px-1.5 py-1 text-muted-foreground hover:text-foreground disabled:opacity-50" disabled={ocupado} title="Voltar ao arquivo de partida" onClick={() => restaurar.mutate({ slug, codigo: m.codigo })}><RotateCcw className="h-3.5 w-3.5" /></button>
       </div>
     </div>

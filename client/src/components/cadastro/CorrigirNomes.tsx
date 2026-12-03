@@ -1,8 +1,9 @@
 import { useState } from "react";
 import { toast } from "sonner";
-import { AlertTriangle, CheckCircle2, FileUp, Loader2, Smartphone } from "lucide-react";
+import { AlertTriangle, CheckCircle2, Loader2, Smartphone } from "lucide-react";
 import { trpc } from "@/lib/trpc";
 import { Button } from "@/components/ui/button";
+import BotaoEnvio from "@/components/sistema/BotaoEnvio";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 
 type Sugestao = { id: number; telefone: string; atual: string; sugerido: string | null; outros: string[]; compativel: boolean; origem: "agenda" | "grafia" | null; certeza: boolean };
@@ -55,15 +56,11 @@ export default function CorrigirNomes({ onAplicado }: { onAplicado: () => void }
             <Button size="sm" disabled={ocupado} onClick={() => zapi.mutate()}>
               {zapi.isPending ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : <Smartphone className="mr-1 h-4 w-4" />} Buscar na agenda do WhatsApp
             </Button>
-            <label className={`inline-flex h-9 cursor-pointer items-center gap-1 rounded-md border border-border px-3 text-sm hover:bg-secondary ${ocupado ? "pointer-events-none opacity-50" : ""}`}>
-              {vcf.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <FileUp className="h-4 w-4" />} Enviar arquivo .vcf
-              <input type="file" accept=".vcf,text/vcard,text/x-vcard" className="hidden" onChange={async e => {
-                const f = e.target.files?.[0]; e.target.value = "";
-                if (!f) return;
-                if (f.size > 14 * 1024 * 1024) { toast.error("Arquivo grande demais (máx. 14 MB)"); return; }
-                vcf.mutate({ texto: await f.text() });
+            <BotaoEnvio rotulo="Enviar arquivo .vcf" accept=".vcf,text/vcard,text/x-vcard" disabled={zapi.isPending}
+              onArquivo={async f => {
+                if (f.size > 14 * 1024 * 1024) { toast.error("Arquivo grande demais (máx. 14 MB)"); return false; }
+                return vcf.mutateAsync({ texto: await f.text() }).then(() => true, () => false);
               }} />
-            </label>
           </div>
           {lista && (
             <div className="space-y-2">

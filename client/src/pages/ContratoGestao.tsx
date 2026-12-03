@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
+import BotaoEnvio from "@/components/sistema/BotaoEnvio";
 import { FilePlus2, FileDown, FileText, Handshake, Loader2, Paperclip, Plus, Receipt, Save, Trash2, X } from "lucide-react";
 import { trpc } from "@/lib/trpc";
 import PageHeader from "@/components/PageHeader";
@@ -193,14 +194,15 @@ function AnexosRecibo({ aporte, onMudou }: { aporte: Aporte; onMudou: () => void
   const erro = (e: { message: string }) => toast.error(e.message);
   const anexar = trpc.gestao.anexarAporte.useMutation({ onSuccess: () => { toast.success("Anexo incluído no recibo"); setDescricao(""); setAberto(false); onMudou(); }, onError: erro });
   const remover = trpc.gestao.removerAnexoAporte.useMutation({ onSuccess: onMudou, onError: erro });
-  const enviar = async (arq: File | undefined) => {
-    if (!arq) return;
+  const enviar = async (arq: File | undefined): Promise<boolean> => {
+    if (!arq) return false;
     const mime = arq.type === "image/jpg" ? "image/jpeg" : arq.type;
-    if (!["application/pdf", "image/png", "image/jpeg"].includes(mime)) return toast.error("Envie PDF, PNG ou JPG.");
-    if (arq.size > MAX_BYTES_ANEXO_APORTE) return toast.error("Arquivo maior que 10 MB.");
+    if (!["application/pdf", "image/png", "image/jpeg"].includes(mime)) { toast.error("Envie PDF, PNG ou JPG."); return false; }
+    if (arq.size > MAX_BYTES_ANEXO_APORTE) { toast.error("Arquivo maior que 10 MB."); return false; }
     try {
-      anexar.mutate({ slug: SLUG, id: aporte.id, anexo: { tipo, nome: arq.name.slice(0, 160), mime: mime as "application/pdf" | "image/png" | "image/jpeg", conteudoBase64: await lerBase64(arq), descricao } });
-    } catch (e) { erro(e as Error); }
+      const conteudoBase64 = await lerBase64(arq);
+      return await anexar.mutateAsync({ slug: SLUG, id: aporte.id, anexo: { tipo, nome: arq.name.slice(0, 160), mime: mime as "application/pdf" | "image/png" | "image/jpeg", conteudoBase64, descricao } }).then(() => true, () => false);
+    } catch (e) { erro(e as Error); return false; }
   };
   return (
     <div className="mt-1 space-y-1">
@@ -223,10 +225,7 @@ function AnexosRecibo({ aporte, onMudou }: { aporte: Aporte; onMudou: () => void
           </select>
           <Input aria-label="Descrição do anexo" className="h-8 w-56 text-xs" value={descricao} onChange={e => setDescricao(e.target.value)} maxLength={200}
             placeholder={tipo === "comprovante" ? "ex.: PIX C6 Bank de 10/11, 13:03" : "ex.: boletim de horas da máquina"} />
-          <label className="inline-flex cursor-pointer items-center gap-1 rounded-md border border-border px-2 py-1 text-xs hover:bg-muted focus-within:outline focus-within:outline-2">
-            {anexar.isPending ? <Loader2 className="h-3 w-3 animate-spin" /> : <FilePlus2 className="h-3 w-3" />} Escolher arquivo (PDF, PNG, JPG)
-            <input type="file" className="sr-only" accept="application/pdf,image/png,image/jpeg" disabled={anexar.isPending} onChange={e => { void enviar(e.target.files?.[0]); e.target.value = ""; }} />
-          </label>
+          <BotaoEnvio rotulo="Escolher arquivo (PDF, PNG, JPG)" accept="application/pdf,image/png,image/jpeg" disabled={anexar.isPending} onArquivo={enviar} />
           <button type="button" className="text-xs text-muted-foreground hover:underline" onClick={() => setAberto(false)}>cancelar</button>
         </div>
       )}

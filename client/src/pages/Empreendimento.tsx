@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useLocation, useRoute } from "wouter";
 import { toast } from "sonner";
 import { trpc } from "@/lib/trpc";
@@ -15,7 +15,8 @@ import PainelLote, { type LotePainel } from "@/components/empreendimento/PainelL
 import Simulador from "@/components/empreendimento/Simulador";
 import { GerarPasseio, ListaPasseios } from "@/components/passeio/GerarPasseio";
 import { COR_SITUACAO, ROTULO_SITUACAO, SITUACOES_LOTE, VENDIDOS, type SituacaoLote } from "@shared/lotes";
-import { AlertTriangle, Download, FileText, Map as MapIcon, Printer, Trash2, Upload } from "lucide-react";
+import { AlertTriangle, Download, FileText, Map as MapIcon, Printer, Trash2 } from "lucide-react";
+import BotaoEnvio from "@/components/sistema/BotaoEnvio";
 
 const CATEGORIAS: Record<string, string> = CATEGORIAS_ARQUIVO_EMPREENDIMENTO;
 const brl = (v: number | null | undefined) => (v == null ? "—" : v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" }));
@@ -43,7 +44,6 @@ function Registro({ slug, emp, admin, onMudou }: { slug: string; emp: any; admin
 }
 
 function Arquivos({ slug, arquivos, admin, onMudou }: { slug: string; arquivos: any[]; admin: boolean; onMudou: () => void }) {
-  const ref = useRef<HTMLInputElement>(null);
   const [categoria, setCategoria] = useState("outro");
   const [enviando, setEnviando] = useState(false);
   const [dxf, setDxf] = useState<number | null>(null);
@@ -56,9 +56,10 @@ function Arquivos({ slug, arquivos, admin, onMudou }: { slug: string; arquivos: 
     onError: e => toast.error(e.message),
   });
 
-  const enviar = async (files: FileList | null) => {
-    if (!files?.length) return;
+  const enviar = async (files: FileList | File[] | null): Promise<boolean> => {
+    if (!files?.length) return false;
     setEnviando(true);
+    let falhas = 0;
     try {
       for (const f of Array.from(files)) {
         const r = await fetch(`/api/empreendimentos/${slug}/arquivos`, {
@@ -67,13 +68,13 @@ function Arquivos({ slug, arquivos, admin, onMudou }: { slug: string; arquivos: 
           body: await f.arrayBuffer(),
         });
         const j = await r.json().catch(() => ({}));
-        if (!r.ok || !j.success) toast.error(`${f.name}: ${j.error || "falha no envio"}`);
+        if (!r.ok || !j.success) { falhas++; toast.error(`${f.name}: ${j.error || "falha no envio"}`); }
         else toast.success(`${f.name} enviado`);
       }
       onMudou();
-    } finally {
+      return falhas === 0;
+    } catch { return false; } finally {
       setEnviando(false);
-      if (ref.current) ref.current.value = "";
     }
   };
 
@@ -85,8 +86,7 @@ function Arquivos({ slug, arquivos, admin, onMudou }: { slug: string; arquivos: 
             {Object.entries(CATEGORIAS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
           </select>
         </label>
-        <input ref={ref} type="file" multiple className="hidden" onChange={e => enviar(e.target.files)} />
-        <Button onClick={() => ref.current?.click()} disabled={enviando}><Upload className="mr-1.5 h-4 w-4" /> {enviando ? "Enviando…" : "Enviar arquivos"}</Button>
+        <BotaoEnvio multiplo rotulo="Enviar arquivos" disabled={enviando} onArquivos={enviar} />
         <p className="text-[11px] text-muted-foreground basis-full">Até 20 MB por arquivo. Ficam guardados no CRM e só abrem com login (o empreendedor não vê esta aba).</p>
         <p className="text-[11px] text-muted-foreground basis-full">"Documento de origem" (matrícula, CCIR, ITR, mapas e memoriais da certificação SIGEF): entra em todo contrato gerado como Anexo IX, em PDF. {origem ? `${origem} documento(s) de origem cadastrado(s).` : "Nenhum documento de origem ainda — o Anexo IX sai como \"a anexar\"."}</p>
       </div>

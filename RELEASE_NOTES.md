@@ -3,6 +3,20 @@
 Cada versão nova vai no TOPO. Depois rode `npm run release` (valida e atualiza o package.json);
 ao subir, o servidor grava a versão no banco e todos recebem o aviso "Novidades da versão".
 
+## 1.230.0 — 2026-12-03
+tipo: minor
+obrigatoria: nao
+titulo: Botão de envio animado em todas as telas
+publico: admin
+
+### Novo
+- O botão de envio com arrastar e soltar e a animação do arquivo agora está em todo o CRM, não só em contratos, despesas e comissões.
+- Telas novas: importar contatos (.vcf/.csv), CSV de leads, corrigir nomes (.vcf), credenciais e documentos pessoais, talonários, respostas automáticas, contrato de gestão, folder do convite, áudio da reunião, arquivos do empreendimento, materiais, certificado digital, Tours 360, prospecção B2B e envio de arquivo pelo WhatsApp.
+- Onde aceita vários arquivos (empreendimento, materiais, documentos pessoais), dá para arrastar vários de uma vez.
+
+### Avisos
+- Telas com câmera ou recorte de foto (foto de perfil, carteirinhas, fotos do Tour 3D, relatório fotográfico) e a galeria de imóveis continuam como estavam.
+
 ## 1.229.1 — 2026-12-03
 tipo: patch
 obrigatoria: nao
