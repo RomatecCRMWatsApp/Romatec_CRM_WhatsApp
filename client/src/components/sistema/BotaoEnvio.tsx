@@ -39,13 +39,13 @@ export default function BotaoEnvio({ onArquivo, onArquivos, multiplo, rotulo, ro
     if (!calmo) {
       const r = caixa.current?.getBoundingClientRect();
       const x = de && r ? de.x - (r.left + r.width / 2) : 0;
-      const y = de && r ? de.y - (r.top + r.height / 2) : -46;
+      const y = de && r ? de.y - (r.top + r.height / 2) : -72;
       setLargura(botao.current?.offsetWidth ?? 120);
       setFolha({ x, y, k: Date.now() });
     }
     try {
       // tempo mínimo para a animação aparecer mesmo quando o envio é instantâneo
-      const [ok] = await Promise.all([multiplo && onArquivos ? onArquivos(fs) : onArquivo?.(f), calmo ? null : espera(2300)]);
+      const [ok] = await Promise.all([multiplo && onArquivos ? onArquivos(fs) : onArquivo?.(f), calmo ? null : espera(3100)]);
       setEstado(ok === false ? "erro" : "enviado");
       voltar(ok === false ? 3500 : 2800);
     } catch { setEstado("erro"); voltar(3500); }
@@ -68,11 +68,11 @@ export default function BotaoEnvio({ onArquivo, onArquivos, multiplo, rotulo, ro
       {/* a folha do arquivo sendo puxada para dentro do botão */}
       <AnimatePresence>
         {folha && (
-          <motion.span key={folha.k} aria-hidden className="pointer-events-none absolute left-1/2 top-1/2 z-20 -ml-3 -mt-3 text-primary drop-shadow"
+          <motion.span key={folha.k} aria-hidden className="pointer-events-none absolute left-1/2 top-1/2 z-20 -ml-5 -mt-5 text-primary drop-shadow-lg"
             initial={{ x: folha.x, y: folha.y, scale: 1.25, rotate: -12, opacity: 0 }}
-            animate={{ x: [folha.x, folha.x * 0.4, compacto ? 0 : -(largura / 2) + 22], y: [folha.y, folha.y * 0.5 - 8, 0], scale: [1.25, 1, 0.2], rotate: [-12, 6, 0], opacity: [0, 1, 0] }}
-            transition={{ duration: 0.6, ease: [0.5, 0, 0.75, 0], times: [0, 0.45, 1] }}>
-            <FileText className="h-6 w-6 fill-background" />
+            animate={{ x: [folha.x, folha.x * 0.4, compacto ? 0 : -(largura / 2) + 22], y: [folha.y, folha.y * 0.5 - 8, 0], scale: [1.15, 1, 0.12], rotate: [-12, 6, 0], opacity: [0, 1, 0] }}
+            transition={{ duration: 1, ease: [0.5, 0, 0.75, 0], times: [0, 0.45, 1] }}>
+            <FileText className="h-10 w-10 fill-background" strokeWidth={1.6} />
           </motion.span>
         )}
       </AnimatePresence>
@@ -90,16 +90,16 @@ export default function BotaoEnvio({ onArquivo, onArquivos, multiplo, rotulo, ro
         {/* a bolha joga a folha para o outro lado; ao chegar, o verde vem preenchendo até o envio terminar */}
         <AnimatePresence>
           {atual === "enviando" && !calmo && folha && (
-            <motion.span key={`viagem-${folha.k}`} aria-hidden className="absolute left-2 top-1/2 z-10 -mt-2 text-primary"
+            <motion.span key={`viagem-${folha.k}`} aria-hidden className="absolute left-2 top-1/2 z-10 -mt-2.5 text-primary"
               initial={{ x: 0, opacity: 0, rotate: 0 }} animate={{ x: [0, largura - 30], y: [0, -7, 0], opacity: [0, 1, 1, 0], rotate: [0, 200, 360] }}
-              transition={{ duration: 0.65, delay: 0.55, ease: "easeInOut", times: [0, 0.5, 1] }}>
-              <FileText className="h-4 w-4" />
+              transition={{ duration: 0.85, delay: 0.95, ease: "easeInOut", times: [0, 0.5, 1] }}>
+              <FileText className="h-5 w-5" />
             </motion.span>
           )}
           {atual === "enviando" && !calmo && (
             <motion.span key="barra" aria-hidden className="absolute inset-y-0 left-0 bg-ok-600/80"
               initial={{ width: "0%" }} animate={{ width: "94%" }} exit={{ width: "100%", opacity: 0 }}
-              transition={{ width: { duration: 2.2, ease: [0.2, 0.6, 0.3, 1], delay: 1.15 }, opacity: { duration: 0.3, delay: 0.15 } }} />
+              transition={{ width: { duration: 2.2, ease: [0.2, 0.6, 0.3, 1], delay: 1.75 }, opacity: { duration: 0.3, delay: 0.15 } }} />
           )}
         </AnimatePresence>
         <AnimatePresence mode="popLayout" initial={false}>

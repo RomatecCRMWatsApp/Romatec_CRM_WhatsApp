@@ -3,6 +3,18 @@
 Cada versão nova vai no TOPO. Depois rode `npm run release` (valida e atualiza o package.json);
 ao subir, o servidor grava a versão no banco e todos recebem o aviso "Novidades da versão".
 
+## 1.230.1 — 2026-12-03
+tipo: patch
+obrigatoria: nao
+titulo: Botão de envio: folha maior e importação de contatos sem pulo
+publico: admin
+
+### Melhorias
+- A folha do arquivo ficou maior e a viagem até a bolha ficou mais lenta: dá para ver o arquivo sendo puxado para dentro do botão, também no celular.
+
+### Correções
+- Importar contatos: ao escolher um arquivo novo, a lista "Confira os contatos" não some mais enquanto o arquivo é lido. A lista anterior fica na tela até a nova chegar.
+
 ## 1.230.0 — 2026-12-03
 tipo: minor
 obrigatoria: nao

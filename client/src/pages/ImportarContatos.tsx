@@ -29,12 +29,14 @@ export default function ImportarContatos({ embutido = false }: { embutido?: bool
   const [incluirExistentes, setIncluirExistentes] = useState(false);
   const [desmarcados, setDesmarcados] = useState<Set<string>>(new Set());
 
-  const previa = trpc.importacaoContatos.previa.useMutation({ onError: e => toast.error(e.message) });
+  // a última prévia fica na tela enquanto o arquivo novo é lido (sem a lista sumir e voltar)
+  const [ultimaPrevia, setUltimaPrevia] = useState<{ linhas: any[] } | null>(null);
+  const previa = trpc.importacaoContatos.previa.useMutation({ onSuccess: d => setUltimaPrevia(d), onError: e => toast.error(e.message) });
   const fila = trpc.importacaoContatos.fila.useQuery(undefined, { refetchInterval: 30_000 });
   const importar = trpc.importacaoContatos.importar.useMutation({
     onSuccess: r => {
       toast.success(`${r.criados} leads criados, ${r.enfileirados} na fila de retomada${r.previsao ? ` (${r.previsao})` : ""}`);
-      setArquivo(null); previa.reset(); setDesmarcados(new Set()); fila.refetch();
+      setArquivo(null); previa.reset(); setUltimaPrevia(null); setDesmarcados(new Set()); fila.refetch();
     },
     onError: e => toast.error(e.message),
   });
@@ -48,11 +50,12 @@ export default function ImportarContatos({ embutido = false }: { embutido?: bool
     setArquivo({ nome: f.name, total: todos.length, contatos, semTelefone });
     setDesmarcados(new Set());
     if (contatos.length) return previa.mutateAsync({ contatos }).then(() => true, () => false);
+    setUltimaPrevia(null);
     toast.warning(`Nenhum contato termina com "${marcador}" no arquivo`);
     return true;
   };
 
-  const linhas = previa.data?.linhas ?? [];
+  const linhas = (previa.data ?? ultimaPrevia)?.linhas ?? [];
   const elegivel = (l: (typeof linhas)[number]) => l.situacao === "novo" || (l.situacao === "ja_no_crm" && incluirExistentes);
   const selecionados = useMemo(() => linhas.filter(l => elegivel(l) && !desmarcados.has(l.telefone)), [linhas, desmarcados, incluirExistentes]);
   const exemplo = montarRetomada(modelo, selecionados[0]?.nome ?? "Maria");
