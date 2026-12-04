@@ -80,6 +80,19 @@ async function mandarMidia(tipo: string, fone: string, c: any, opts: any) {
   return W.enviarAudioCloud(fone, { base64: c.arquivoBase64, mime: c.mime }, opts);
 }
 
+/**
+ * Aviso que vai no modelo aprovado quando a mídia fica esperando a janela de 24 h.
+ * Só a 1ª linha da legenda (saudação): a legenda inteira (ex.: dossiê da ZAYRA, ~1.000 caracteres) dentro do modelo
+ * passava do limite de 1.024 caracteres do corpo e a Meta recusava com "Generic user error" (135000). A legenda
+ * completa continua indo junto com o arquivo quando a pessoa responder.
+ */
+export function avisoPendente(tipo: string, nomeArquivo?: string, legenda?: string): string {
+  const oQue = tipo === 'audio' ? 'um áudio' : tipo === 'imagem' ? 'uma imagem' : `o documento ${String(nomeArquivo ?? '').slice(0, 80)}`;
+  let saudacao = String(legenda ?? '').split(/\r?\n/).map(l => l.trim()).find(Boolean) ?? '';
+  if (saudacao.length > 160) saudacao = `${saudacao.slice(0, 157).trimEnd()}…`;
+  return `${saudacao ? `${saudacao} ` : ''}Temos ${oQue} para você. Responda esta mensagem (pode ser um "ok") para receber.`;
+}
+
 /** Envia pelo número oficial com as regras do CRM; devolve como saiu */
 export async function enviar(origem: Origem, p: PedidoEnvio): Promise<{ ok: true; via: 'texto' | 'modelo' | 'midia' | 'pendente'; waId: string }> {
   const { fone, tipo } = validar(p);
@@ -96,8 +109,7 @@ export async function enviar(origem: Origem, p: PedidoEnvio): Promise<{ ok: true
     // Fora da janela: avisa pelo modelo e guarda a mídia para quando a pessoa responder
     const d: any = await getDb();
     if (!d) throw new GatewayErro('Banco indisponível', 503);
-    const oQue = tipo === 'audio' ? 'um áudio' : tipo === 'imagem' ? 'uma imagem' : `o documento ${p.nomeArquivo}`;
-    const waId = await W.enviarTextoCloud(fone, `${p.legenda ? `${p.legenda} ` : ''}Temos ${oQue} para você. Responda esta mensagem (pode ser um "ok") para receber.`, opts);
+    const waId = await W.enviarTextoCloud(fone, avisoPendente(tipo, p.nomeArquivo, p.legenda), opts);
     await d.insert(whatsappPendentes).values({ chave: W.chaveJanela(fone), telefone: fone, origem, tipo,
       conteudoJson: JSON.stringify({ arquivoBase64: p.arquivoBase64, mime: p.mime, nomeArquivo: p.nomeArquivo, legenda: p.legenda }), referencia: p.referencia ?? null, criadoEm: new Date() });
     return { ok: true, via: 'pendente', waId };

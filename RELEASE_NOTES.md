@@ -3,6 +3,15 @@
 Cada versão nova vai no TOPO. Depois rode `npm run release` (valida e atualiza o package.json);
 ao subir, o servidor grava a versão no banco e todos recebem o aviso "Novidades da versão".
 
+## 1.230.4 — 2026-12-04
+tipo: patch
+obrigatoria: nao
+titulo: Dossiê da ZAYRA chega a quem não conversou nas últimas 24 h
+publico: admin
+
+### Correções
+- Ponte do WhatsApp oficial: quando a ZAYRA manda um arquivo (ex.: dossiê do PA) para quem não escreveu nas últimas 24 h, a Meta recusava com "Generic user error", porque o texto inteiro do dossiê ia dentro do modelo aprovado e passava do limite de 1.024 caracteres. Agora vai um aviso curto ("Olá, Fulano! … Temos o documento … Responda esta mensagem para receber") e, quando a pessoa responde, o PDF chega com o texto completo.
+
 ## 1.230.3 — 2026-12-04
 tipo: patch
 obrigatoria: nao
