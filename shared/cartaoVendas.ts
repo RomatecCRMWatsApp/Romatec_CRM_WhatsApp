@@ -83,6 +83,13 @@ export function formatarCreci(creci: string | null | undefined, uf: string | nul
  * Cartão a partir do cadastro. Sem telefone ou e-mail, usa o que houver; o administrador sem telefone
  * cadastrado herda os contatos padrão (mesmos números de hoje).
  */
+/** E-mails pessoais do escritório que não devem aparecer para o cliente: no lugar, o e-mail de vendas do domínio */
+const EMAILS_INTERNOS = ['romateccrm@gmail.com'];
+export function emailPublico(email: string | null | undefined): string {
+  const e = String(email ?? '').trim();
+  return EMAILS_INTERNOS.includes(e.toLowerCase()) ? (CARTAO_PADRAO.email ?? e) : e;
+}
+
 export function cartaoDe(u: UsuarioCartao, perfil: string | null | undefined): CartaoVendas {
   const tel = formatarTelefone(u.telefone);
   const admin = perfil === 'admin';
@@ -92,7 +99,7 @@ export function cartaoDe(u: UsuarioCartao, perfil: string | null | undefined): C
     creci: formatarCreci(u.creci, u.creciUf),
     telefones,
     whatsapp: telefoneWhatsApp(u.telefone) ?? (admin ? CARTAO_PADRAO.whatsapp : null),
-    email: String(u.email ?? '').trim() || (admin ? CARTAO_PADRAO.email : null),
+    email: emailPublico(u.email) || (admin ? CARTAO_PADRAO.email : null),
     fotoUrl: String(u.fotoUrl ?? '').trim() || null,
     papel: perfil === 'secretario' ? 'Atendimento' : 'Corretor(a)',
     instagram: normalizarInstagram(u.instagram) ?? INSTAGRAM_PADRAO,

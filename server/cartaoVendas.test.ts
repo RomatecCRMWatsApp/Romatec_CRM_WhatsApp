@@ -85,3 +85,12 @@ describe('Instagram nas peças', () => {
     expect(CARTAO_PADRAO.instagram).toBe('avalieimob');
   });
 });
+
+describe('e-mail público do cartão', () => {
+  it('troca o Gmail do escritório pelo vendas@ do domínio e mantém o e-mail próprio do corretor', async () => {
+    const { emailPublico, cartaoDe } = await import('../shared/cartaoVendas');
+    expect(emailPublico('RomatecCRM@gmail.com')).toBe('vendas@romateccrm.com');
+    expect(emailPublico('maria.corretora@gmail.com')).toBe('maria.corretora@gmail.com');
+    expect(cartaoDe({ name: 'José', email: 'romateccrm@gmail.com' } as any, 'admin').email).toBe('vendas@romateccrm.com');
+  });
+});

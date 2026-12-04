@@ -3,6 +3,17 @@
 Cada versão nova vai no TOPO. Depois rode `npm run release` (valida e atualiza o package.json);
 ao subir, o servidor grava a versão no banco e todos recebem o aviso "Novidades da versão".
 
+## 1.230.3 — 2026-12-04
+tipo: patch
+obrigatoria: nao
+titulo: Cartão do corretor com vendas@romateccrm.com
+publico: admin
+
+### Melhorias
+- O cartão de vendas (assinatura nas mensagens, tabelas e simulações enviadas ao cliente) não mostra mais o Gmail do escritório: no lugar aparece vendas@romateccrm.com.
+- Corretores que têm e-mail próprio cadastrado continuam com o e-mail deles.
+- Nos contratos não muda nada: lá só aparecem os e-mails da vendedora e do comprador, do cadastro de cada um.
+
 ## 1.230.2 — 2026-12-04
 tipo: patch
 obrigatoria: nao
