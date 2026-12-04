@@ -28,7 +28,7 @@ const DEFAULT_LINKS: FooterLink[] = [
 export const ROMATEC_CONTACT = {
   whatsappLabel: "(99) 9 9181-1246",
   whatsappHref: "https://wa.me/5599991811246",
-  email: "contato@consultoriaromatec.com.br",
+  email: "contato@romateccrm.com",
   site: "https://www.romatecavalieimob.com.br/",
   siteRotulo: "romatecavalieimob.com.br",
   endereco1: "Rua São Raimundo, n.º 10, Centro",

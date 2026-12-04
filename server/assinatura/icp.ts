@@ -114,7 +114,7 @@ export async function assinarICP(pdf: Buffer, pfx: Buffer, senha: string, o: { m
   try {
     if (o.selo) pdf = await comSelo(pdf, o.selo);
     const placeholder = (buf: Buffer) => plainAddPlaceholder({
-      pdfBuffer: buf, reason: o.motivo, contactInfo: o.contato ?? 'romateccrm@gmail.com', name: o.nome, location: o.local ?? 'Açailândia/MA',
+      pdfBuffer: buf, reason: o.motivo, contactInfo: o.contato ?? 'contato@romateccrm.com', name: o.nome, location: o.local ?? 'Açailândia/MA',
       signatureLength: 16384,
     });
     let base = pdf;

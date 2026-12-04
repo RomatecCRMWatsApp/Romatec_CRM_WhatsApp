@@ -8,7 +8,7 @@ export const ROTA_PRIVACIDADE = '/privacidade';
 export const TITULO_PRIVACIDADE = 'Política de privacidade — Romatec Consultoria Total';
 export const DESCRICAO_PRIVACIDADE = 'Como a Romatec Consultoria Total coleta, usa, guarda e protege os seus dados pessoais, e como exercer os seus direitos pela LGPD (Lei n.º 13.709/2018).';
 export const ATUALIZADA_EM = '27/11/2026';
-export const EMAIL_PRIVACIDADE = 'contato@consultoriaromatec.com.br';
+export const EMAIL_PRIVACIDADE = 'contato@romateccrm.com';
 export const WHATSAPP_PRIVACIDADE = CONTATOS_ESCRITORIO.jose.whatsapp;
 
 export interface SecaoPrivacidade { titulo: string; paragrafos?: string[]; itens?: string[] }

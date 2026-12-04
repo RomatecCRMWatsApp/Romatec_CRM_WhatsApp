@@ -47,7 +47,7 @@ export const linkInstagram = (usuario: string) => `https://www.instagram.com/${u
 /** Contato padrão (fallback sem cadastro): o corretor responsável da Romatec */
 export const CARTAO_PADRAO: CartaoVendas = {
   nome: 'José Romário', creci: 'CRECI/MA F-4.705', telefones: ['(99) 9 9181-1246', '(99) 9 9206-2871'], whatsapp: '5599991811246',
-  email: 'romateccrm@gmail.com', fotoUrl: null, papel: 'Corretor', instagram: INSTAGRAM_PADRAO,
+  email: 'vendas@romateccrm.com', fotoUrl: null, papel: 'Corretor', instagram: INSTAGRAM_PADRAO,
 };
 
 /** De quem são os dados do material: do próprio usuário ou do administrador */

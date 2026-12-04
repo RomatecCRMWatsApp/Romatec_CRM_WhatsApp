@@ -59,13 +59,13 @@ export function listingXml(a: Anuncio): string {
     `<Location displayAddress="Neighborhood"><Country abbreviation="BR">Brasil</Country><State abbreviation="${esc(a.uf)}">${esc(a.uf)}</State>` +
     `<City>${esc(a.cidade)}</City>${a.bairro ? `<Neighborhood>${esc(a.bairro)}</Neighborhood>` : ''}${a.endereco ? `<Address>${esc(a.endereco)}</Address>` : ''}` +
     `${a.cep ? `<PostalCode>${esc(a.cep.replace(/\D/g, ''))}</PostalCode>` : ''}${a.lat != null && a.lon != null ? `<Latitude>${a.lat}</Latitude><Longitude>${a.lon}</Longitude>` : ''}</Location>` +
-    `<ContactInfo><Name>Romatec Consultoria Total (CRECI J-1234)</Name><Email>romateccrm@gmail.com</Email><Website>${esc(urlPublica())}</Website><Telephone>(99) 99181-1246</Telephone></ContactInfo></Listing>`;
+    `<ContactInfo><Name>Romatec Consultoria Total (CRECI J-1234)</Name><Email>vendas@romateccrm.com</Email><Website>${esc(urlPublica())}</Website><Telephone>(99) 99181-1246</Telephone></ContactInfo></Listing>`;
 }
 
 export function feedXml(anuncios: Anuncio[], agora = new Date()): string {
   return `<?xml version="1.0" encoding="UTF-8"?>\n<ListingDataFeed xmlns="http://www.vivareal.com/schemas/1.0/VRSync" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" ` +
     `xsi:schemaLocation="http://www.vivareal.com/schemas/1.0/VRSync http://xml.vivareal.com/vrsync.xsd">` +
-    `<Header><Provider>Romatec CRM</Provider><Email>romateccrm@gmail.com</Email><ContactName>José Romário — CRECI/MA F-4.705</ContactName>` +
+    `<Header><Provider>Romatec CRM</Provider><Email>contato@romateccrm.com</Email><ContactName>José Romário — CRECI/MA F-4.705</ContactName>` +
     `<PublishDate>${agora.toISOString().slice(0, 19)}</PublishDate><Telephone>(99) 99181-1246</Telephone></Header>` +
     `<Listings>${anuncios.map(listingXml).join('')}</Listings></ListingDataFeed>`;
 }

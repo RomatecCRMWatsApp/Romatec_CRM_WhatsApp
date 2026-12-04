@@ -3,6 +3,18 @@
 Cada versão nova vai no TOPO. Depois rode `npm run release` (valida e atualiza o package.json);
 ao subir, o servidor grava a versão no banco e todos recebem o aviso "Novidades da versão".
 
+## 1.230.2 — 2026-12-04
+tipo: patch
+obrigatoria: nao
+titulo: E-mails do domínio romateccrm.com nos documentos
+publico: admin
+
+### Melhorias
+- Os e-mails da empresa agora são do domínio próprio, e todos chegam no Gmail do escritório:
+  - carnês, cobranças e documentos financeiros mostram financeiro@romateccrm.com;
+  - anúncios enviados aos portais de imóveis e o cartão de visita do corretor (quando o corretor não cadastrou o dele) mostram vendas@romateccrm.com;
+  - rodapé do sistema, página de privacidade (LGPD) e contato da assinatura digital mostram contato@romateccrm.com.
+
 ## 1.230.1 — 2026-12-03
 tipo: patch
 obrigatoria: nao
