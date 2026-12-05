@@ -9,6 +9,7 @@ import { trpc } from "@/lib/trpc";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Switch } from "@/components/ui/switch";
+import BotaoSegurar from "@/components/sistema/BotaoSegurar";
 
 export default function ResumoDiarioConfig() {
   const utils = trpc.useUtils();
@@ -42,10 +43,9 @@ export default function ResumoDiarioConfig() {
         </label>
         <div className="flex flex-wrap gap-2">
           <Button variant="outline" size="sm" onClick={() => setVerPrevia(v => !v)}><Eye className="mr-1.5 h-4 w-4" /> {verPrevia ? "Esconder a prévia" : "Ver a prévia"}</Button>
-          <Button size="sm" className="bg-ok-600 text-white hover:bg-ok-700" disabled={enviar.isPending}
-            onClick={() => { if (confirm("Enviar a página da manhã de hoje agora para o seu WhatsApp?")) enviar.mutate(); }}>
-            {enviar.isPending ? <Loader2 className="mr-1.5 h-4 w-4 animate-spin motion-reduce:animate-none" /> : <Send className="mr-1.5 h-4 w-4" />} Enviar agora
-          </Button>
+          <BotaoSegurar perigo={false} icone={<Send className="h-4 w-4" aria-hidden />} rotulo="Enviar agora" rotuloFeito="Enviado"
+            titulo="Enviar a página da manhã de hoje agora para o seu WhatsApp" disabled={enviar.isPending}
+            onConfirmar={() => enviar.mutateAsync().then(() => true, () => false)} />
         </div>
         {verPrevia && (
           previa.isLoading ? <p className="flex items-center gap-2 text-sm text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin motion-reduce:animate-none" /> Montando…</p>

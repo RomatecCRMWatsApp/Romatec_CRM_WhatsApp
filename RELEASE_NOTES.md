@@ -3,6 +3,22 @@
 Cada versão nova vai no TOPO. Depois rode `npm run release` (valida e atualiza o package.json);
 ao subir, o servidor grava a versão no banco e todos recebem o aviso "Novidades da versão".
 
+## 1.232.0 — 2026-12-05
+tipo: minor
+obrigatoria: nao
+titulo: Segurar para excluir, deslizar para pagar e copiar com animação
+publico: admin
+
+### Novo
+- **Segurar para confirmar:** excluir, remover, cancelar e desfazer não abrem mais a caixinha "Tem certeza?". Agora você segura o botão por cerca de 1 segundo e a barra vermelha enche. Se soltar antes, nada acontece e aparece "Segure para confirmar". Isso evita apagar algo com um toque sem querer. Vale em todo o CRM: leads, despesas, anexos, equipe, reuniões, campanhas, contratos, imóveis e outros.
+- **Deslizar para confirmar, nas ações com dinheiro:** pagar despesa, registrar recebimento de comissão, registrar repasse ao corretor, lançar no caixa e registrar pagamento de assinatura. Arraste a bola até o fim; o verde acompanha e termina em "Pago" ou "Registrado".
+- **Copiar com animação:** os botões de copiar (links, PIX, mensagens, coordenadas, IDs) viram ✓ "Copiado" e passam a funcionar também em celulares antigos.
+- Registrar pagamento de assinatura (SaaS): as três janelas (valor, mensal ou anual, observação) viraram um formulário na própria linha.
+
+### Avisos
+- Algumas confirmações continuam como antes, porque não são um sim ou não simples. Por exemplo: "OK reenvia o mesmo link, Cancelar gera um novo", ou o cancelamento de despesa que pede o motivo.
+- No teclado: para segurar, mantenha Enter ou Espaço pressionado. No deslizar, coloque o foco na bola e aperte Enter.
+
 ## 1.231.0 — 2026-12-05
 tipo: minor
 obrigatoria: nao

@@ -6,6 +6,7 @@ import jsQR from "jsqr";
 import { trpc } from "@/lib/trpc";
 import PageHeader from "@/components/PageHeader";
 import { Button } from "@/components/ui/button";
+import BotaoSegurar from "@/components/sistema/BotaoSegurar";
 
 const campo = "h-10 w-full rounded-md border border-border bg-background px-3 text-sm";
 const hora = (d: unknown) => new Date(d as any).toLocaleTimeString("pt-BR", { timeZone: "America/Fortaleza", hour: "2-digit", minute: "2-digit" });
@@ -167,8 +168,9 @@ export default function RecepcaoEvento() {
                 </div>
                 {c.checkinEm ? <>
                   <span className="text-xs font-semibold text-ok-400">Chegou {hora(c.checkinEm)}</span>
-                  <Button size="sm" variant="ghost" title="Desfazer a entrada" disabled={desfazer.isPending}
-                    onClick={() => { if (confirm(`Desfazer a entrada de ${c.nome}?`)) desfazer.mutate({ id: c.id }); }}><Undo2 className="h-4 w-4" /></Button>
+                  <BotaoSegurar compacto rotulo="Desfazer a entrada" rotuloFeito="Desfeito" icone={<Undo2 className="h-4 w-4" aria-hidden />} disabled={desfazer.isPending}
+                    titulo={`Desfazer a entrada de ${c.nome}`}
+                    onConfirmar={() => desfazer.mutateAsync({ id: c.id }).then(() => true, () => false)} />
                 </> : <Button size="sm" disabled={porNome.isPending} onClick={() => porNome.mutate({ id: c.id })}>Registrar entrada</Button>}
               </li>
             ))}

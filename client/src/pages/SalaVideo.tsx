@@ -1,9 +1,11 @@
 import { useState } from "react";
 import { useLocation, useRoute } from "wouter";
 import { toast } from "sonner";
-import { ArrowLeft, Copy, Loader2, MessageCircle, Plus, Trash2, Video, XCircle } from "lucide-react";
+import { ArrowLeft, Loader2, MessageCircle, Plus, Video, XCircle } from "lucide-react";
 import PageHeader from "@/components/PageHeader";
 import { Button } from "@/components/ui/button";
+import BotaoCopiar from "@/components/sistema/BotaoCopiar";
+import BotaoSegurar from "@/components/sistema/BotaoSegurar";
 import { trpc } from "@/lib/trpc";
 import { useAuth } from "@/_core/hooks/useAuth";
 import ChamadaJitsi, { type EntradaSala } from "@/components/salaVideo/ChamadaJitsi";
@@ -16,9 +18,6 @@ import { textoConviteSala } from "@shared/salaVideo";
 
 const campo = "block h-11 w-full rounded-md border border-border bg-background px-3 text-base md:text-sm text-foreground focus-visible:outline-2 focus-visible:outline-ring";
 
-function copiar(texto: string, aviso: string) {
-  navigator.clipboard?.writeText(texto).then(() => toast.success(aviso)).catch(() => toast.info(texto));
-}
 function convidarPorWhatsApp(titulo: string, link: string, anfitriao?: string | null) {
   window.open(`https://wa.me/?text=${encodeURIComponent(textoConviteSala({ titulo, link, anfitriao }))}`, "_blank", "noopener");
 }
@@ -46,9 +45,10 @@ function Sala({ codigo }: { codigo: string }) {
       <div className="mb-3 flex flex-wrap items-center gap-2">
         <Button variant="ghost" size="sm" onClick={() => navigate("/sala-video")}><ArrowLeft className="mr-1 h-4 w-4" />Salas</Button>
         <h2 className="mr-auto text-lg font-semibold text-foreground">{titulo}</h2>
-        <Button variant="outline" size="sm" onClick={() => copiar(link, "Link da sala copiado")}><Copy className="mr-2 h-4 w-4" aria-hidden />Copiar link</Button>
+        <BotaoCopiar texto={link} rotulo="Copiar link" titulo="Copiar o link da sala" />
         <Button variant="outline" size="sm" onClick={() => convidarPorWhatsApp(titulo, link, user?.name)}><MessageCircle className="mr-2 h-4 w-4" aria-hidden />Convidar pelo WhatsApp</Button>
-        <Button variant="ghost" size="sm" className="text-destructive" disabled={encerrar.isPending} onClick={() => { if (confirm("Encerrar a sala? O link deixa de funcionar para todos.")) encerrar.mutate({ codigo }); }}><XCircle className="mr-2 h-4 w-4" aria-hidden />Encerrar</Button>
+        <BotaoSegurar rotulo="Encerrar" rotuloFeito="Encerrada" icone={<XCircle className="h-4 w-4" aria-hidden />} disabled={encerrar.isPending}
+          titulo="Encerrar a sala? O link deixa de funcionar para todos." onConfirmar={() => encerrar.mutateAsync({ codigo }).then(() => true, () => false)} />
       </div>
       {entrada ? (
         <ChamadaJitsi entrada={entrada} onSair={() => setEntrada(null)} />
@@ -110,7 +110,7 @@ function Lista() {
                   <p className="truncate font-medium text-foreground">{s.titulo}</p>
                   <p className="text-xs text-muted-foreground">{s.criadaEm ? new Date(s.criadaEm).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" }) : ""}</p>
                 </div>
-                <Button size="sm" variant="outline" onClick={() => copiar(s.link, "Link da sala copiado")}><Copy className="mr-1 h-4 w-4" />Link</Button>
+                <BotaoCopiar texto={s.link} rotulo="Link" titulo="Copiar o link da sala" />
                 <Button size="sm" variant="outline" onClick={() => convidarPorWhatsApp(s.titulo, s.link, user?.name)}><MessageCircle className="mr-1 h-4 w-4" />WhatsApp</Button>
                 <Button size="sm" onClick={() => navigate(`/sala-video/${s.codigo}`)}><Video className="mr-1 h-4 w-4" />Entrar</Button>
               </li>
@@ -125,11 +125,8 @@ function Lista() {
             {antigas.slice(0, 50).map(s => (
               <li key={s.id} className="flex items-center gap-2">
                 <span className="min-w-0 truncate">{s.titulo} · {s.criadaEm ? new Date(s.criadaEm).toLocaleDateString("pt-BR") : ""}</span>
-                <Button size="sm" variant="ghost" className="h-8 px-2 text-destructive" disabled={excluir.isPending}
-                  aria-label={`Excluir a sala ${s.titulo}`}
-                  onClick={() => { if (confirm(`Excluir a sala "${s.titulo}" da lista?`)) excluir.mutate({ codigo: s.codigo }); }}>
-                  <Trash2 className="h-4 w-4" aria-hidden />
-                </Button>
+                <BotaoSegurar compacto rotulo="Excluir" rotuloFeito="Excluída" disabled={excluir.isPending}
+                  titulo={`Excluir a sala "${s.titulo}" da lista`} onConfirmar={() => excluir.mutateAsync({ codigo: s.codigo }).then(() => true, () => false)} />
               </li>
             ))}
           </ul>

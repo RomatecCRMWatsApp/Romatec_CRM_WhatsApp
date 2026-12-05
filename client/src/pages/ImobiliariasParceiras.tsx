@@ -1,16 +1,17 @@
 import { useState } from "react";
 import { toast } from "sonner";
-import { Building, Copy, ExternalLink, FileDown, Loader2, Plus, RefreshCw } from "lucide-react";
+import { Building, ExternalLink, FileDown, Loader2, Plus, RefreshCw } from "lucide-react";
 import { trpc } from "@/lib/trpc";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { perfilDe } from "@shared/equipe";
 import PageHeader from "@/components/PageHeader";
 import { Button } from "@/components/ui/button";
+import BotaoSegurar from "@/components/sistema/BotaoSegurar";
+import BotaoCopiar from "@/components/sistema/BotaoCopiar";
 import { Input } from "@/components/ui/input";
 import { brl } from "@shared/simulador";
 
 const vazio = { nome: "", cnpj: "", creci: "", responsavel: "", telefone: "", email: "", comissao: "2", corretorInternoId: "" };
-const copiar = async (t: string) => { try { await navigator.clipboard.writeText(t); toast.success("Link copiado"); } catch { window.prompt("Copie:", t); } };
 
 /** Vendas › Imobiliárias parceiras: cadastro, link do portal de cada uma, leads e vendas com a comissão prevista */
 export default function ImobiliariasParceiras() {
@@ -76,9 +77,11 @@ export default function ImobiliariasParceiras() {
             </div>
             <div className="flex flex-wrap gap-2">
               <Button size="sm" asChild><a href={kit("parceira", p.id)} target="_blank" rel="noreferrer"><FileDown className="mr-1 h-3.5 w-3.5" /> Kit PDF</a></Button>
-              <Button size="sm" variant="outline" onClick={() => copiar(p.portal)}><Copy className="mr-1 h-3.5 w-3.5" /> Link do portal</Button>
+              <BotaoCopiar texto={p.portal} rotulo="Link do portal" titulo="Copiar o link do portal" />
               <Button size="sm" variant="ghost" asChild><a href={p.portal} target="_blank" rel="noreferrer"><ExternalLink className="mr-1 h-3.5 w-3.5" /> Ver como a parceira</a></Button>
-              {admin && <Button size="sm" variant="ghost" onClick={() => { if (confirm("Gerar um novo link? O atual para de funcionar.")) novoLink.mutate({ id: p.id }); }}><RefreshCw className="mr-1 h-3.5 w-3.5" /> Novo link</Button>}
+              {admin && <BotaoSegurar rotulo="Novo link" rotuloFeito="Gerado" icone={<RefreshCw className="h-3.5 w-3.5" aria-hidden />} disabled={novoLink.isPending}
+                titulo="Gerar um novo link (o atual para de funcionar)"
+                onConfirmar={() => novoLink.mutateAsync({ id: p.id }).then(() => true, () => false)} />}
               {admin && <Button size="sm" variant="ghost" onClick={() => atualizar.mutate({ id: p.id, dados: { ativo: !p.ativo } })}>{p.ativo ? "Desativar" : "Reativar"}</Button>}
             </div>
           </div>

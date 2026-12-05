@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
-import { Building, Copy, ExternalLink, FileDown, Globe, Loader2, MapPin, MessageCircle, Plus, Radar, Search, Send, Sparkles, Star, Trash2, Upload } from "lucide-react";
+import { Ban, Building, ExternalLink, FileDown, Globe, Loader2, MapPin, MessageCircle, Plus, Radar, Search, Send, Sparkles, Star, Upload } from "lucide-react";
 import { trpc } from "@/lib/trpc";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { perfilDe } from "@shared/equipe";
@@ -13,13 +13,14 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { AcoesPdf } from "@/components/sistema/AcoesPdf";
 import BotaoEnvio from "@/components/sistema/BotaoEnvio";
+import BotaoSegurar from "@/components/sistema/BotaoSegurar";
+import BotaoCopiar from "@/components/sistema/BotaoCopiar";
 
 const POR_PAGINA = 40;
 const COR_STATUS: Record<StatusProspecto, string> = {
   novo: "bg-muted text-foreground", rascunho: "bg-warn-100 text-warn-900", aprovado: "bg-info-100 text-info-900", enviado: "bg-azul-100 text-azul-900",
   respondeu: "bg-ok-100 text-ok-900", interessado: "bg-go-200 text-go-950", sem_interesse: "bg-grafite-200 text-grafite-700", optout: "bg-danger-100 text-danger-900",
 };
-const copiar = async (t: string) => { try { await navigator.clipboard.writeText(t); toast.success("Copiado"); } catch { window.prompt("Copie:", t); } };
 const fone = (t: string | null) => (t ? t.replace(/^55(\d{2})(\d{4,5})(\d{4})$/, "($1) $2-$3") : "sem telefone");
 const selectCls = "h-9 rounded-md border border-border bg-background px-2 text-sm";
 
@@ -211,10 +212,9 @@ function Cartao({ p, admin, onMudou }: { p: Prospecto; admin: boolean; onMudou: 
             <AcoesPdf compacto rotulo="Kit PDF" url={`/api/kit-parceiro/prospecto/${p.id}.pdf`} nomeArquivo={`KIT-PARCEIRO-${p.id}.pdf`} mensagem="Kit do parceiro — Condomínio de Chácaras Bom Jardims" />
           )}
           {parceria && admin && p.status !== "optout" && (
-            <Button size="sm" variant="outline" disabled={virar.isPending}
-              onClick={() => { if (confirm(`Cadastrar ${p.nome} como imobiliária parceira (comissão de 2%, ajustável em Imobiliárias parceiras)?`)) virar.mutate({ id: p.id }); }}>
-              {virar.isPending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Building className="mr-1 h-3.5 w-3.5" />} Virar parceira
-            </Button>
+            <BotaoSegurar perigo={false} rotulo="Virar parceira" rotuloFeito="Cadastrada" icone={<Building className="h-3.5 w-3.5" aria-hidden />} disabled={virar.isPending}
+              titulo={`Cadastrar ${p.nome} como imobiliária parceira (comissão de 2%, ajustável em Imobiliárias parceiras)`}
+              onConfirmar={() => virar.mutateAsync({ id: p.id }).then(() => true, () => false)} />
           )}
           <Button size="sm" variant="ghost" onClick={() => setAberto(v => !v)}>{aberto ? "Fechar" : "Abrir"}</Button>
         </div>
@@ -232,21 +232,23 @@ function Cartao({ p, admin, onMudou }: { p: Prospecto; admin: boolean; onMudou: 
           <div className="flex flex-wrap gap-1.5">
             {!jaEnviado && alterado && <Button size="sm" variant="outline" disabled={ocupado} onClick={() => atualizar.mutate({ id: p.id, dados: { fato: fato || null, mensagem: msg || null } })}>Salvar</Button>}
             {admin && !jaEnviado && p.status !== "optout" && (
-              <Button size="sm" disabled={ocupado || !msg || !!problema || alterado || !p.celular}
-                title={!p.celular ? "Sem celular: use Copiar" : alterado ? "Salve antes de enviar" : undefined}
-                onClick={() => { if (confirm(`Enviar esta mensagem para ${p.nome} pelo WhatsApp ${fone(p.telefone)}?`)) enviar.mutate({ id: p.id }); }}>
-                {enviar.isPending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Send className="mr-1 h-3.5 w-3.5" />} Aprovar e enviar
-              </Button>
+              <BotaoSegurar perigo={false} rotulo="Aprovar e enviar" rotuloFeito="Enviada" icone={<Send className="h-3.5 w-3.5" aria-hidden />}
+                disabled={ocupado || !msg || !!problema || alterado || !p.celular}
+                titulo={!p.celular ? "Sem celular: use Copiar" : alterado ? "Salve antes de enviar" : `Enviar esta mensagem para ${p.nome} pelo WhatsApp ${fone(p.telefone)}`}
+                onConfirmar={() => enviar.mutateAsync({ id: p.id }).then(() => true, () => false)} />
             )}
-            {msg && <Button size="sm" variant="ghost" onClick={() => copiar(msg)}><Copy className="mr-1 h-3.5 w-3.5" /> Copiar</Button>}
+            {msg && <BotaoCopiar texto={msg} titulo="Copiar a mensagem" />}
             {waLink && msg && !jaEnviado && <Button size="sm" variant="ghost" asChild><a href={waLink} target="_blank" rel="noreferrer noopener"><MessageCircle className="mr-1 h-3.5 w-3.5" /> Abrir no meu WhatsApp</a></Button>}
           </div>
           <div className="flex flex-wrap gap-1.5 border-t border-border pt-2">
             {jaEnviado && (["respondeu", "interessado", "sem_interesse"] as const).map(s => (
               <Button key={s} size="sm" variant={p.status === s ? "default" : "outline"} onClick={() => marcar.mutate({ id: p.id, status: s })}>{ROTULO_STATUS[s]}</Button>
             ))}
-            {p.status !== "optout" && <Button size="sm" variant="ghost" onClick={() => { if (confirm("Marcar que esta empresa não quer contato?")) marcar.mutate({ id: p.id, status: "optout" }); }}>Não quer contato</Button>}
-            {admin && <Button size="sm" variant="ghost" className="text-danger-600" onClick={() => { if (confirm(`Excluir ${p.nome} de vez?`)) excluir.mutate({ id: p.id }); }}><Trash2 className="mr-1 h-3.5 w-3.5" /> Excluir</Button>}
+            {p.status !== "optout" && <BotaoSegurar rotulo="Não quer contato" rotuloFeito="Marcado" icone={<Ban className="h-3.5 w-3.5" aria-hidden />} disabled={marcar.isPending}
+              titulo="Marcar que esta empresa não quer contato"
+              onConfirmar={() => marcar.mutateAsync({ id: p.id, status: "optout" }).then(() => true, () => false)} />}
+            {admin && <BotaoSegurar rotulo="Excluir" rotuloFeito="Excluído" disabled={excluir.isPending} titulo={`Excluir ${p.nome} de vez`}
+              onConfirmar={() => excluir.mutateAsync({ id: p.id }).then(() => true, () => false)} />}
           </div>
         </div>
       )}

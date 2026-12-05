@@ -2,6 +2,7 @@ import { toast } from "sonner";
 import { Trash2 } from "lucide-react";
 import { trpc } from "@/lib/trpc";
 import { capaDoVideo } from "@/lib/capaVideo";
+import BotaoSegurar from "@/components/sistema/BotaoSegurar";
 
 /** Vídeos do imóvel guardados em Materiais (do 2º em diante): aparecem no cartão, nos detalhes e na página pública */
 export const ehVideoUrl = (m: { mime?: string | null; url: string; tipo?: string }) =>
@@ -38,10 +39,8 @@ export function ListaVideosExtras({ videos, onRemover }: { videos: any[]; onRemo
             <video preload="metadata" src={v.url} poster={capaDoVideo(v.url)} controls playsInline className="max-h-[360px] w-full object-contain" />
             <div className="flex items-center justify-between gap-2 bg-card p-2">
               <p className="min-w-0 truncate text-xs text-foreground">{v.titulo}</p>
-              <button type="button" onClick={() => { if (confirm(`Remover o vídeo "${v.titulo}"?`)) onRemover(v.id); }}
-                className="inline-flex min-h-9 shrink-0 items-center gap-1 rounded-lg px-2 text-xs text-danger-400 hover:bg-danger-500/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-danger-400">
-                <Trash2 className="h-3.5 w-3.5" /> Remover
-              </button>
+              <BotaoSegurar onConfirmar={() => onRemover(v.id)} rotulo="Remover" rotuloFeito="Removido" titulo={`Remover o vídeo "${v.titulo}"`}
+                icone={<Trash2 className="h-3.5 w-3.5" aria-hidden />} className="shrink-0" />
             </div>
           </li>
         ))}

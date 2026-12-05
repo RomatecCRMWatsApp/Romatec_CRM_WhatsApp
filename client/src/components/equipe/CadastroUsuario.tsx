@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
-import { Copy, FileSignature, Loader2, Search } from "lucide-react";
+import { FileSignature, Loader2, Search } from "lucide-react";
 import { trpc } from "@/lib/trpc";
 import { Button } from "@/components/ui/button";
+import BotaoCopiar from "@/components/sistema/BotaoCopiar";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { COR_PERFIL, PERFIS, ROTULO_PERFIL, type Perfil } from "@shared/equipe";
 import {
@@ -90,9 +91,6 @@ function TextoQualificacao({ texto }: { texto: string }) {
 
 function ModalQualificacao({ id, aberto, onFechar }: { id: number; aberto: boolean; onFechar: () => void }) {
   const { data, isLoading, error } = trpc.cadastro.qualificacao.useQuery({ id }, { enabled: aberto });
-  const copiar = async () => {
-    try { await navigator.clipboard.writeText((data?.texto ?? "").replace(/\*\*/g, "")); toast.success("Qualificação copiada"); } catch { toast.error("Não foi possível copiar"); }
-  };
   return (
     <Dialog open={aberto} onOpenChange={o => !o && onFechar()}>
       <DialogContent className="sm:max-w-2xl">
@@ -101,7 +99,7 @@ function ModalQualificacao({ id, aberto, onFechar }: { id: number; aberto: boole
           <div className="space-y-3">
             <div className="rounded-lg border border-border bg-secondary/30 p-3"><TextoQualificacao texto={data?.texto ?? ""} /></div>
             <p className="text-[11px] text-muted-foreground">Salve o cadastro antes de copiar: o texto usa os dados gravados.</p>
-            <div className="flex justify-end"><Button type="button" onClick={copiar}><Copy className="mr-1.5 h-4 w-4" /> Copiar</Button></div>
+            <div className="flex justify-end"><BotaoCopiar variante="solido" texto={() => (data?.texto ?? "").replace(/\*\*/g, "")} titulo="Copiar a qualificação" /></div>
           </div>
         )}
       </DialogContent>

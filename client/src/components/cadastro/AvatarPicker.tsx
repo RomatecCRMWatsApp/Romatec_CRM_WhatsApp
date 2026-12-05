@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
-import { Camera, ImagePlus, Loader2, Trash2 } from "lucide-react";
+import { Camera, ImagePlus, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import BotaoSegurar from "@/components/sistema/BotaoSegurar";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { trpc } from "@/lib/trpc";
 
@@ -147,9 +148,8 @@ export default function AvatarPicker({ usuarioId, fotoUrl, nome, onMudou }: { us
         <div className="flex flex-wrap gap-2">
           <Button type="button" size="sm" variant="outline" onClick={() => arquivo.current?.click()}><ImagePlus className="mr-1.5 h-3.5 w-3.5" /> Enviar foto</Button>
           <Button type="button" size="sm" variant="outline" onClick={() => (celular ? selfie.current?.click() : setEtapa("camera"))}><Camera className="mr-1.5 h-3.5 w-3.5" /> Tirar selfie</Button>
-          {url && <Button type="button" size="sm" variant="ghost" className="text-danger-300" disabled={remover.isPending}
-            onClick={async () => { if (!confirm("Remover a foto de perfil?")) return; await remover.mutateAsync({ id: usuarioId }); setUrl(null); onMudou?.(null); }}>
-            <Trash2 className="mr-1.5 h-3.5 w-3.5" /> Remover</Button>}
+          {url && <BotaoSegurar rotulo="Remover" rotuloFeito="Removida" titulo="Remover a foto de perfil" disabled={remover.isPending}
+            onConfirmar={async () => { await remover.mutateAsync({ id: usuarioId }); setUrl(null); onMudou?.(null); }} />}
           <input ref={arquivo} type="file" accept="image/jpeg,image/png,image/webp" hidden onChange={e => { abrirArquivo(e.target.files?.[0]); e.target.value = ""; }} />
           <input ref={selfie} type="file" accept="image/*" capture="user" hidden onChange={e => { abrirArquivo(e.target.files?.[0]); e.target.value = ""; }} />
         </div>

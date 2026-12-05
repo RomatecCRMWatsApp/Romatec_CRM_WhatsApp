@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
 import { Streamdown } from "streamdown";
-import { BookOpen, ChevronLeft, Loader2, Pencil, Plus, Search, Trash2 } from "lucide-react";
+import { BookOpen, ChevronLeft, Loader2, Pencil, Plus, Search } from "lucide-react";
 import { trpc } from "@/lib/trpc";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { perfilDe } from "@shared/equipe";
@@ -9,6 +9,7 @@ import { buscarArtigos, CATEGORIAS_ARTIGO, PUBLICOS_ARTIGO, ROTULO_CATEGORIA_ART
 import PageHeader from "@/components/PageHeader";
 import { ContatosSuporte } from "@/components/suporte/ContatosSuporte";
 import { Button } from "@/components/ui/button";
+import BotaoSegurar from "@/components/sistema/BotaoSegurar";
 import { Input } from "@/components/ui/input";
 
 interface Artigo { id: number; slug: string; titulo: string; categoria: CategoriaArtigo; publico: PublicoArtigo; conteudo: string; ordem: number; ativo: boolean; atualizadoEm: string | null }
@@ -76,7 +77,8 @@ export default function BaseConhecimento() {
           acoes={<div className="flex gap-2">
             <Button variant="outline" onClick={() => setAbertoId(null)}><ChevronLeft className="mr-1 h-4 w-4" /> Todos os artigos</Button>
             {admin && <Button variant="outline" onClick={() => setEditando({ id: aberto.id, dados: { titulo: aberto.titulo, categoria: aberto.categoria, publico: aberto.publico, conteudo: aberto.conteudo, ordem: aberto.ordem, ativo: aberto.ativo } })}><Pencil className="mr-1 h-4 w-4" /> Editar</Button>}
-            {admin && <Button variant="ghost" className="text-danger-500" onClick={() => { if (confirm(`Excluir "${aberto.titulo}"?`)) excluir.mutate({ id: aberto.id }); }}><Trash2 className="h-4 w-4" /></Button>}
+            {admin && <BotaoSegurar compacto rotulo="Excluir" rotuloFeito="Excluído" titulo={`Excluir "${aberto.titulo}"`} disabled={excluir.isPending}
+              onConfirmar={() => excluir.mutateAsync({ id: aberto.id }).then(() => true, () => false)} />}
           </div>} />
         <article className="prose prose-sm mx-auto max-w-[860px] px-4 pb-10 dark:prose-invert md:px-6">
           {!aberto.ativo && <p className="rounded-md bg-warn-100 p-2 text-warn-900">Rascunho: só o administrador vê este artigo.</p>}

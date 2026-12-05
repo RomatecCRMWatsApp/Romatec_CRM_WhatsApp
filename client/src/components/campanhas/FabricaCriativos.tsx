@@ -4,6 +4,7 @@ import { trpc } from "@/lib/trpc";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { perfilDe } from "@shared/equipe";
 import { Button } from "@/components/ui/button";
+import BotaoSegurar from "@/components/sistema/BotaoSegurar";
 import { Check, Download, Film, Loader2, RefreshCw, Shuffle, Trash2 } from "lucide-react";
 import type { ItemFila } from "../../../../server/criativos/fabrica";
 import { ROTULO_TEMA, ROTULO_TEMA_DIA, TEMAS_MIDIA, type TemaMidia } from "@shared/pautaDiaria";
@@ -195,7 +196,9 @@ export default function FabricaCriativos() {
           <p className="mt-1 text-xs text-muted-foreground">Por dia: Reels de anúncio, Reels orgânico, carrossel e Stories, com mídias que não foram usadas nos últimos 14 dias.</p>
           <div className="mt-2 flex flex-wrap gap-2">
             <Button size="sm" disabled={gerar.isPending} onClick={() => gerar.mutate({ data: d.hoje, refazer: false })}>{gerar.isPending ? <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" /> : null} Gerar as pautas de hoje</Button>
-            <Button size="sm" variant="outline" disabled={gerar.isPending} onClick={() => { if (confirm("Refazer as pautas de hoje? As aprovadas ficam; as outras são trocadas.")) gerar.mutate({ data: d.hoje, refazer: true }); }}>Refazer</Button>
+            <BotaoSegurar perigo={false} icone={<RefreshCw className="h-4 w-4" aria-hidden />} rotulo="Refazer" rotuloFeito="Refeito" disabled={gerar.isPending}
+              titulo="Refazer as pautas de hoje (as aprovadas ficam; as outras são trocadas)"
+              onConfirmar={() => gerar.mutateAsync({ data: d.hoje, refazer: true }).then(() => true, () => false)} />
           </div>
           {admin && (
             <label className="mt-2 flex items-center gap-2 text-sm">

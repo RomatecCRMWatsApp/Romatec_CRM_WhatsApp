@@ -4,7 +4,8 @@ import { trpc } from "@/lib/trpc";
 import PageHeader from "@/components/PageHeader";
 import { Button } from "@/components/ui/button";
 import BotaoEnvio from "@/components/sistema/BotaoEnvio";
-import { AlertTriangle, Bot, Loader2, Pause, Play, Send, Trash2, UserPlus } from "lucide-react";
+import BotaoSegurar from "@/components/sistema/BotaoSegurar";
+import { AlertTriangle, Bot, Loader2, Pause, Play, Send, UserPlus } from "lucide-react";
 import {
   contatosMarcados, lerArquivoContatos, montarRetomada, MARCADOR_PADRAO, TEXTO_RETOMADA_PADRAO,
   type ContatoMarcado,
@@ -143,14 +144,10 @@ export default function ImportarContatos({ embutido = false }: { embutido?: bool
             </div>
             <div className="mt-4 flex flex-wrap items-center gap-3">
               <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={enviar} onChange={e => setEnviar(e.target.checked)} /> Enviar a retomada pelo WhatsApp</label>
-              <Button className="ml-auto" disabled={!selecionados.length || importar.isPending}
-                onClick={() => {
-                  if (!confirm(`Importar ${selecionados.length} contatos para o Bom Jardims${enviar ? " e mandar a retomada pelo número do CRM" : ""}?`)) return;
-                  importar.mutate({ contatos: selecionados.map(l => ({ nome: l.nome, telefone: l.telefone })), marcador, empreendimentoSlug: "bom-jardims", modelo, enviar, incluirExistentes });
-                }}>
-                {importar.isPending ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : <Send className="mr-1 h-4 w-4" />}
-                Importar {selecionados.length} contatos
-              </Button>
+              <BotaoSegurar perigo={false} rotulo={`Importar ${selecionados.length} contatos`} rotuloFeito="Importado" icone={<Send className="h-4 w-4" aria-hidden />}
+                className="ml-auto h-9" disabled={!selecionados.length || importar.isPending}
+                titulo={`Importar ${selecionados.length} contatos para o Bom Jardims${enviar ? " e mandar a retomada pelo número do CRM" : ""}`}
+                onConfirmar={() => importar.mutateAsync({ contatos: selecionados.map(l => ({ nome: l.nome, telefone: l.telefone })), marcador, empreendimentoSlug: "bom-jardims", modelo, enviar, incluirExistentes }).then(() => true, () => false)} />
             </div>
           </section>
         )}
@@ -185,7 +182,8 @@ export default function ImportarContatos({ embutido = false }: { embutido?: bool
                   <div className="ml-auto flex gap-2">
                     {pendentes > 0 && <Button size="sm" variant="outline" onClick={() => mudarLote.mutate({ lote: l.lote, acao: "pausar" })}><Pause className="mr-1 h-3.5 w-3.5" /> Pausar</Button>}
                     {n("pausado") > 0 && <Button size="sm" variant="outline" onClick={() => mudarLote.mutate({ lote: l.lote, acao: "continuar" })}><Play className="mr-1 h-3.5 w-3.5" /> Continuar</Button>}
-                    {pendentes + n("pausado") > 0 && <Button size="sm" variant="outline" onClick={() => { if (confirm("Cancelar os envios que ainda não saíram?")) mudarLote.mutate({ lote: l.lote, acao: "cancelar" }); }}><Trash2 className="mr-1 h-3.5 w-3.5" /> Cancelar</Button>}
+                    {pendentes + n("pausado") > 0 && <BotaoSegurar rotulo="Cancelar" rotuloFeito="Cancelado" disabled={mudarLote.isPending} titulo="Cancelar os envios que ainda não saíram"
+                      onConfirmar={() => mudarLote.mutateAsync({ lote: l.lote, acao: "cancelar" }).then(() => true, () => false)} />}
                   </div>
                 </div>
               );

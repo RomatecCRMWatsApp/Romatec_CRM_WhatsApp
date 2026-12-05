@@ -1,9 +1,9 @@
 import { useMemo, useState } from "react";
-import { toast } from "sonner";
-import { Copy, MessageCircle } from "lucide-react";
+import { MessageCircle } from "lucide-react";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { textoPedidoDocumentos } from "@shared/pedidoDocumentos";
 import { Button } from "@/components/ui/button";
+import BotaoCopiar from "@/components/sistema/BotaoCopiar";
 import { Input } from "@/components/ui/input";
 
 /** Contratos › Pedir documentos: texto pronto para mandar ao cliente pelo WhatsApp antes de montar o contrato */
@@ -19,11 +19,6 @@ export default function PedidoDocumentos() {
   const digitos = fone.replace(/\D/g, "");
   const wa = digitos.length >= 10 ? `https://wa.me/${digitos.startsWith("55") ? digitos : `55${digitos}`}?text=${encodeURIComponent(texto)}` : null;
 
-  const copiar = async () => {
-    try { await navigator.clipboard.writeText(texto); toast.success("Texto copiado. É só colar no WhatsApp do cliente."); }
-    catch { window.prompt("Copie o texto:", texto); }
-  };
-
   return (
     <div className="space-y-3">
       <p className="text-sm text-muted-foreground">Mande este texto ao cliente para pedir os documentos e dados do contrato. Preencha o nome e a chácara (opcional) e copie, ou abra direto no WhatsApp.</p>
@@ -35,7 +30,7 @@ export default function PedidoDocumentos() {
       <textarea id="pedido-texto" value={texto} onChange={e => setEditado(e.target.value)} rows={24}
         className="w-full rounded-md border border-border bg-background p-3 text-sm" />
       <div className="flex flex-wrap gap-2">
-        <Button onClick={copiar}><Copy className="mr-1 h-4 w-4" /> Copiar texto</Button>
+        <BotaoCopiar variante="solido" texto={texto} rotulo="Copiar texto" titulo="Copiar o texto para colar no WhatsApp do cliente" />
         {wa && <Button variant="outline" asChild><a href={wa} target="_blank" rel="noopener noreferrer"><MessageCircle className="mr-1 h-4 w-4" /> Abrir no WhatsApp</a></Button>}
         {editado !== null && <Button variant="ghost" onClick={() => setEditado(null)}>Voltar ao texto padrão</Button>}
       </div>

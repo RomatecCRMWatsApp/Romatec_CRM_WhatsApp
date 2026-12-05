@@ -10,7 +10,8 @@ import { SLUG_BOM_JARDIMS, codigoChacaraValido, linkChacara, linkKml } from "@sh
 import { comRef, useCartaoVendas } from "@/lib/cartaoVendas";
 import { exibirTelefoneBR } from "@shared/telefone";
 import EnviarWhatsAppModal from "@/components/EnviarWhatsAppModal";
-import { Link2, Send, ExternalLink, Globe2 } from "lucide-react";
+import { Send, ExternalLink, Globe2 } from "lucide-react";
+import BotaoCopiar from "@/components/sistema/BotaoCopiar";
 
 export type LotePainel = {
   id: number; codigo: string; quadra: string | null; numero: number | null; areaM2: number | null; perimetroM: number | null;
@@ -65,10 +66,6 @@ function LinkChacara({ slug, lote }: { slug: string; lote: LotePainel }) {
   });
   const { ref } = useCartaoVendas();
   const link = comRef(linkChacara(window.location.origin, lote.codigo), ref);
-  const copiar = async () => {
-    try { await navigator.clipboard.writeText(link); toast.success(`Link da chácara ${lote.codigo} copiado`); }
-    catch { window.prompt("Copie o link:", link); }
-  };
   return (
     <div className="rounded-lg border border-border p-2.5 space-y-1.5">
       <p className="text-xs text-muted-foreground">Link da chácara (fotos, mapa, localização exata e poligonal para o Google Earth)</p>
@@ -76,7 +73,7 @@ function LinkChacara({ slug, lote }: { slug: string; lote: LotePainel }) {
         {link.replace(/^https?:\/\//, "")} <ExternalLink className="h-3 w-3 shrink-0" />
       </a>
       <div className="flex flex-wrap gap-1.5">
-        <Button size="sm" variant="outline" className="min-h-11 sm:min-h-0 sm:h-7 text-xs" onClick={copiar}><Link2 className="mr-1 h-3.5 w-3.5" /> Copiar link da chácara</Button>
+        <BotaoCopiar texto={link} rotulo="Copiar link da chácara" rotuloCopiado="Link copiado" titulo={`Copiar o link da chácara ${lote.codigo}`} className="min-h-11 sm:min-h-0" />
         {/* Envio pelo WhatsApp do sistema é da equipe (o empreendedor copia o link e manda do próprio celular) */}
         {perfilDe(user as any) !== "empreendedor" && (
           <Button size="sm" variant="outline" className="min-h-11 sm:min-h-0 sm:h-7 text-xs border-[color:var(--c-25d366)]/40 text-[color:var(--c-1fa855)] hover:text-[color:var(--c-1fa855)]" onClick={() => setEnviar(true)}>

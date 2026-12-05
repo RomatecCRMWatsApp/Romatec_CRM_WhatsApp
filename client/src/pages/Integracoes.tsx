@@ -1,13 +1,13 @@
 import { useState } from "react";
 import { toast } from "sonner";
-import { Copy, KeyRound, Loader2, Plug, Plus } from "lucide-react";
+import { KeyRound, Loader2, Plug, Plus } from "lucide-react";
 import { trpc } from "@/lib/trpc";
 import PageHeader from "@/components/PageHeader";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import BotaoCopiar from "@/components/sistema/BotaoCopiar";
 import { brl } from "@shared/simulador";
 
-const copiar = async (t: string, r = "Copiado") => { try { await navigator.clipboard.writeText(t); toast.success(r); } catch { window.prompt("Copie:", t); } };
 const ESCOPOS = [["lotes:ler", "Ler chácaras"], ["imoveis:ler", "Ler imóveis"], ["leads:criar", "Enviar leads"]] as const;
 
 function Portais() {
@@ -24,7 +24,7 @@ function Portais() {
         {[["Link do feed (XML)", data.feed], ["Link do webhook de leads", data.webhook]].map(([r, v]) => (
           <div key={r}>
             <p className="text-xs text-muted-foreground">{r}</p>
-            <div className="flex gap-2"><code className="flex-1 break-all rounded-md bg-secondary/40 px-2 py-1.5 text-xs">{v}</code><Button size="sm" variant="outline" onClick={() => copiar(v, `${r} copiado`)}><Copy className="h-3.5 w-3.5" /></Button></div>
+            <div className="flex gap-2"><code className="flex-1 break-all rounded-md bg-secondary/40 px-2 py-1.5 text-xs">{v}</code><BotaoCopiar compacto texto={v} titulo={`Copiar ${String(r).toLowerCase()}`} /></div>
           </div>
         ))}
         <p className="text-xs text-warn-200">Os links têm um código secreto: não publique. Para trocar, defina PORTAIS_TOKEN no Railway.</p>
@@ -76,7 +76,7 @@ function Api() {
         {nova && (
           <div className="rounded-md border border-warn-400/50 bg-warn-500/10 p-2">
             <p className="text-xs text-warn-200">Copie agora e envie ao parceiro por um canal seguro — a chave não aparece de novo.</p>
-            <div className="flex gap-2"><code className="flex-1 break-all text-xs">{nova}</code><Button size="sm" variant="outline" onClick={() => copiar(nova, "Chave copiada")}><Copy className="h-3.5 w-3.5" /></Button></div>
+            <div className="flex gap-2"><code className="flex-1 break-all text-xs">{nova}</code><BotaoCopiar compacto texto={nova} titulo="Copiar a chave" /></div>
           </div>
         )}
       </div>
@@ -97,7 +97,7 @@ function Api() {
         <p><code>GET /api/v1/empreendimentos</code>, <code>GET /api/v1/empreendimentos/bom-jardims/chacaras</code>, <code>GET /api/v1/imoveis</code>, <code>POST /api/v1/leads</code></p>
         <pre className="overflow-x-auto rounded-md bg-secondary/40 p-2">{exemplo}</pre>
         <p>Preço só sai quando é público no site. Lead exige <code>consentimento: true</code> (LGPD). Limite: 120 chamadas por minuto por chave.</p>
-        <Button size="sm" variant="outline" onClick={() => copiar(exemplo, "Exemplo copiado")}><Copy className="mr-1 h-3.5 w-3.5" /> Copiar exemplo</Button>
+        <BotaoCopiar texto={exemplo} rotulo="Copiar exemplo" titulo="Copiar o exemplo" />
       </div>
     </div>
   );

@@ -1,7 +1,9 @@
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import { CheckCircle2, Copy, ExternalLink, FileText, Loader2, PlugZap, RefreshCw, TriangleAlert, XCircle } from "lucide-react";
+import { CheckCircle2, ExternalLink, FileText, Loader2, PlugZap, RefreshCw, TriangleAlert, XCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import BotaoCopiar from "@/components/sistema/BotaoCopiar";
+import BotaoSegurar from "@/components/sistema/BotaoSegurar";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { perfilDe } from "@shared/equipe";
 import { brl } from "@shared/simulador";
@@ -41,10 +43,10 @@ export default function TesteAsaas() {
   };
   const gerar = async () => {
     const v = Math.round(Number(valor.replace(",", ".")) * 100) / 100;
-    if (!(v >= 1 && v <= 50)) { toast.error("Valor do teste entre R$ 1,00 e R$ 50,00"); return; }
-    if (!confirm(`Criar um boleto REAL de ${brl(v)} no Asaas, em seu nome, só para testar a integração? Ele pode ser pago (para testar a baixa) ou cancelado aqui.`)) return;
+    if (!(v >= 1 && v <= 50)) { toast.error("Valor do teste entre R$ 1,00 e R$ 50,00"); return false; }
     const r = await chamar("gerar", `/api/financeiro/teste-boleto?valor=${v}`, "POST");
     if (r) { guardar(r); toast.success("Boleto de teste criado no Asaas"); window.open(`/api/financeiro/teste-boleto/${r.paymentId}.pdf`, "_blank", "noopener"); }
+    return !!r;
   };
   const conferir = async () => {
     if (!teste) return;
@@ -52,9 +54,10 @@ export default function TesteAsaas() {
     if (r) { guardar({ ...teste, ...r }); toast.message(`Situação no Asaas: ${r.status}`); }
   };
   const cancelar = async () => {
-    if (!teste || !confirm("Cancelar o boleto de teste no Asaas?")) return;
+    if (!teste) return false;
     const r = await chamar("cancelar", `/api/financeiro/teste-boleto/${teste.paymentId}/cancelar`, "POST");
     if (r) { toast.success("Boleto de teste cancelado"); guardar(null); }
+    return !!r;
   };
   const pago = ["RECEIVED", "CONFIRMED", "RECEIVED_IN_CASH"].includes(String(teste?.status));
 
@@ -79,9 +82,9 @@ export default function TesteAsaas() {
             <div className="flex flex-wrap gap-1.5">
               <Button size="sm" variant="outline" className="h-8 text-xs" onClick={() => window.open(`/api/financeiro/teste-boleto/${teste.paymentId}.pdf`, "_blank", "noopener")}><FileText className="mr-1 h-3.5 w-3.5" /> Boleto (PDF)</Button>
               {teste.faturaAsaas && <Button size="sm" variant="ghost" className="h-8 text-xs" onClick={() => window.open(teste.faturaAsaas!, "_blank", "noopener")}><ExternalLink className="mr-1 h-3.5 w-3.5" /> Fatura no Asaas</Button>}
-              <Button size="sm" variant="ghost" className="h-8 text-xs" onClick={async () => { try { await navigator.clipboard.writeText(teste.paymentId); toast.success("Id copiado"); } catch { /* */ } }}><Copy className="mr-1 h-3.5 w-3.5" /> Id</Button>
+              <BotaoCopiar texto={teste.paymentId} rotulo="Id" titulo="Copiar o id do boleto de teste" />
               <Button size="sm" variant="outline" className="h-8 text-xs" disabled={!!ocupado} onClick={conferir}>{ocupado === "conferir" ? <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" /> : <RefreshCw className="mr-1 h-3.5 w-3.5" />} Conferir pagamento</Button>
-              {!pago && <Button size="sm" variant="outline" className="h-8 text-xs text-danger-400" disabled={!!ocupado} onClick={cancelar}><XCircle className="mr-1 h-3.5 w-3.5" /> Cancelar</Button>}
+              {!pago && <BotaoSegurar icone={<XCircle className="h-3.5 w-3.5" />} rotulo="Cancelar" rotuloFeito="Cancelado" disabled={!!ocupado} titulo="Cancelar o boleto de teste no Asaas" onConfirmar={cancelar} />}
               {pago && <Button size="sm" variant="ghost" className="h-8 text-xs" onClick={() => guardar(null)}>Concluir teste</Button>}
             </div>
           </div>
@@ -91,7 +94,9 @@ export default function TesteAsaas() {
               <input value={valor} onChange={e => setValor(e.target.value.replace(/[^\d,.]/g, ""))} inputMode="decimal" aria-label="Valor do boleto de teste"
                 className="h-8 w-20 rounded-md border border-border bg-background px-2 text-sm text-foreground" />
             </label>
-            <Button size="sm" disabled={!!ocupado} onClick={gerar}>{ocupado === "gerar" ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : <FileText className="mr-1 h-4 w-4" />} Gerar boleto de teste</Button>
+            <BotaoSegurar perigo={false} icone={<FileText className="h-4 w-4" />} rotulo="Gerar boleto de teste" rotuloFeito="Gerado" disabled={!!ocupado}
+              titulo={`Criar um boleto REAL de ${brl(Math.round(Number(valor.replace(",", ".")) * 100) / 100 || 0)} no Asaas, em seu nome, só para testar a integração? Ele pode ser pago (para testar a baixa) ou cancelado aqui.`}
+              onConfirmar={gerar} />
             <p className="text-xs text-muted-foreground">Em seu nome (dados de Meu cadastro), sem multa/juros e sem aviso do Asaas. Não é cobrança de contrato. Se o valor for menor que o mínimo da conta, o Asaas recusa e mostra o motivo.</p>
           </div>
         )

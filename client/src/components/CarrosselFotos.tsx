@@ -14,6 +14,7 @@ import { FORMATOS_DOWNLOAD, ROTULO_FORMATO, type FormatoDownload } from "@shared
 import { acaoDoGesto, type AcaoGesto } from "@/lib/gestoCarrossel";
 import { arquivoDoCorretor, type Cartao, type Grupo } from "./MateriaisPainel";
 import { useRegistrarUso } from "@/lib/registrarUsoMaterial";
+import { copiarTexto } from "@/components/sistema/BotaoCopiar";
 
 const ehIos = () => typeof navigator !== "undefined" && (/iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1));
 const ehCelular = () => typeof navigator !== "undefined" && /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
@@ -88,7 +89,7 @@ export default function CarrosselFotos({ aberto, onFechar, itens, indiceInicial,
     const texto = legendaDoMaterial(m.titulo, linkDoMaterial(grupo, cartao.ref), cartao, assinatura);
     try {
       const a = await preparar();
-      try { await navigator.clipboard.writeText(texto); } catch { /* sem área de transferência */ }
+      await copiarTexto(texto);
       const arquivo = new File([a.blob], a.nome, { type: a.blob.type || m.mime || "image/jpeg" });
       if ((navigator as any).canShare?.({ files: [arquivo] })) {
         try { await navigator.share({ files: [arquivo], text: texto, title: m.titulo }); registrarUso(m.id, "enviar"); return; }

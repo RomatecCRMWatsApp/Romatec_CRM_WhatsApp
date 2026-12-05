@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { toast } from "sonner";
-import { Eye, Loader2, Rotate3d, Trash2, Upload } from "lucide-react";
+import { Eye, Loader2, Rotate3d, Upload } from "lucide-react";
 import { trpc } from "@/lib/trpc";
 import PageHeader from "@/components/PageHeader";
 import { Button } from "@/components/ui/button";
@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Visualizador360 } from "@/components/Tour360";
 import { CODIGO_LOTE } from "@shared/lotes";
 import BotaoEnvio from "@/components/sistema/BotaoEnvio";
+import BotaoSegurar from "@/components/sistema/BotaoSegurar";
 
 const SLUG = "bom-jardims";
 
@@ -61,7 +62,7 @@ export default function Tours360() {
                 <p className="truncate"><b>{t.titulo}</b><span className="block text-xs text-muted-foreground">{t.loteCodigo ? `Chácara ${t.loteCodigo}` : "Condomínio (geral)"}</span></p>
                 <div className="flex shrink-0">
                   <Button size="sm" variant="ghost" onClick={() => setVer(i)}><Eye className="h-4 w-4" /></Button>
-                  <Button size="sm" variant="ghost" className="text-danger-300" onClick={() => { if (confirm(`Excluir "${t.titulo}"?`)) excluir.mutate({ id: t.id }); }}><Trash2 className="h-4 w-4" /></Button>
+                  <BotaoSegurar compacto onConfirmar={() => excluir.mutateAsync({ id: t.id }).then(() => true, () => false)} rotulo="Excluir" rotuloFeito="Excluído" titulo={`Excluir "${t.titulo}"`} disabled={excluir.isPending} className="self-center" />
                 </div>
               </div>
             </div>

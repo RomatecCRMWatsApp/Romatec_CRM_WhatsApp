@@ -1,18 +1,20 @@
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import QRCode from "qrcode";
-import { Copy, ExternalLink, Instagram, Link2, Loader2, MessageCircle, Pencil, Plus, QrCode, Share2, Star, Trash2 } from "lucide-react";
+import { ExternalLink, Instagram, Loader2, MessageCircle, Pencil, Plus, QrCode, Share2, Star } from "lucide-react";
 import { trpc } from "@/lib/trpc";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent } from "@/components/ui/card";
 import { useCartaoVendas } from "@/lib/cartaoVendas";
+import BotaoSegurar from "@/components/sistema/BotaoSegurar";
+import BotaoCopiar, { copiarTexto } from "@/components/sistema/BotaoCopiar";
 import { comAssinatura, linkInstagram } from "@shared/cartaoVendas";
 import { MARCA_LINK, VERSICULOS_AGRADECIMENTO, montarLink, textoComLink, textoSeguirInstagram, type DadosLink, type LinkDivulgacao } from "@shared/linksDivulgacao";
 
 const copiar = async (texto: string, rotulo: string) => {
-  try { await navigator.clipboard.writeText(texto); toast.success(`${rotulo} copiado`); } catch { window.prompt("Copie:", texto); }
+  if (await copiarTexto(texto)) toast.success(`${rotulo} copiado`); else window.prompt("Copie:", texto);
 };
 
 type Item = LinkDivulgacao & { id: number | null; ativo: boolean };
@@ -62,7 +64,8 @@ function CardLink({ l, cartao, podeEditar, onEditar }: { l: Item; cartao: Return
           {podeEditar && !l.fixo && l.id && (
             <div className="flex gap-1">
               <Button size="sm" variant="ghost" onClick={() => onEditar(l)}><Pencil className="h-4 w-4" /></Button>
-              <Button size="sm" variant="ghost" className="text-danger-300" disabled={excluir.isPending} onClick={() => { if (confirm(`Excluir o link "${l.titulo}"?`)) excluir.mutate({ id: l.id! }); }}><Trash2 className="h-4 w-4" /></Button>
+              <BotaoSegurar compacto rotulo="Excluir" rotuloFeito="Excluído" disabled={excluir.isPending} titulo={`Excluir o link "${l.titulo}"`}
+                onConfirmar={() => excluir.mutateAsync({ id: l.id! }).then(() => true, () => false)} />
             </div>
           )}
         </div>
@@ -75,8 +78,8 @@ function CardLink({ l, cartao, podeEditar, onEditar }: { l: Item; cartao: Return
           <Button size="sm" className="bg-ok-600 text-white hover:bg-ok-700" asChild>
             <a href={`https://wa.me/?text=${encodeURIComponent(texto)}`} target="_blank" rel="noreferrer"><MessageCircle className="mr-1.5 h-3.5 w-3.5" /> Enviar no WhatsApp</a>
           </Button>
-          <Button size="sm" variant="outline" onClick={() => copiar(texto, "Texto com o link")}><Copy className="mr-1.5 h-3.5 w-3.5" /> Copiar texto</Button>
-          <Button size="sm" variant="outline" onClick={() => copiar(link, "Link")}><Link2 className="mr-1.5 h-3.5 w-3.5" /> Copiar link</Button>
+          <BotaoCopiar texto={texto} rotulo="Copiar texto" titulo="Copiar o texto com o link" />
+          <BotaoCopiar texto={link} rotulo="Copiar link" />
           <Button size="sm" variant="outline" onClick={compartilhar}><Share2 className="mr-1.5 h-3.5 w-3.5" /> Compartilhar</Button>
           <Button size="sm" variant="ghost" onClick={() => setVerQr(v => !v)}><QrCode className="mr-1.5 h-3.5 w-3.5" /> QR</Button>
           <Button size="sm" variant="ghost" asChild><a href={link} target="_blank" rel="noreferrer"><ExternalLink className="mr-1.5 h-3.5 w-3.5" /> Abrir</a></Button>
@@ -131,8 +134,8 @@ function CardInstagram({ cartao }: { cartao: ReturnType<typeof useCartaoVendas> 
           <Button size="sm" className="bg-ok-600 text-white hover:bg-ok-700" asChild>
             <a href={`https://wa.me/?text=${encodeURIComponent(texto)}`} target="_blank" rel="noreferrer"><MessageCircle className="mr-1.5 h-3.5 w-3.5" /> Enviar no WhatsApp</a>
           </Button>
-          <Button size="sm" variant="outline" onClick={() => copiar(texto, "Texto com o link")}><Copy className="mr-1.5 h-3.5 w-3.5" /> Copiar texto</Button>
-          <Button size="sm" variant="outline" onClick={() => copiar(link, "Link do Instagram")}><Link2 className="mr-1.5 h-3.5 w-3.5" /> Copiar link</Button>
+          <BotaoCopiar texto={texto} rotulo="Copiar texto" titulo="Copiar o texto com o link" />
+          <BotaoCopiar texto={link} rotulo="Copiar link" titulo="Copiar o link do Instagram" />
           <Button size="sm" variant="outline" onClick={compartilhar}><Share2 className="mr-1.5 h-3.5 w-3.5" /> Compartilhar</Button>
           <Button size="sm" variant="ghost" onClick={() => setVerQr(v => !v)}><QrCode className="mr-1.5 h-3.5 w-3.5" /> QR</Button>
           <Button size="sm" variant="ghost" asChild><a href={link} target="_blank" rel="noreferrer"><ExternalLink className="mr-1.5 h-3.5 w-3.5" /> Abrir perfil</a></Button>

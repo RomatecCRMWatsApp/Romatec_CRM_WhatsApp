@@ -1,11 +1,11 @@
 import { useState } from "react";
 import { toast } from "sonner";
-import { FileUp, Loader2, Send } from "lucide-react";
+import { FileUp, Send } from "lucide-react";
 import { trpc } from "@/lib/trpc";
-import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { maskPhone } from "@shared/masks";
 import BotaoEnvio from "@/components/sistema/BotaoEnvio";
+import BotaoSegurar from "@/components/sistema/BotaoSegurar";
 
 const campo = "h-9 w-full rounded-md border border-border bg-background px-2 text-sm";
 
@@ -20,8 +20,7 @@ export default function EnviarArquivoWhatsapp() {
   const digitos = telefone.replace(/\D/g, "");
 
   const enviar = async () => {
-    if (!arquivo) return;
-    if (!confirm(`Enviar "${arquivo.name}" pelo WhatsApp do sistema para ${maskPhone(digitos.replace(/^55(?=\d{10,11}$)/, ""))}?`)) return;
+    if (!arquivo) return false;
     setEnviando(true);
     try {
       const r = await fetch("/api/whatsapp/enviar-arquivo", {
@@ -33,7 +32,8 @@ export default function EnviarArquivoWhatsapp() {
       if (!r.ok || !j.ok) throw new Error(j.error || "Não foi possível enviar");
       toast.success(`"${j.nomeArquivo}" enviado pelo WhatsApp`);
       setArquivo(null); setLegenda("");
-    } catch (e: any) { toast.error(e?.message || "Não foi possível enviar"); } finally { setEnviando(false); }
+      return true;
+    } catch (e: any) { toast.error(e?.message || "Não foi possível enviar"); return false; } finally { setEnviando(false); }
   };
 
   return (
@@ -59,9 +59,9 @@ export default function EnviarArquivoWhatsapp() {
           <BotaoEnvio rotulo={arquivo ? "Trocar arquivo" : "Escolher arquivo"} rotuloEnviado="Escolhido" accept="application/pdf,image/jpeg,image/png,image/webp,.docx,.xlsx" onArquivo={f => { setArquivo(f); return true; }} />
           {arquivo && <span className="text-sm">{arquivo.name} <span className="text-xs text-muted-foreground">({Math.max(1, Math.round(arquivo.size / 1024))} KB)</span></span>}
         </div>
-        <Button disabled={!arquivo || digitos.length < 10 || enviando} onClick={enviar}>
-          {enviando ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : <Send className="mr-1 h-4 w-4" />} Enviar pelo WhatsApp
-        </Button>
+        <BotaoSegurar perigo={false} icone={<Send className="h-4 w-4" aria-hidden />} rotulo="Enviar pelo WhatsApp" rotuloFeito="Enviado"
+          disabled={!arquivo || digitos.length < 10 || enviando} onConfirmar={enviar}
+          titulo={arquivo ? `Enviar "${arquivo.name}" pelo WhatsApp do sistema para ${maskPhone(digitos.replace(/^55(?=\d{10,11}$)/, ""))}` : "Enviar pelo WhatsApp do sistema"} />
       </CardContent>
     </Card>
   );

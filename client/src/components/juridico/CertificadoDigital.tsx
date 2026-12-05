@@ -1,11 +1,12 @@
 import { useState } from "react";
 import { toast } from "sonner";
-import { FileKey2, Loader2, PenTool, ShieldCheck, Trash2, Upload } from "lucide-react";
+import { FileKey2, Loader2, PenTool, ShieldCheck, Upload } from "lucide-react";
 import { trpc } from "@/lib/trpc";
 import { Button } from "@/components/ui/button";
 import { AcoesPdf } from "@/components/sistema/AcoesPdf";
 import { SenhaNativa } from "@/components/ui/campo-senha";
 import BotaoEnvio from "@/components/sistema/BotaoEnvio";
+import BotaoSegurar from "@/components/sistema/BotaoSegurar";
 
 const dataBr = (iso: string) => new Date(iso).toLocaleDateString("pt-BR");
 /** Erro sem resposta do servidor (reinício no deploy, queda de rede) vira um aviso legível */
@@ -50,7 +51,7 @@ export function CertificadoDigital() {
             <p className="font-medium">{cert.titular}{cert.cpf ? ` · CPF ${cert.cpf}` : ""}</p>
             <p className={`text-xs ${cert.vencido ? "text-danger-300" : "text-muted-foreground"}`}>{cert.emissor} · {cert.vencido ? "vencido em" : "válido até"} {dataBr(cert.validade)}</p>
           </div>
-          <Button size="sm" variant="outline" className="text-danger-300" disabled={remover.isPending} onClick={() => { if (confirm("Remover o certificado guardado?")) remover.mutate(); }}><Trash2 className="mr-1 h-4 w-4" /> Remover</Button>
+          <BotaoSegurar rotulo="Remover" rotuloFeito="Removido" disabled={remover.isPending} titulo="Remover o certificado guardado" onConfirmar={() => remover.mutateAsync().then(() => true, () => false)} />
           {(cert as any).legivel === false && (
             <p className="basis-full rounded-md border border-danger-500/40 bg-danger-500/10 p-2 text-xs text-danger-200">
               O servidor não consegue mais abrir este certificado (a chave de cifra mudou depois que ele foi guardado). Envie o arquivo .pfx de novo logo abaixo e guarde — a senha continua não sendo guardada.
@@ -159,10 +160,9 @@ export function DocumentosJuridicos({ slug, podeEnviar, admin }: { slug?: string
               <b className="min-w-0 flex-1">{d.titulo}</b>
               <AcoesPdf compacto rotulo="PDF" url={d.url} nomeArquivo={`${d.titulo}.pdf`} mensagem={d.titulo} />
               {admin && (
-                <Button size="sm" variant="outline" className="text-danger-300" title="Excluir documento" disabled={excluir.isPending}
-                  onClick={() => { if (confirm(`Excluir "${d.titulo}"${d.assinaturas.length ? " — já tem assinatura" : ""}? Ele some do portal para todos.`)) excluir.mutate({ id: d.id }); }}>
-                  <Trash2 className="h-4 w-4" />
-                </Button>
+                <BotaoSegurar compacto rotulo="Excluir" rotuloFeito="Excluído" disabled={excluir.isPending}
+                  titulo={`Excluir "${d.titulo}"${d.assinaturas.length ? " — já tem assinatura" : ""}? Ele some do portal para todos.`}
+                  onConfirmar={() => excluir.mutateAsync({ id: d.id }).then(() => true, () => false)} />
               )}
             </div>
             <p className="text-xs text-muted-foreground">{d.contrato ? `${d.contrato} · ` : ""}gerado em {dataBr(d.criadoEm)}</p>

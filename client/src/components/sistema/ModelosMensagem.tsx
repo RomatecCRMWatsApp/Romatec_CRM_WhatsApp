@@ -3,6 +3,7 @@ import { toast } from "sonner";
 import { MessageSquareText, RotateCcw, Save } from "lucide-react";
 import { trpc } from "@/lib/trpc";
 import { Button } from "@/components/ui/button";
+import BotaoSegurar from "@/components/sistema/BotaoSegurar";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ROTULO_MODELO, VARIAVEIS_AGENDAMENTO, preencherModelo, type ChaveModelo } from "@shared/mensagensAgendamento";
 
@@ -43,10 +44,9 @@ export default function ModelosMensagem() {
               </details>
               <div className="flex gap-2">
                 <Button size="sm" disabled={salvar.isPending || t === m.texto} onClick={() => salvar.mutate({ chave: m.chave as ChaveModelo, texto: t })}><Save className="mr-1 h-4 w-4" /> Salvar</Button>
-                <Button size="sm" variant="outline" disabled={salvar.isPending || (!m.personalizado && t === m.padrao)}
-                  onClick={() => { if (confirm("Voltar ao texto padrão?")) { setTextos(s => ({ ...s, [m.chave]: m.padrao })); salvar.mutate({ chave: m.chave as ChaveModelo, texto: "" }); } }}>
-                  <RotateCcw className="mr-1 h-4 w-4" /> Voltar ao padrão
-                </Button>
+                <BotaoSegurar rotulo="Voltar ao padrão" rotuloFeito="Restaurado" icone={<RotateCcw className="h-4 w-4" aria-hidden />}
+                  titulo="Voltar ao texto padrão (o texto personalizado é descartado)" disabled={salvar.isPending || (!m.personalizado && t === m.padrao)}
+                  onConfirmar={() => { setTextos(s => ({ ...s, [m.chave]: m.padrao })); return salvar.mutateAsync({ chave: m.chave as ChaveModelo, texto: "" }).then(() => true, () => false); }} />
               </div>
             </div>
           );

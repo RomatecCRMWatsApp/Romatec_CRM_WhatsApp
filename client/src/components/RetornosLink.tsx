@@ -1,6 +1,7 @@
 import { toast } from "sonner";
-import { Car, Check, Copy, PhoneCall, Share2, X } from "lucide-react";
+import { Car, Check, PhoneCall, Share2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import BotaoCopiar from "@/components/sistema/BotaoCopiar";
 import { trpc } from "@/lib/trpc";
 import { comRef, useCartaoVendas } from "@/lib/cartaoVendas";
 
@@ -26,9 +27,6 @@ export function textoRetorno(link: string, nome?: string, instagram?: string | n
 export function LinkRetorno({ slug, nome }: { slug: string; nome?: string }) {
   const { ref, instagram } = useCartaoVendas();
   const link = linkRetorno(slug, ref);
-  const copiar = async (t: string, oque: string) => {
-    try { await navigator.clipboard.writeText(t); toast.success(`${oque} copiado`); } catch { window.prompt("Copie:", t); }
-  };
   const compartilhar = async () => {
     const texto = textoRetorno(link, nome, instagram);
     if (navigator.share) { try { await navigator.share({ title: "Marque seu retorno", text: texto }); return; } catch { /* cancelado */ } }
@@ -37,8 +35,8 @@ export function LinkRetorno({ slug, nome }: { slug: string; nome?: string }) {
   return (
     <div className="flex flex-wrap items-center gap-1.5 rounded-lg border border-border p-2.5">
       <p className="flex w-full items-center gap-1.5 text-xs text-muted-foreground"><PhoneCall className="h-3.5 w-3.5" /> Link de retorno (quando você está ocupado: o cliente marca o horário da ligação ou da visita com busca)</p>
-      <Button size="sm" variant="outline" className="h-8 text-xs" onClick={() => copiar(link, "Link de retorno")}><Copy className="mr-1 h-3.5 w-3.5" /> Copiar link de retorno</Button>
-      <Button size="sm" variant="outline" className="h-8 text-xs" onClick={() => copiar(textoRetorno(link, nome, instagram), "Mensagem")}><Copy className="mr-1 h-3.5 w-3.5" /> Copiar mensagem pronta</Button>
+      <BotaoCopiar texto={link} rotulo="Copiar link de retorno" titulo="Copiar o link de retorno" />
+      <BotaoCopiar texto={() => textoRetorno(link, nome, instagram)} rotulo="Copiar mensagem pronta" titulo="Copiar a mensagem pronta com o link" />
       <Button size="sm" variant="outline" className="h-8 text-xs" onClick={compartilhar}><Share2 className="mr-1 h-3.5 w-3.5" /> Compartilhar</Button>
     </div>
   );

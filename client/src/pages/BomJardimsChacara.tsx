@@ -10,6 +10,7 @@ import { webglDisponivel } from "@/components/bom-jardims/Mapa3D";
 const Mapa3D = lazy(() => import("@/components/bom-jardims/Mapa3D"));
 import { linkOrganicMaps } from "@shared/organicMaps";
 import { codigoChacaraValido, localizacaoDoLote, tituloChacara, rotaAteEntrada, NOME_BOM_JARDIMS, SLUG_BOM_JARDIMS } from "@shared/chacaraLink";
+import { copiarTexto } from "@/components/sistema/BotaoCopiar";
 
 /**
  * Link público de uma chácara — /bom-jardims/chacara/C05 (o corretor manda para o cliente).
@@ -91,7 +92,7 @@ export function ChacaraView({ codigo, mapa, lotes, falhou = false }: { codigo: s
 
   const copiar = async () => {
     if (!local) return;
-    try { await navigator.clipboard.writeText(local.latLonTexto); setCopiado(true); setTimeout(() => setCopiado(false), 2000); } catch { /* sem permissão: o texto está visível */ }
+    if (await copiarTexto(local.latLonTexto)) { setCopiado(true); setTimeout(() => setCopiado(false), 2000); } /* sem permissão: o texto está visível */
   };
 
   return (

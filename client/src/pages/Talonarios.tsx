@@ -1,7 +1,8 @@
 import { useState } from "react";
 import BotaoEnvio from "@/components/sistema/BotaoEnvio";
+import BotaoSegurar from "@/components/sistema/BotaoSegurar";
 import { toast } from "sonner";
-import { BookCopy, Eye, Loader2, Printer, Send, UserPlus } from "lucide-react";
+import { Ban, BookCopy, Eye, Loader2, Printer, Send, UserPlus } from "lucide-react";
 import VisualizadorPdf from "@/components/VisualizadorPdf";
 import { trpc } from "@/lib/trpc";
 import PageHeader from "@/components/PageHeader";
@@ -39,7 +40,7 @@ function Externos() {
           <p key={x.id} className="flex flex-wrap items-center gap-2 border-t border-border/50 pt-1 text-sm">
             <b>{x.nome}</b><span className="text-xs text-muted-foreground">CPF {maskCPF(x.cpf)}{x.creci ? ` · CRECI ${numeroCreciPF(x.creci)}` : ""}{x.telefone ? ` · ${maskPhone(x.telefone)}` : ""}</span>
             {x.recrutamentoId ? <span className="ml-auto text-xs text-ok-300">convidado para o digital</span>
-              : <Button size="sm" variant="outline" className="ml-auto h-7 text-xs" disabled={convidar.isPending} onClick={() => { if (confirm(`Convidar ${x.nome} para o digital (formulário + trial de 7 dias)?`)) convidar.mutate({ externoId: x.id }); }}><Send className="mr-1 h-3.5 w-3.5" /> Convidar para o digital</Button>}
+              : <BotaoSegurar perigo={false} className="ml-auto" icone={<Send className="h-3.5 w-3.5" />} rotulo="Convidar para o digital" rotuloFeito="Convidado" disabled={convidar.isPending} titulo={`Convidar ${x.nome} para o digital (formulário + trial de 7 dias)`} onConfirmar={() => convidar.mutateAsync({ externoId: x.id }).then(() => true, () => false)} />}
           </p>
         ))}
       </div>
@@ -244,8 +245,8 @@ function Folhas({ t, onMudou }: { t: any; onMudou: () => void }) {
           <label className="text-xs text-muted-foreground">Contrato / cliente / unidade<input className={campo} value={referencia} onChange={e => setReferencia(e.target.value)} placeholder="Ex.: Chácara A01 — Fulano" /></label>
           <BotaoEnvio rotulo="Anexar cópia e lançar" rotuloEnviando="Lançando…" rotuloEnviado="Lançada" accept="application/pdf,image/jpeg,image/png,image/webp"
             disabled={!referencia.trim() || enviando} onArquivo={f => lancar("UTILIZADA", f)} />
-          <Button size="sm" variant="outline" disabled={enviando} onClick={() => { if (confirm(`Marcar a folha ${numero} como CANCELADA?`)) lancar("CANCELADA"); }}>Cancelada</Button>
-          <Button size="sm" variant="ghost" className="text-danger-300" disabled={enviando} onClick={() => { if (confirm(`Marcar a folha ${numero} como EXTRAVIADA?`)) lancar("EXTRAVIADA"); }}>Extraviada</Button>
+          <BotaoSegurar icone={<Ban className="h-4 w-4" />} rotulo="Cancelada" rotuloFeito="Lançada" disabled={enviando} titulo={`Marcar a folha ${numero} como CANCELADA`} onConfirmar={() => lancar("CANCELADA")} />
+          <BotaoSegurar icone={<Ban className="h-4 w-4" />} rotulo="Extraviada" rotuloFeito="Lançada" disabled={enviando} titulo={`Marcar a folha ${numero} como EXTRAVIADA`} onConfirmar={() => lancar("EXTRAVIADA")} />
         </div>
       )}
     </div>

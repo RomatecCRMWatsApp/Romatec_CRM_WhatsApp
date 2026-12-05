@@ -3,6 +3,7 @@ import { toast } from "sonner";
 import { LIMITE_ANEXO_MB, TIPOS_ANEXO, type AlvoAnexo, type TipoAnexo } from "@shared/contratos";
 import { CheckCircle2, Download, FileUp, Paperclip, Trash2 } from "lucide-react";
 import BotaoEnvio from "@/components/sistema/BotaoEnvio";
+import BotaoSegurar from "@/components/sistema/BotaoSegurar";
 
 /** Um campo de documento: de quem (comprador, cônjuge ou o dependente da posição/id) e de que tipo */
 export interface Vaga { alvo: AlvoAnexo; dependente?: number; tipo: TipoAnexo; titulo: string; opcional?: boolean }
@@ -92,9 +93,9 @@ export function AnexosContrato({ contratoId, casado, dependentes }: { contratoId
     catch (e: any) { toast.error(e.message); return false; } finally { setEnviando(null); }
   };
   const remover = async (a: AnexoSalvo) => {
-    if (!confirm(`Remover "${a.nome}" dos anexos?`)) return;
     const r = await fetch(`/api/contratos/${contratoId}/anexos/${a.id}`, { method: "DELETE", credentials: "include" });
-    if (!r.ok) toast.error((await r.json().catch(() => null))?.error ?? "Falha ao remover"); else carregar();
+    if (!r.ok) { toast.error((await r.json().catch(() => null))?.error ?? "Falha ao remover"); return false; }
+    carregar(); return true;
   };
   const faltam = vagas.filter(v => !v.opcional && !daVaga(v).length).length;
   return (
@@ -112,7 +113,7 @@ export function AnexosContrato({ contratoId, casado, dependentes }: { contratoId
                 {salvos.map(a => (
                   <span key={a.id} className="inline-flex items-center gap-1 rounded-md border border-border px-2 py-0.5 text-xs">
                     <a className="max-w-[180px] truncate text-primary hover:underline" href={`/api/contratos/${contratoId}/anexos/${a.id}`} target="_blank" rel="noreferrer"><Download className="mr-0.5 inline h-3 w-3" />{a.nome}</a>
-                    <button type="button" title="Remover" onClick={() => remover(a)}><Trash2 className="h-3 w-3 text-danger-300" /></button>
+                    <BotaoSegurar compacto className="h-6 px-1.5" icone={<Trash2 className="h-3 w-3" />} rotulo="Remover" rotuloFeito="Removido" titulo={`Remover "${a.nome}" dos anexos`} onConfirmar={() => remover(a)} />
                   </span>
                 ))}
                 <BotaoEnvio className="h-8 px-3" rotulo={salvos.length ? "Adicionar" : "Enviar"} accept={ACEITA}

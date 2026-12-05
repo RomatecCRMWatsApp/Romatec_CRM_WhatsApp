@@ -13,6 +13,8 @@ import { useAuth } from "@/_core/hooks/useAuth";
 import PageHeader from "@/components/PageHeader";
 import CompensarPagamento from "@/components/contratos/CompensarPagamento";
 import { Button } from "@/components/ui/button";
+import { copiarTexto } from "@/components/sistema/BotaoCopiar";
+import BotaoSegurar from "@/components/sistema/BotaoSegurar";
 import { AcoesPdf } from "@/components/sistema/AcoesPdf";
 import { LinhaDoTempo } from "@/components/contratos/LinhaDoTempo";
 import { VencimentosCarne } from "@/components/contratos/VencimentosCarne";
@@ -112,7 +114,7 @@ export default function ContratoDetalhe() {
     onError: e => toast.error(e.message),
   });
   const link = trpc.contratos.linkComprador.useMutation({
-    onSuccess: async r => { try { await navigator.clipboard.writeText(r.url); toast.success("Link copiado (vale 7 dias)"); } catch { toast.message(r.url); } },
+    onSuccess: async r => { if (await copiarTexto(r.url)) toast.success("Link copiado (vale 7 dias)"); else toast.message(r.url); },
     onError: e => toast.error(e.message),
   });
 
@@ -389,10 +391,9 @@ export default function ContratoDetalhe() {
                 {f.cobrancas.length > 0 && <AcoesPdf compacto rotulo="Carnê" url={`/api/financeiro/contratos/${id}/carne-v2.pdf?bloco=${bloco}`} nomeArquivo={`CARNE-${c.numero}-${bloco}.pdf`} mensagem={`Carnê de pagamento — contrato ${c.numero}, chácara ${c.loteCodigo}`} />}
                 {f.cobrancas.length > 0 && <AcoesPdf compacto rotulo="Carnê p/ imprimir (livreto)" url={`/api/financeiro/contratos/${id}/carne-livreto.pdf?bloco=${bloco}`} nomeArquivo={`CARNE-LIVRETO-${c.numero}-${bloco}.pdf`} mensagem={`Carnê para imprimir — contrato ${c.numero}`} />}
                 {d.pode.cobranca && c.status === "ativo" && bloco !== "completo" && (
-                  <Button disabled={!f.asaasConfigurado || emitir.isPending} onClick={() => { if (confirm(`Emitir no Asaas as cobranças do carnê ${bloco}? O cliente passa a poder pagar por elas.`)) emitir.mutate({ id, bloco: Number(bloco) }); }}
-                    title={f.asaasConfigurado ? "" : "Asaas não configurado"}>
-                    {emitir.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />} Emitir no Asaas
-                  </Button>
+                  <BotaoSegurar perigo={false} icone={<Send className="h-4 w-4" />} rotulo="Emitir no Asaas" rotuloFeito="Emitido" disabled={!f.asaasConfigurado || emitir.isPending}
+                    titulo={f.asaasConfigurado ? `Emitir no Asaas as cobranças do carnê ${bloco}? O cliente passa a poder pagar por elas.` : "Asaas não configurado"}
+                    onConfirmar={() => emitir.mutateAsync({ id, bloco: Number(bloco) }).then(() => true, () => false)} />
                 )}
                 <Button variant="outline" disabled={!f.cobrancas.length || link.isPending} onClick={() => link.mutate({ id, bloco: bloco === "completo" ? "completo" : Number(bloco) })}><Copy className="h-4 w-4" /> Link do carnê p/ o comprador</Button>
                 <Button variant="outline" onClick={() => abrir(`/api/financeiro/contratos/${id}/plano.xlsx`)}><Download className="h-4 w-4" /> Plano completo (XLSX)</Button>

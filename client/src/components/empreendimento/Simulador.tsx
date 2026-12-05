@@ -12,6 +12,7 @@ import type { LotePainel } from "@/components/empreendimento/PainelLote";
 import { Calculator, Download, FileText, Link2, Send, X } from "lucide-react";
 import { CODIGO_LOTE } from "@shared/lotes";
 import { AcoesPdf } from "@/components/sistema/AcoesPdf";
+import { copiarTexto } from "@/components/sistema/BotaoCopiar";
 
 const m2 = (v: number) => v.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const cel = (v: unknown) => { const s = v == null ? "" : String(v); return /[;"\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
@@ -206,7 +207,7 @@ function TodasAsCondicoes({ slug }: { slug: string }) {
     if (!data) return;
     try {
       if (navigator.share) { await navigator.share({ title: `Condições — ${data.nome}`, text: texto.split("\n")[0], url: data.url }); return; }
-      await navigator.clipboard.writeText(texto); toast.success("Mensagem com o link copiada");
+      if (await copiarTexto(texto)) toast.success("Mensagem com o link copiada");
     } catch { /* cancelado */ }
   };
   return (

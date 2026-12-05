@@ -1,8 +1,8 @@
 import { useState } from "react";
 import { toast } from "sonner";
-import { Loader2, MessageCircle, Send } from "lucide-react";
+import { MessageCircle, Send } from "lucide-react";
 import { trpc } from "@/lib/trpc";
-import { Button } from "@/components/ui/button";
+import BotaoSegurar from "@/components/sistema/BotaoSegurar";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { perfilDe } from "@shared/equipe";
 import { brl } from "@shared/simulador";
@@ -40,10 +40,9 @@ export default function CobrancaWhatsapp() {
           </select>
         </label>
         {admin && (
-          <Button size="sm" disabled={!marcados.size || enviar.isPending}
-            onClick={() => { if (confirm(`Enviar a cobrança pelo WhatsApp para ${marcados.size} comprador(es)?`)) enviar.mutate({ contratoIds: Array.from(marcados), dias }); }}>
-            {enviar.isPending ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : <Send className="mr-1 h-4 w-4" />} Enviar aos marcados ({marcados.size})
-          </Button>
+          <BotaoSegurar perigo={false} icone={<Send className="h-4 w-4" />} rotulo={`Enviar aos marcados (${marcados.size})`} rotuloFeito="Enviado" disabled={!marcados.size || enviar.isPending}
+            titulo={`Enviar a cobrança pelo WhatsApp para ${marcados.size} comprador(es)`}
+            onConfirmar={() => enviar.mutateAsync({ contratoIds: Array.from(marcados), dias }).then(() => true, () => false)} />
         )}
       </div>
       {isLoading && <p className="text-xs text-muted-foreground">Carregando…</p>}

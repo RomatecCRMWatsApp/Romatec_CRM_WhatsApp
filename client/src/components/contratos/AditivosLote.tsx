@@ -6,9 +6,9 @@
 import { useMemo, useState } from "react";
 import { Link } from "wouter";
 import { toast } from "sonner";
-import { CheckCircle2, Clock, FileStack, Loader2, Send } from "lucide-react";
+import { CheckCircle2, Clock, FileStack, Send } from "lucide-react";
 import { trpc } from "@/lib/trpc";
-import { Button } from "@/components/ui/button";
+import BotaoSegurar from "@/components/sistema/BotaoSegurar";
 import { Input } from "@/components/ui/input";
 
 const campo = "h-9 w-full rounded-md border border-border bg-background px-2 text-sm";
@@ -47,14 +47,13 @@ export default function AditivosLote({ admin }: { admin: boolean }) {
   });
   const recebem = and?.semTermo ?? 0;
   const enviar = () => {
-    if (!emp) return;
-    if (!confirm(`Gerar o termo aditivo de ${tipo === "registro" ? "registro" : "liberação"} para ${recebem} contrato(s) e enviar o link de assinatura aos compradores?`)) return;
-    gerar.mutate({
+    if (!emp) return false;
+    return gerar.mutateAsync({
       empreendimentoId: emp, tipo, senha,
       ...(tipo === "registro"
         ? { registro: { ...reg, livroFolhas: reg.livroFolhas || null, observacao: reg.observacao || null, matriculas: Object.keys(matriculas).length ? matriculas : null } }
         : { liberacao: { ...lib, observacao: lib.observacao || null } }),
-    });
+    }).then(() => true, () => false);
   };
 
   return (
@@ -132,10 +131,9 @@ export default function AditivosLote({ admin }: { admin: boolean }) {
       {admin ? (
         <div className="flex flex-wrap items-end gap-2">
           <label className="text-xs text-muted-foreground">Sua senha<Input type="password" autoComplete="current-password" value={senha} onChange={e => setSenha(e.target.value)} className="h-9 w-44" /></label>
-          <Button disabled={!senha || !recebem || gerar.isPending} onClick={enviar}>
-            {gerar.isPending ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : <Send className="mr-1 h-4 w-4" />}
-            Gerar e enviar para {recebem} contrato(s)
-          </Button>
+          <BotaoSegurar perigo={false} icone={<Send className="h-4 w-4" />} rotulo={`Gerar e enviar para ${recebem} contrato(s)`} rotuloFeito="Enviado"
+            disabled={!senha || !recebem || gerar.isPending} onConfirmar={enviar}
+            titulo={`Gerar o termo aditivo de ${tipo === "registro" ? "registro" : "liberação"} para ${recebem} contrato(s) e enviar o link de assinatura aos compradores`} />
           {gerar.isPending && <span className="text-xs text-muted-foreground">Gerando os termos… alguns segundos por contrato.</span>}
         </div>
       ) : <p className="text-xs text-muted-foreground">Só o administrador gera os termos (com a senha). A secretária acompanha as assinaturas e reenvia o link na tela do contrato.</p>}

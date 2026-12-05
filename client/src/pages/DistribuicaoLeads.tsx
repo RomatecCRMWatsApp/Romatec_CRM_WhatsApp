@@ -6,6 +6,7 @@ import { trpc } from "@/lib/trpc";
 import { ROTULO_DESFECHO, ROTULO_SITUACAO } from "@shared/distribuicaoLeads";
 import PageHeader from "@/components/PageHeader";
 import { Button } from "@/components/ui/button";
+import BotaoSegurar from "@/components/sistema/BotaoSegurar";
 import { Input } from "@/components/ui/input";
 
 type Filtro = "nao_encaminhados" | "sem_responsavel" | "aguardando" | "recentes" | "todos";
@@ -90,9 +91,9 @@ function Distribuir({ aoEncaminhar }: { aoEncaminhar: () => void }) {
       {comEscritorio > 0 && (
         <div className="flex flex-wrap items-center gap-2 rounded-lg border border-warn-500/40 bg-warn-500/5 p-3 text-sm">
           <span className="flex-1"><b>{comEscritorio}</b> lead(s) ainda com o escritório como responsável. Tire o nome do escritório para eles ficarem só aguardando o corretor de plantão.</span>
-          <Button size="sm" variant="outline" disabled={liberar.isPending} onClick={() => { if (confirm(`Tirar o escritório de responsável de ${comEscritorio} lead(s)? Eles ficam "sem responsável" até serem encaminhados.`)) liberar.mutate(); }}>
-            {liberar.isPending ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : null} Tirar o escritório de todos
-          </Button>
+          <BotaoSegurar rotulo="Tirar o escritório de todos" rotuloFeito="Feito" disabled={liberar.isPending}
+            titulo={`Tirar o escritório de responsável de ${comEscritorio} lead(s) (eles ficam "sem responsável" até serem encaminhados)`}
+            onConfirmar={() => liberar.mutateAsync().then(() => true, () => false)} />
         </div>
       )}
       <div className="sticky top-[env(safe-area-inset-top)] z-10 flex flex-wrap items-end gap-2 rounded-lg border border-ok-500/40 bg-card p-3 shadow">
@@ -106,10 +107,10 @@ function Distribuir({ aoEncaminhar }: { aoEncaminhar: () => void }) {
         <label className="flex min-w-[200px] flex-1 flex-col gap-1 text-xs text-muted-foreground">Observação (opcional, vai no relatório)
           <Input id="dist-obs" value={obs} onChange={e => setObs(e.target.value)} maxLength={300} placeholder="Ex.: cliente pediu atendimento de manhã" />
         </label>
-        <Button disabled={!sel.size || !paraId || encaminhar.isPending} className="bg-ok-600 text-white hover:bg-ok-700"
-          onClick={() => { if (confirm(`Encaminhar ${sel.size} lead(s) para ${nomePara}? Ele(a) recebe o aviso no sistema e no WhatsApp.`)) encaminhar.mutate({ leadIds: Array.from(sel), paraId: Number(paraId), observacao: obs || null }); }}>
-          {encaminhar.isPending ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : <Send className="mr-1 h-4 w-4" />} Encaminhar
-        </Button>
+        <BotaoSegurar perigo={false} rotulo="Encaminhar" rotuloFeito="Encaminhado" icone={<Send className="h-4 w-4" aria-hidden />} className="h-9"
+          disabled={!sel.size || !paraId || encaminhar.isPending}
+          titulo={`Encaminhar ${sel.size} lead(s) para ${nomePara} (ele(a) recebe o aviso no sistema e no WhatsApp)`}
+          onConfirmar={() => encaminhar.mutateAsync({ leadIds: Array.from(sel), paraId: Number(paraId), observacao: obs || null }).then(() => true, () => false)} />
       </div>
 
       {isLoading && <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />}
@@ -222,11 +223,10 @@ function Relatorio() {
             <option value="manual">Manual (secretária/escritório)</option><option value="automatico">Automático (roleta)</option><option value="">Todos</option>
           </select>
         </label>
-        <Button variant="outline" className="ml-auto border-warn-500/60" disabled={reenviar.isPending || !pendentes.length}
-          title="Manda de novo o aviso (sistema e WhatsApp, com o link de confirmar) para quem ainda não confirmou o recebimento"
-          onClick={() => { if (confirm(`Reenviar o aviso de ${pendentes.length} lead(s) que ainda não tiveram o recebimento confirmado?`)) reenviar.mutate({ ids: pendentes.map(i => i.id) }); }}>
-          {reenviar.isPending ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : <Send className="mr-1 h-4 w-4" />} Reenviar aviso aos sem confirmação ({pendentes.length})
-        </Button>
+        <BotaoSegurar rotulo={`Reenviar aviso aos sem confirmação (${pendentes.length})`} rotuloFeito="Reenviado" icone={<Send className="h-4 w-4" aria-hidden />}
+          className="ml-auto h-9" disabled={reenviar.isPending || !pendentes.length}
+          titulo={`Reenviar o aviso (sistema e WhatsApp, com o link de confirmar) de ${pendentes.length} lead(s) que ainda não tiveram o recebimento confirmado`}
+          onConfirmar={() => reenviar.mutateAsync({ ids: pendentes.map(i => i.id) }).then(() => true, () => false)} />
         <Button variant="outline" disabled={isFetching} onClick={() => refetch()} title="As confirmações também chegam sozinhas a cada 20 segundos">
           <RefreshCw className={`mr-1 h-4 w-4 ${isFetching ? "animate-spin" : ""}`} /> Atualizar{dataUpdatedAt ? <span className="ml-1 text-[10px] text-muted-foreground">({new Date(dataUpdatedAt).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit", second: "2-digit" })})</span> : null}
         </Button>

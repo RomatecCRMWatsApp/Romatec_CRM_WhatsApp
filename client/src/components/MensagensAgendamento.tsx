@@ -1,14 +1,11 @@
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import { ChevronDown, ChevronUp, Copy, Loader2, MessageCircle, Send } from "lucide-react";
+import { ChevronDown, ChevronUp, Loader2, MessageCircle, Send } from "lucide-react";
 import { trpc } from "@/lib/trpc";
 import { Button } from "@/components/ui/button";
+import BotaoCopiar from "@/components/sistema/BotaoCopiar";
 import { linkWhatsApp } from "@shared/mensagensAgendamento";
 
-const copiar = async (texto: string, rotulo: string) => {
-  try { await navigator.clipboard.writeText(texto); toast.success(`${rotulo} copiada`); }
-  catch { window.prompt("Copie a mensagem:", texto); }
-};
 const dataHora = (d: unknown) => new Date(d as any).toLocaleString("pt-BR", { timeZone: "America/Fortaleza", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
 
 /**
@@ -43,7 +40,7 @@ export default function MensagensAgendamento({ visitaId, enviada, aberto: inicia
               <div className="space-y-1.5">
                 <p className="font-semibold text-muted-foreground">Resumo para copiar</p>
                 <pre className="whitespace-pre-wrap rounded bg-background/60 p-2 font-sans">{data.corretor}</pre>
-                <Button size="sm" variant="outline" className="h-7 text-xs" onClick={() => copiar(data.corretor, "Mensagem")}><Copy className="mr-1 h-3.5 w-3.5" /> Copiar</Button>
+                <BotaoCopiar texto={data.corretor} titulo="Copiar o resumo" />
               </div>
               <div className="space-y-1.5">
                 <p className="font-semibold text-muted-foreground">
@@ -57,7 +54,7 @@ export default function MensagensAgendamento({ visitaId, enviada, aberto: inicia
                     {enviar.isPending ? <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" /> : <Send className="mr-1 h-3.5 w-3.5" />}
                     {data.enviadaEm ? "Reenviar confirmação por WhatsApp" : "Enviar confirmação por WhatsApp"}
                   </Button>
-                  <Button size="sm" variant="outline" className="h-7 text-xs" onClick={() => copiar(texto, "Confirmação")}><Copy className="mr-1 h-3.5 w-3.5" /> Copiar</Button>
+                  <BotaoCopiar texto={texto} titulo="Copiar a confirmação" />
                   <a href={data.waCliente} target="_blank" rel="noopener noreferrer" className="inline-flex h-7 items-center rounded-md border border-[color:var(--c-25d366)]/40 px-2 text-xs text-[color:var(--c-1fa855)] hover:bg-[color:var(--c-25d366)]/10">
                     <MessageCircle className="mr-1 h-3.5 w-3.5" /> Abrir no WhatsApp
                   </a>

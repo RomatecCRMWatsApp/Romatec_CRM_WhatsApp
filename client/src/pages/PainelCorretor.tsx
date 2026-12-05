@@ -8,13 +8,14 @@ import { linkEmpreendimento, linkKml } from "@shared/chacaraLink";
 import { comRef, useCartaoVendas } from "@/lib/cartaoVendas";
 import { linkAgendamento } from "@/components/LinkAgendamento";
 import { AcoesPdf } from "@/components/sistema/AcoesPdf";
+import { copiarTexto } from "@/components/sistema/BotaoCopiar";
 import {
   CalendarDays, Calculator, FileSignature, FileText, Flame, FolderOpen, Globe2, Link2, Lock, Share2, UserPlus,
 } from "lucide-react";
 
 const copiar = async (texto: string, rotulo: string) => {
-  try { await navigator.clipboard.writeText(texto); toast.success(`${rotulo} copiado`); }
-  catch { window.prompt("Copie o link:", texto); }
+  if (await copiarTexto(texto)) toast.success(`${rotulo} copiado`);
+  else window.prompt("Copie o link:", texto);
 };
 const CHAVE_EMP = "painelCorretor.emp";
 

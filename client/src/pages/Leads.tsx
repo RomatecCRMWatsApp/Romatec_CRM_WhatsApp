@@ -3,6 +3,7 @@ import { useLocation } from "wouter";
 import { trpc } from "@/lib/trpc";
 import { useAuth } from "@/_core/hooks/useAuth";
 import ConfirmarExclusao from "@/components/sistema/ConfirmarExclusao";
+import BotaoSegurar from "@/components/sistema/BotaoSegurar";
 import { podeDistribuirLeads } from "@shared/permissoes";
 import { toast } from "sonner";
 import {
@@ -296,12 +297,9 @@ export default function Leads() {
                 <span>#{l.id} {l.nome || 'sem nome'} · {l.phone} · <b>{l.quem}</b></span>
                 <span style={{ display: 'flex', gap: '6px' }}>
                   {l.stage !== 'descartado' && (
-                    <button className="ld-action-btn" style={{ borderColor: 'color-mix(in srgb, var(--c-ef4444) 30%, transparent)', color: 'var(--c-ef4444)', background: 'transparent' }}
-                      disabled={discardLead.isPending}
-                      onClick={() => confirm(`Descartar o lead #${l.id} (${l.quem})? Ele sai da lista de leads e não volta a ser atendido pelo bot.`)
-                        && discardLead.mutate({ id: l.id, reason: 'Número da equipe — não é lead', blockDays: 3650 })}>
-                      Descartar
-                    </button>
+                    <BotaoSegurar rotulo="Descartar" rotuloFeito="Descartado" className="h-7" disabled={discardLead.isPending}
+                      titulo={`Descartar o lead #${l.id} (${l.quem}): ele sai da lista de leads e não volta a ser atendido pelo bot`}
+                      onConfirmar={() => discardLead.mutateAsync({ id: l.id, reason: 'Número da equipe — não é lead', blockDays: 3650 }).then(() => true, () => false)} />
                   )}
                   <button className="ld-action-btn" style={{ borderColor: 'color-mix(in srgb, var(--c-ef4444) 50%, transparent)', color: 'var(--c-ffffff)', background: 'color-mix(in srgb, var(--c-ef4444) 35%, transparent)' }}
                     onClick={() => setExcluindo({ id: l.id, nome: `${l.nome || 'sem nome'} (${l.quem})` })}>
@@ -620,14 +618,9 @@ export default function Leads() {
                           </button>
                         )}
                         {isDescartado || isBlocked ? null : (
-                          <button
-                            className="ld-action-btn"
-                            onClick={() => { if (confirm(isAdmin || podeDistribuir ? `Excluir o lead ${nome} de vez? Ele some de todas as telas (não fica em Descartados) e não dá para desfazer.` : `Descartar lead ${nome}?`)) discardLead.mutate({ id: lead.id }); }}
-                            disabled={discardLead.isPending}
-                            style={{ background: 'color-mix(in srgb, var(--c-c83c3c) 8%, transparent)', borderColor: 'color-mix(in srgb, var(--c-c83c3c) 20%, transparent)', color: 'var(--c-e07070)' }}
-                          >
-                            <Trash2 size={11} /> Descartar
-                          </button>
+                          <BotaoSegurar rotulo="Descartar" rotuloFeito={isAdmin || podeDistribuir ? "Excluído" : "Descartado"} className="h-7" disabled={discardLead.isPending}
+                            titulo={isAdmin || podeDistribuir ? `Excluir o lead ${nome} de vez: ele some de todas as telas (não fica em Descartados) e não dá para desfazer` : `Descartar o lead ${nome}`}
+                            onConfirmar={() => discardLead.mutateAsync({ id: lead.id }).then(() => true, () => false)} />
                         )}
                       </div>
                     </div>

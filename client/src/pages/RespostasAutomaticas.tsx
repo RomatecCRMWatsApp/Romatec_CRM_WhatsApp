@@ -5,6 +5,7 @@ import { trpc } from "@/lib/trpc";
 import PageHeader from "@/components/PageHeader";
 import { Button } from "@/components/ui/button";
 import BotaoEnvio from "@/components/sistema/BotaoEnvio";
+import BotaoSegurar from "@/components/sistema/BotaoSegurar";
 import { AlertTriangle, Bot, FileText, Image as ImageIcon, Loader2, OctagonPause, Play, Power, RotateCcw, Save, Send } from "lucide-react";
 import { MIDIAS, ROTULO_MIDIA, type CodigoMidia } from "@shared/autoresposta";
 
@@ -50,7 +51,9 @@ function EditorTexto({ slug, t, onSalvo }: { slug: string; t: Texto; onSalvo: ()
         </div>
         <div className="flex flex-wrap gap-2">
           <Button size="sm" disabled={!mudou || salvar.isPending} onClick={() => salvar.mutate({ slug, intencao: t.intencao as any, texto, midias, ativo })}><Save className="mr-1 h-3.5 w-3.5" /> Salvar</Button>
-          {t.personalizado && <Button size="sm" variant="ghost" disabled={salvar.isPending} onClick={() => { if (confirm("Voltar ao texto padrão?")) salvar.mutate({ slug, intencao: t.intencao as any, texto: t.padrao.texto, midias: t.padrao.midias, ativo: true, restaurar: true }); }}><RotateCcw className="mr-1 h-3.5 w-3.5" /> Voltar ao padrão</Button>}
+          {t.personalizado && <BotaoSegurar rotulo="Voltar ao padrão" rotuloFeito="Restaurado" icone={<RotateCcw className="h-3.5 w-3.5" aria-hidden />} disabled={salvar.isPending}
+            titulo="Voltar ao texto padrão (o texto personalizado é descartado)"
+            onConfirmar={() => salvar.mutateAsync({ slug, intencao: t.intencao as any, texto: t.padrao.texto, midias: t.padrao.midias, ativo: true, restaurar: true }).then(() => true, () => false)} />}
         </div>
       </div>
     </details>
@@ -107,9 +110,9 @@ export default function RespostasAutomaticas() {
     onSuccess: (_r, v) => { toast.success(v.ativo === data?.cfg.ativo ? "Configuração salva" : v.ativo ? "Robô LIGADO" : "Robô desligado"); refetch(); utils.autoResposta.empreendimentos.invalidate(); },
     onError: e => toast.error(e.message),
   });
-  const gravar = (ativo: boolean) => salvarCfg.mutate({
+  const gravar = (ativo: boolean) => salvarCfg.mutateAsync({
     slug, ativo, condicaoValidaAte: cfg.condicaoValidaAte || null, avisoLegal: cfg.avisoLegal.trim() || null, loteAncora: cfg.loteAncora.trim() || null, entradaParcelas: cfg.entradaParcelas,
-  });
+  }).then(() => true, () => false);
 
   const [msg, setMsg] = useState("Quanto fica a parcela?");
   const [primeira, setPrimeira] = useState(false);
@@ -138,11 +141,11 @@ export default function RespostasAutomaticas() {
                 : "Pausa de uma vez o robô do empreendimento, o robô geral, a régua, o follow-up e a retomada dos leads importados."}
             </p>
           </div>
-          <Button variant={pausado ? "outline" : "destructive"} disabled={pausarTodos.isPending}
-            onClick={() => { if (confirm(pausado ? "Liberar os robôs? Cada um volta como estava antes (o do empreendimento só responde se estiver ligado). Os follow-ups que venceram durante a pausa são cancelados, para não sair uma rajada de mensagens." : "Pausar TODOS os robôs agora? Ninguém recebe resposta automática até você liberar.")) pausarTodos.mutate({ pausado: !pausado }); }}>
-            {pausarTodos.isPending ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : pausado ? <Play className="mr-1 h-4 w-4" /> : <OctagonPause className="mr-1 h-4 w-4" />}
-            {pausado ? "Liberar robôs" : "Pausar todos os robôs"}
-          </Button>
+          <BotaoSegurar perigo={!pausado} className="h-9" disabled={pausarTodos.isPending}
+            rotulo={pausado ? "Liberar robôs" : "Pausar todos os robôs"} rotuloFeito={pausado ? "Liberados" : "Pausados"}
+            icone={pausado ? <Play className="h-4 w-4" aria-hidden /> : <OctagonPause className="h-4 w-4" aria-hidden />}
+            titulo={pausado ? "Liberar os robôs: cada um volta como estava antes (o do empreendimento só responde se estiver ligado). Os follow-ups que venceram durante a pausa são cancelados, para não sair uma rajada de mensagens." : "Pausar TODOS os robôs agora: ninguém recebe resposta automática até você liberar."}
+            onConfirmar={() => pausarTodos.mutateAsync({ pausado: !pausado }).then(() => true, () => false)} />
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
@@ -166,10 +169,10 @@ export default function RespostasAutomaticas() {
                   {" "}{data.disponiveis} chácaras disponíveis agora.
                 </p>
               </div>
-              <Button variant={ligado ? "outline" : "default"} disabled={salvarCfg.isPending || (!ligado && !data.temCondicoes)}
-                onClick={() => { if (ligado ? confirm("Desligar o robô? Os leads voltam a ser atendidos só pelo corretor.") : confirm(`Ligar o robô do ${data.emp.nome}? A partir de agora ele responde os leads deste empreendimento no WhatsApp.`)) gravar(!ligado); }}>
-                {salvarCfg.isPending ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : <Power className="mr-1 h-4 w-4" />}{ligado ? "Desligar" : "Ligar robô"}
-              </Button>
+              <BotaoSegurar perigo={ligado} className="h-9" disabled={salvarCfg.isPending || (!ligado && !data.temCondicoes)}
+                rotulo={ligado ? "Desligar" : "Ligar robô"} rotuloFeito={ligado ? "Desligado" : "Ligado"} icone={<Power className="h-4 w-4" aria-hidden />}
+                titulo={ligado ? "Desligar o robô: os leads voltam a ser atendidos só pelo corretor" : `Ligar o robô do ${data.emp.nome}: a partir de agora ele responde os leads deste empreendimento no WhatsApp`}
+                onConfirmar={() => gravar(!ligado)} />
             </div>
             {!data.temCondicoes && <p className="flex items-center gap-2 text-xs text-warn-300"><AlertTriangle className="h-4 w-4" /> Sem condições de pagamento ativas no simulador: o robô não fala de valores e não pode ser ligado.</p>}
 

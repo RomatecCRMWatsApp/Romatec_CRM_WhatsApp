@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useLocation, useRoute } from "wouter";
 import { toast } from "sonner";
-import { CheckCircle2, Copy, Loader2, MessageCircle, ShieldCheck, Smartphone, Star, Trash2, XCircle } from "lucide-react";
+import { CheckCircle2, Loader2, MessageCircle, ShieldCheck, Smartphone, Star, Trash2, XCircle } from "lucide-react";
 import { trpc } from "@/lib/trpc";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { perfilDe } from "@shared/equipe";
@@ -9,6 +9,8 @@ import { CAMPOS, ROTULO_TIPO, TIPOS_IMOVEL, formatarCampo, type DadosImovel } fr
 import PageHeader from "@/components/PageHeader";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import BotaoCopiar from "@/components/sistema/BotaoCopiar";
+import BotaoSegurar from "@/components/sistema/BotaoSegurar";
 
 const ESTADO: Record<string, string> = {
   collecting: "Coletando", processing: "Processando", awaiting_information: "Falta informação", awaiting_review: "Aguardando confirmação",
@@ -66,7 +68,7 @@ function Vinculo() {
               <p className="font-mono text-2xl font-bold tracking-widest">{codigo.mensagem}</p>
               <div className="flex flex-wrap gap-2">
                 <Button asChild className="bg-[color:var(--c-25d366)] text-white hover:bg-[color:var(--c-1fb956)]"><a href={wa} target="_blank" rel="noreferrer"><MessageCircle className="mr-1 h-4 w-4" /> Abrir no WhatsApp</a></Button>
-                <Button variant="outline" onClick={() => navigator.clipboard.writeText(codigo.mensagem).then(() => toast.success("Copiado"))}><Copy className="mr-1 h-4 w-4" /> Copiar</Button>
+                <BotaoCopiar texto={codigo.mensagem} titulo="Copiar o código" className="h-10" />
               </div>
               <p className="text-[11px] text-muted-foreground">Esta tela atualiza sozinha quando o vínculo for confirmado.</p>
             </div>
@@ -105,11 +107,10 @@ function ListaRascunhos() {
               <span className="flex items-center gap-1">
                 <span className="rounded bg-secondary/50 px-1.5 py-0.5 text-[10px] font-bold">{ESTADO[r.estado] ?? r.estado}</span>
                 {r.estado !== "saving" && (
-                  <button type="button" aria-label={`Excluir rascunho nº ${r.id}`} title="Excluir rascunho" disabled={excluir.isPending}
-                    className="rounded p-1.5 text-danger-300 hover:bg-danger-500/10"
-                    onClick={ev => { ev.preventDefault(); ev.stopPropagation(); if (confirm(avisoExcluir(r.id, r.propertyId))) excluir.mutate({ id: r.id }); }}>
-                    <Trash2 className="h-4 w-4" />
-                  </button>
+                  <span onClick={ev => { ev.preventDefault(); ev.stopPropagation(); }}>
+                    <BotaoSegurar compacto onConfirmar={() => excluir.mutateAsync({ id: r.id }).then(() => true, () => false)} rotulo={`Excluir rascunho nº ${r.id}`} rotuloFeito="Excluído"
+                      titulo={avisoExcluir(r.id, r.propertyId)} disabled={excluir.isPending} />
+                  </span>
                 )}
               </span>
             </div>
@@ -176,9 +177,8 @@ function Rascunho({ id }: { id: number }) {
         <span className="rounded bg-secondary/50 px-2 py-0.5 text-xs font-bold">{ESTADO[r.estado] ?? r.estado} · versão {r.versao}</span>
         {r.propertyId && <Link href={`/properties?imovel=${r.propertyId}`} className="text-sm text-ok-300 underline">Abrir em Imóveis (cadastrado, interno)</Link>}
         {r.estado !== "saving" && (
-          <Button variant="ghost" size="sm" className="ml-auto text-danger-300" disabled={excluir.isPending} onClick={() => { if (confirm(avisoExcluir(id, r.propertyId))) excluir.mutate({ id }); }}>
-            <Trash2 className="mr-1 h-4 w-4" /> Excluir rascunho
-          </Button>
+          <BotaoSegurar onConfirmar={() => excluir.mutateAsync({ id }).then(() => true, () => false)} rotulo="Excluir rascunho" rotuloFeito="Excluído"
+            titulo={avisoExcluir(id, r.propertyId)} disabled={excluir.isPending} className="ml-auto" />
         )}
       </div>
       {r.erro && <p className="rounded-md bg-danger-500/10 p-2 text-xs text-danger-200">{r.erro}</p>}
@@ -254,12 +254,12 @@ function Rascunho({ id }: { id: number }) {
           {!r.revisaoPronta ? (
             <Button disabled={revisar.isPending || mudou} onClick={() => revisar.mutate({ id })}>{revisar.isPending ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : null} Montar revisão</Button>
           ) : (
-            <Button className="bg-ok-600 text-white hover:bg-ok-700" disabled={confirmar.isPending || mudou}
-              onClick={() => { if (confirm(`Cadastrar este imóvel no CRM (versão ${r.versao})? Ele entra interno, sem publicar.`)) confirmar.mutate({ id, versao: r.versao }); }}>
-              {confirmar.isPending ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : <CheckCircle2 className="mr-1 h-4 w-4" />} Confirmar cadastro (versão {r.versao})
-            </Button>
+            <BotaoSegurar perigo={false} onConfirmar={() => confirmar.mutateAsync({ id, versao: r.versao }).then(x => x.ok, () => false)} rotulo={`Confirmar cadastro (versão ${r.versao})`} rotuloFeito="Cadastrado"
+              titulo={`Cadastrar este imóvel no CRM (versão ${r.versao}): ele entra interno, sem publicar`} disabled={confirmar.isPending || mudou}
+              icone={<CheckCircle2 className="h-4 w-4" aria-hidden />} className="h-10" />
           )}
-          <Button variant="ghost" className="text-danger-300" onClick={() => { if (confirm("Cancelar este rascunho? Nada é gravado em Imóveis.")) cancelar.mutate({ id }); }}>Cancelar rascunho</Button>
+          <BotaoSegurar onConfirmar={() => cancelar.mutateAsync({ id }).then(() => true, () => false)} rotulo="Cancelar rascunho" rotuloFeito="Cancelado"
+            titulo="Cancelar este rascunho (nada é gravado em Imóveis)" disabled={cancelar.isPending} icone={<XCircle className="h-4 w-4" aria-hidden />} className="h-10" />
           {mudou && <span className="self-center text-xs text-warn-300">Salve as correções antes de revisar/confirmar.</span>}
         </div>
       )}

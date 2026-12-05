@@ -1,8 +1,10 @@
 import { useState } from "react";
 import { toast } from "sonner";
-import { Ban, Copy, Download, ExternalLink, Loader2, RefreshCw, Send } from "lucide-react";
+import { Ban, Download, ExternalLink, Loader2, RefreshCw, Send } from "lucide-react";
 import { trpc } from "@/lib/trpc";
 import { Button } from "@/components/ui/button";
+import BotaoCopiar from "@/components/sistema/BotaoCopiar";
+import BotaoSegurar from "@/components/sistema/BotaoSegurar";
 import { brl } from "@shared/simulador";
 
 const ROTULO_STATUS: Record<string, string> = { prevista: "a emitir", emitida: "em aberto", vencida: "vencida", paga: "paga", cancelada: "revogada", estornada: "estornada" };
@@ -36,7 +38,6 @@ export function ComissaoBeneficiario({ contratoId, comissaoValor, cancelado }: {
   const emitir = trpc.contratos.emitirComissaoBeneficiario.useMutation({
     onSuccess: r => { r.emitidas ? toast.success(`${r.emitidas} cobrança(s) emitida(s) e enviada(s)`) : toast.error(r.falhas[0] ?? "Nada emitido"); recarregar(); }, onError: erro,
   });
-  const copiar = (t: string) => navigator.clipboard.writeText(t).then(() => toast.success("Link copiado"), () => toast.error("Copie manualmente"));
   const cobs = q.data?.cobrancas ?? [];
   const props = q.data?.propostas ?? [];
   const abertas = cobs.filter(c => ["prevista", "emitida", "vencida"].includes(c.status));
@@ -77,9 +78,9 @@ export function ComissaoBeneficiario({ contratoId, comissaoValor, cancelado }: {
         <div className="flex flex-wrap gap-2">
           {abertas.some(c => c.status === "prevista") && <Button size="sm" variant="outline" disabled={emitir.isPending} onClick={() => emitir.mutate({ id: contratoId })}><RefreshCw className="h-4 w-4" /> Emitir os pendentes</Button>}
           {abertas.some(c => c.status === "emitida") && <Button size="sm" variant="outline" disabled={reenviarBoletos.isPending} onClick={() => reenviarBoletos.mutate({ id: contratoId })}><Send className="h-4 w-4" /> Reenviar boletos no WhatsApp</Button>}
-          <Button size="sm" variant="outline" disabled={revogar.isPending} onClick={() => { if (confirm("Revogar os boletos em aberto da comissão? Eles são cancelados no Asaas e você gera uma nova proposta com o saldo (subdividir, juntar ou cartão).")) revogar.mutate({ id: contratoId }); }}>
-            <Ban className="h-4 w-4" /> Revogar boletos em aberto
-          </Button>
+          <BotaoSegurar icone={<Ban className="h-4 w-4" />} rotulo="Revogar boletos em aberto" rotuloFeito="Revogado" disabled={revogar.isPending}
+            titulo="Revogar os boletos em aberto da comissão? Eles são cancelados no Asaas e você gera uma nova proposta com o saldo (subdividir, juntar ou cartão)."
+            onConfirmar={() => revogar.mutateAsync({ id: contratoId }).then(() => true, () => false)} />
         </div>
       )}
 
@@ -88,7 +89,7 @@ export function ComissaoBeneficiario({ contratoId, comissaoValor, cancelado }: {
           <span><b>Proposta n.º {p.numero}</b> · {p.resumo} · <span className="text-muted-foreground">{p.rotuloStatus}{p.assinadoEm ? ` em ${new Date(p.assinadoEm).toLocaleString("pt-BR")}` : ""}</span></span>
           {p.status === "aguardando" && p.link && (
             <span className="ml-auto flex gap-1">
-              <Button size="sm" variant="outline" onClick={() => copiar(p.link!)}><Copy className="h-4 w-4" /> Link</Button>
+              <BotaoCopiar texto={p.link!} rotulo="Link" titulo="Copiar o link da proposta" />
               <Button size="sm" variant="outline" disabled={reenviar.isPending} onClick={() => reenviar.mutate({ id: contratoId, propostaId: p.id })}><Send className="h-4 w-4" /> Reenviar</Button>
               <Button size="sm" variant="outline" disabled={revogar.isPending} onClick={() => revogar.mutate({ id: contratoId, propostaId: p.id })}><Ban className="h-4 w-4" /> Revogar</Button>
             </span>

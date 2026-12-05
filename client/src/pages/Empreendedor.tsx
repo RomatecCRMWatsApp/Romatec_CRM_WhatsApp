@@ -7,7 +7,7 @@ import { useAuth } from "@/_core/hooks/useAuth";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { PenTool, ArrowLeft, BadgePercent, BarChart3, CalendarCheck, Trophy, Copy, Download, ExternalLink, FileText, IdCard, Images, Map as MapIcon, Receipt, Share2, Wallet, PiggyBank, Table2, TrendingUp, Video } from "lucide-react";
+import { PenTool, ArrowLeft, BadgePercent, BarChart3, CalendarCheck, Trophy, Download, ExternalLink, FileText, IdCard, Images, Map as MapIcon, Receipt, Share2, Wallet, PiggyBank, Table2, TrendingUp, Video } from "lucide-react";
 import { PortalLateral, type GrupoMenuLateral, type ItemMenuLateral } from "@/components/AppShell";
 import { APP_VERSION, AppFooter } from "@/brand";
 import { baixarBlob, ehImagem, ehVideo, miniatura, nomeArquivo } from "@/components/MateriaisPainel";
@@ -22,6 +22,7 @@ import { TabelaComissao } from "@/components/corretor/TabelaComissao";
 import { PainelCarteirinhas } from "@/pages/Carteirinhas";
 import { CertificadoDigital, DocumentosJuridicos } from "@/components/juridico/CertificadoDigital";
 import { TextoValidacao } from "@/components/juridico/AvisoValidacao";
+import BotaoCopiar, { copiarTexto } from "@/components/sistema/BotaoCopiar";
 
 const ROTULO_TIPO: Record<string, string> = { pago: "Anúncios (pago)", organico: "Orgânico", outro: "Portais e outros" };
 const pct = (a: number, b: number) => (b ? `${Math.round((a / b) * 100)}%` : "—");
@@ -88,7 +89,7 @@ function Arte({ m }: { m: any }) {
         if (r === "precisa_toque" && !pronto) { setPronto(arquivo); toast.message("Arquivo pronto: toque em Enviar de novo."); return; }
         setPronto(null);
       }
-      await navigator.clipboard.writeText(m.url);
+      if (!(await copiarTexto(m.url))) throw new Error("sem área de transferência");
       toast.success("Link copiado. No celular, este botão envia o arquivo direto para o WhatsApp ou Instagram.");
     } catch (e: any) {
       if (e?.name !== "AbortError") toast.error("Não foi possível compartilhar");
@@ -110,7 +111,7 @@ function Arte({ m }: { m: any }) {
         <div className="flex flex-wrap gap-1 mt-auto pt-1">
           <Button size="sm" className="h-7 px-2 text-xs bg-ok-600 hover:bg-ok-700 text-white" onClick={enviar} disabled={ocupado}><Share2 className="h-3.5 w-3.5 mr-1" />Enviar</Button>
           <Button size="sm" variant="outline" className="h-7 px-2 text-xs" onClick={baixar} disabled={ocupado}><Download className="h-3.5 w-3.5 mr-1" />Baixar</Button>
-          <Button size="sm" variant="ghost" className="h-7 px-2" title="Copiar link" onClick={async () => { try { await navigator.clipboard.writeText(m.url); toast.success("Link copiado"); } catch { toast.error("Não foi possível copiar"); } }}><Copy className="h-3.5 w-3.5" /></Button>
+          <BotaoCopiar texto={m.url} compacto titulo="Copiar link" />
         </div>
       </div>
     </div>

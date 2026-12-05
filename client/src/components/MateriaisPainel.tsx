@@ -3,7 +3,9 @@ import { toast } from "sonner";
 import { trpc } from "@/lib/trpc";
 import { Button } from "@/components/ui/button";
 import BotaoEnvio from "@/components/sistema/BotaoEnvio";
-import { ArrowDownUp, Copy, Play, Download, Eye, EyeOff, FileText, Loader2, Lock, Share2, Trash2, Video } from "lucide-react";
+import BotaoCopiar, { copiarTexto } from "@/components/sistema/BotaoCopiar";
+import BotaoSegurar from "@/components/sistema/BotaoSegurar";
+import { ArrowDownUp, Play, Download, Eye, EyeOff, FileText, Loader2, Lock, Share2, Video } from "lucide-react";
 import { useCartaoVendas } from "@/lib/cartaoVendas";
 import { legendaDoMaterial, linkDoMaterial, pdfDoCorretor } from "@/lib/materialDoCorretor";
 import { useAuth } from "@/_core/hooks/useAuth";
@@ -128,7 +130,7 @@ function CardMaterial({ m, onMudou, grupo, cartao, escritorio, linhasPdf, assina
   const compartilhar = async () => {
     try {
       const a = await preparar();
-      try { await navigator.clipboard.writeText(legenda); } catch { /* sem área de transferência */ }
+      await copiarTexto(legenda);
       const arquivo = new File([a.blob], a.nome, { type: a.blob.type || m.mime || "" });
       if ((navigator as any).canShare?.({ files: [arquivo] })) {
         try { await navigator.share({ files: [arquivo], text: legenda, title: m.titulo }); registrarUso(m.id, "enviar"); }
@@ -145,10 +147,6 @@ function CardMaterial({ m, onMudou, grupo, cartao, escritorio, linhasPdf, assina
     } catch (e: any) {
       if (e?.name !== "AbortError") toast.error(e?.message || "Não foi possível compartilhar");
     }
-  };
-
-  const copiar = async () => {
-    try { await navigator.clipboard.writeText(legenda); registrarUso(m.id, "copiar"); toast.success("Texto com o seu link e os seus dados copiado"); } catch { toast.error("Não foi possível copiar"); }
   };
 
   return (
@@ -230,7 +228,7 @@ function CardMaterial({ m, onMudou, grupo, cartao, escritorio, linhasPdf, assina
         <div className="flex flex-wrap gap-1 mt-auto pt-1">
           <Button size="sm" variant="outline" className="h-7 px-2 text-xs" onClick={baixar} disabled={!!ocupado} title={`Baixar ${temFormato ? ROTULO_FORMATO[formato].rotulo + " " : ""}com os seus dados (nome, CRECI, WhatsApp e QR do seu link), sem o contato do escritório`}><Download className="h-3.5 w-3.5 mr-1" />Baixar</Button>
           {m.liberado && <Button size="sm" variant="outline" className="h-7 px-2 text-xs" onClick={compartilhar} disabled={!!ocupado} title="Enviar com os seus dados e o texto com o seu link"><Share2 className="h-3.5 w-3.5 mr-1" />Enviar</Button>}
-          <Button size="sm" variant="ghost" className="h-7 px-2" title="Copiar o texto com o seu link e os seus dados" onClick={copiar}><Copy className="h-3.5 w-3.5" /></Button>
+          <BotaoCopiar compacto texto={legenda} titulo="Copiar o texto com o seu link e os seus dados" aoCopiar={() => registrarUso(m.id, "copiar")} />
           {escritorio && <Button size="sm" variant="ghost" className="h-7 px-2 text-[10px]" title="Arquivo original, sem os dados do corretor" asChild><a href={m.url} target="_blank" rel="noreferrer">Original</a></Button>}
           <Button
             size="sm" variant="ghost" className="h-7 px-2" title={m.liberado ? "Bloquear (não divulgar)" : "Liberar para divulgar"}
@@ -241,12 +239,8 @@ function CardMaterial({ m, onMudou, grupo, cartao, escritorio, linhasPdf, assina
           >
             {m.liberado ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
           </Button>
-          <Button
-            size="sm" variant="ghost" className="h-7 px-2 text-danger-400 hover:text-danger-300" title="Remover do CRM"
-            onClick={() => { if (confirm(`Remover "${m.titulo}" do CRM?`)) excluir.mutate({ id: m.id }); }}
-          >
-            <Trash2 className="h-3.5 w-3.5" />
-          </Button>
+          <BotaoSegurar compacto rotulo="Remover do CRM" rotuloFeito="Removido" titulo={`Remover "${m.titulo}" do CRM`}
+            onConfirmar={() => excluir.mutateAsync({ id: m.id }).then(() => true, () => false)} />
         </div>
       </div>
     </div>

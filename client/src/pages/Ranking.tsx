@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import { CalendarClock, Copy, Gift, Loader2, Lock, Medal, Send, Trophy } from "lucide-react";
+import { CalendarClock, Gift, Loader2, Lock, Medal, Send, Trophy } from "lucide-react";
 import { trpc } from "@/lib/trpc";
 import PageHeader from "@/components/PageHeader";
 import { Button } from "@/components/ui/button";
+import BotaoCopiar from "@/components/sistema/BotaoCopiar";
 import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import EnviarWhatsAppModal from "@/components/EnviarWhatsAppModal";
@@ -89,7 +90,6 @@ export default function Ranking() {
   const [prazoAberto, setPrazoAberto] = useState(false);
   const [whats, setWhats] = useState(false);
   const envio = trpc.ranking.enviarWhatsApp.useMutation({ onSuccess: () => { toast.success("Ranking enviado pelo WhatsApp"); setWhats(false); }, onError: e => toast.error(e.message) });
-  const copiar = async () => { if (!r) return; try { await navigator.clipboard.writeText(r.texto); toast.success("Mensagem copiada"); } catch { window.prompt("Copie:", r.texto); } };
 
   const prazoTexto = !r ? "" : r.encerrada ? `Encerrada${r.encerradaEm ? ` em ${dataHora(r.encerradaEm)}` : ""}${r.motivoEncerramento === "estoque" ? " · estoque esgotado" : r.motivoEncerramento === "data" ? " · data de encerramento" : ""} — ranking congelado`
     : r.prazo.modo === "data" && r.prazo.dataEncerramento ? `Encerra em ${dataBr(r.prazo.dataEncerramento)}`
@@ -100,7 +100,7 @@ export default function Ranking() {
       <PageHeader icone={Trophy} titulo="Ranking de vendas" subtitulo="Campanha Bonificação Surpresa · venda válida = contrato assinado + sinal pago · atualiza em tempo real"
         acoes={r && (
           <>
-            <Button size="sm" variant="outline" onClick={copiar}><Copy className="h-4 w-4 mr-1" /> Copiar mensagem</Button>
+            <BotaoCopiar texto={r.texto} rotulo="Copiar mensagem" />
             {escritorio && <Button size="sm" onClick={() => setWhats(true)}><Send className="h-4 w-4 mr-1" /> Enviar no WhatsApp</Button>}
           </>
         )} />

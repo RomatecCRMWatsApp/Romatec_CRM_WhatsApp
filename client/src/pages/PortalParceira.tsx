@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useParams } from "wouter";
 import { CheckCircle2, Copy, Loader2, MessageCircle, Send } from "lucide-react";
+import { copiarTexto } from "@/components/sistema/BotaoCopiar";
 
 const VERDE = "#0C3320", DOURADO = "#C9A646", CREME = "#F7F3E8";
 const brl = (v: number | null) => (v == null ? "sob consulta" : v.toLocaleString("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 0 }));
@@ -20,7 +21,7 @@ export default function PortalParceira() {
   const [ocupado, setOcupado] = useState(false);
   const carregar = () => fetch(`/api/parceiro/${token}`).then(async r => { const j = await r.json(); if (!r.ok) throw new Error(j.mensagem || "Link inválido"); setD(j); }).catch(e => setErro(e.message));
   useEffect(() => { carregar(); document.title = "Portal do parceiro — Bom Jardims"; }, [token]); // eslint-disable-line react-hooks/exhaustive-deps
-  const copiar = async (t: string) => { try { await navigator.clipboard.writeText(t); setEnvio({ ok: true, t: "Link copiado!" }); } catch { window.prompt("Copie:", t); } };
+  const copiar = async (t: string) => { if (await copiarTexto(t)) setEnvio({ ok: true, t: "Link copiado!" }); else window.prompt("Copie:", t); };
   const indicar = async (e: React.FormEvent) => {
     e.preventDefault(); setOcupado(true); setEnvio(null);
     try {

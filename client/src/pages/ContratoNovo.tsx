@@ -6,6 +6,7 @@ import { trpc } from "@/lib/trpc";
 import { useAuth } from "@/_core/hooks/useAuth";
 import PageHeader from "@/components/PageHeader";
 import { Button } from "@/components/ui/button";
+import BotaoSegurar from "@/components/sistema/BotaoSegurar";
 import { Campo, InputMascara, classeCampo, sel } from "@/components/cadastro/campos";
 import PessoaCampos, { PESSOA_VAZIA } from "@/components/cadastro/PessoaCampos";
 import EmpresaCampos from "@/components/cadastro/EmpresaCampos";
@@ -251,7 +252,7 @@ export default function ContratoNovo() {
         {rascunhoEm && (
           <p className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
             <span className="text-ok-400">✓ Rascunho salvo neste aparelho ({rascunhoEm})</span> — se fechar a tela, os dados digitados voltam ao reabrir. Os anexos precisam ser escolhidos de novo.
-            <button type="button" className="underline hover:text-foreground" onClick={() => { if (confirm("Descartar o rascunho e limpar os dados do comprador?")) descartarRascunho(); }}>Descartar rascunho</button>
+            <BotaoSegurar rotulo="Descartar rascunho" rotuloFeito="Descartado" titulo="Descartar o rascunho e limpar os dados do comprador" onConfirmar={() => { descartarRascunho(); }} />
           </p>
         )}
         {passo > 0 && perfil !== "corretor" && op && (

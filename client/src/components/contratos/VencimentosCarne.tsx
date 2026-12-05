@@ -3,6 +3,7 @@ import { toast } from "sonner";
 import { CalendarDays, Loader2 } from "lucide-react";
 import { trpc } from "@/lib/trpc";
 import { Button } from "@/components/ui/button";
+import BotaoSegurar from "@/components/sistema/BotaoSegurar";
 
 interface Props { contratoId: number; diaAtual?: number | null; onAplicado: () => void }
 
@@ -35,7 +36,9 @@ export function VencimentosCarne({ contratoId, diaAtual, onAplicado }: Props) {
           <input type="month" className="h-9 w-44 rounded-md border border-border bg-background px-2 text-sm text-foreground" value={mes} onChange={e => { setMes(e.target.value); m.reset(); }} />
         </label>
         <Button variant="outline" disabled={m.isPending} onClick={() => rodar(false)}>{m.isPending && !previa ? <Loader2 className="h-4 w-4 animate-spin" /> : null} Ver como fica</Button>
-        {previa && <Button disabled={m.isPending} onClick={() => { if (confirm(`Remarcar ${previa.mudancas.length} parcela(s) para o dia ${previa.dia}?`)) rodar(true); }}>Aplicar</Button>}
+        {previa && <BotaoSegurar perigo={false} icone={<CalendarDays className="h-4 w-4" />} rotulo="Aplicar" rotuloFeito="Aplicado" disabled={m.isPending}
+          titulo={`Remarcar ${previa.mudancas.length} parcela(s) para o dia ${previa.dia}`}
+          onConfirmar={() => m.mutateAsync({ id: contratoId, dia: Number(dia), primeiroMes: mes || null, aplicar: true }).then(r => { if (r.aplicado) { toast.success(`${r.mudancas.length} parcela(s) remarcada(s) para o dia ${r.dia}`); onAplicado(); } return true; }, () => false)} />}
       </div>
       {previa && (
         <div className="space-y-2 rounded-lg border border-border bg-background/40 p-3 text-xs">

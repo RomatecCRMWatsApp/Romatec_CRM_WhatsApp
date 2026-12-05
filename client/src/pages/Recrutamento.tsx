@@ -1,11 +1,13 @@
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import { Check, Copy, FileDown, Loader2, MessageCircle, RefreshCw, Send, Trash2, UserPlus, X, UserX } from "lucide-react";
+import { Check, FileDown, Loader2, MessageCircle, RefreshCw, Send, Trash2, UserPlus, X, UserX } from "lucide-react";
 import { trpc } from "@/lib/trpc";
 import { useAuth } from "@/_core/hooks/useAuth";
 import ConfirmarExclusao from "@/components/sistema/ConfirmarExclusao";
 import PageHeader from "@/components/PageHeader";
 import { Button } from "@/components/ui/button";
+import BotaoCopiar, { copiarTexto } from "@/components/sistema/BotaoCopiar";
+import BotaoSegurar from "@/components/sistema/BotaoSegurar";
 import { maskPhone } from "@shared/masks";
 import { ROTULO_ESTADO_CIVIL, ROTULO_REGIME } from "@shared/cadastro";
 import { ROTULO_PERFIL_RECRUTAMENTO, STATUS_RECRUTAMENTO } from "@shared/recrutamento";
@@ -17,7 +19,7 @@ const COR: Record<string, string> = {
   recusado: "bg-danger-500/15 text-danger-300", cancelado: "bg-secondary text-muted-foreground",
 };
 const data = (d: unknown) => (d ? new Date(d as any).toLocaleDateString("pt-BR", { timeZone: "America/Fortaleza" }) : "");
-const copiar = async (t: string, o = "Copiado") => { try { await navigator.clipboard.writeText(t); toast.success(o); } catch { window.prompt("Copie:", t); } };
+const copiar = async (t: string, o = "Copiado") => { if (await copiarTexto(t)) toast.success(o); else window.prompt("Copie:", t); };
 
 type Acesso = { enviado: boolean; login: string; senha: string; texto: string } | null;
 
@@ -30,7 +32,7 @@ function ResultadoAcesso({ r, onFechar }: { r: Acesso; onFechar: () => void }) {
       <p>Login: <b>{r.login}</b> · Senha provisória: <b className="font-mono">{r.senha}</b></p>
       {!r.enviado && <pre className="whitespace-pre-wrap rounded bg-background/60 p-2 text-xs">{r.texto}</pre>}
       <div className="flex gap-2">
-        <Button size="sm" variant="outline" onClick={() => copiar(r.texto, "Mensagem copiada")}><Copy className="mr-1 h-4 w-4" /> Copiar mensagem</Button>
+        <BotaoCopiar texto={r.texto} rotulo="Copiar mensagem" titulo="Copiar a mensagem com o acesso" />
         <Button size="sm" variant="ghost" onClick={onFechar}>Fechar</Button>
       </div>
     </div>
@@ -149,9 +151,10 @@ function Conferir({ id, onFechar, onAcesso }: { id: number; onFechar: () => void
                 min={new Date().toISOString().slice(0, 10)} onChange={e => setCortesiaAte(e.target.value)} />
             </label>
           )}
-          <Button disabled={aprovar.isPending || (r.perfil === "juridico" && !cortesiaAte)} onClick={() => { if (confirm(`Aprovar ${r.nome} e criar o acesso com senha provisória?${r.perfil === "juridico" ? ` Cortesia até ${cortesiaAte.split("-").reverse().join("/")}.` : ""}`)) aprovar.mutate({ id, cortesiaAte: r.perfil === "juridico" ? cortesiaAte : null }); }} className="bg-ok-600 hover:bg-ok-700 text-white">
-            {aprovar.isPending ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : <Check className="mr-1 h-4 w-4" />} Aprovar e criar acesso
-          </Button>
+          <BotaoSegurar perigo={false} icone={<Check className="h-4 w-4" aria-hidden />} rotulo="Aprovar e criar acesso" rotuloFeito="Aprovado"
+            disabled={aprovar.isPending || (r.perfil === "juridico" && !cortesiaAte)}
+            titulo={`Aprovar ${r.nome} e criar o acesso com senha provisória?${r.perfil === "juridico" ? ` Cortesia até ${cortesiaAte.split("-").reverse().join("/")}.` : ""}`}
+            onConfirmar={() => aprovar.mutateAsync({ id, cortesiaAte: r.perfil === "juridico" ? cortesiaAte : null }).then(() => true, () => false)} />
           <Button variant="outline" className="text-danger-300" disabled={recusar.isPending} onClick={() => { const m = prompt("Motivo da recusa (opcional):"); if (m !== null) recusar.mutate({ id, motivo: m }); }}>Recusar</Button>
         </div>
       )}
@@ -243,10 +246,11 @@ export default function Recrutamento() {
                 {r.status === "preenchido" && <Button size="sm" className="h-7 text-xs" onClick={() => setAberto(r.id)}>Conferir e aprovar</Button>}
                 {(r.status === "convidado" || r.status === "preenchido") && (
                   <>
-                    <Button size="sm" variant="outline" className="h-7 text-xs" onClick={() => copiar(r.link, "Link copiado")}><Copy className="mr-1 h-3.5 w-3.5" /> Link</Button>
+                    <BotaoCopiar texto={r.link} rotulo="Link" titulo="Copiar o link do convite" />
                     <Button size="sm" variant="outline" className="h-7 text-xs" disabled={reenviar.isPending} onClick={() => reenviar.mutate({ id: r.id })}><MessageCircle className="mr-1 h-3.5 w-3.5" /> Reenviar convite</Button>
                     {r.status === "convidado" && <Button size="sm" variant="ghost" className="h-7 text-xs" onClick={() => setAberto(r.id)}>Ver o que já preencheu</Button>}
-                    <Button size="sm" variant="ghost" className="h-7 text-xs text-danger-300" onClick={() => { if (confirm("Cancelar este convite? O link deixa de funcionar.")) cancelar.mutate({ id: r.id, motivo: "", cancelar: true }); }}>Cancelar</Button>
+                    <BotaoSegurar rotulo="Cancelar" rotuloFeito="Cancelado" titulo="Cancelar este convite? O link deixa de funcionar." disabled={cancelar.isPending}
+                      onConfirmar={() => cancelar.mutateAsync({ id: r.id, motivo: "", cancelar: true }).then(() => true, () => false)} />
                   </>
                 )}
                 {r.status === "aprovado" && r.usuarioId && (
@@ -259,9 +263,9 @@ export default function Recrutamento() {
                   </Button>
                 )}
                 {r.status === "aprovado" && r.usuarioId && (
-                  <Button size="sm" variant="outline" className="h-7 text-xs" disabled={novaSenha.isPending} onClick={() => { if (confirm("Gerar uma nova senha provisória e enviar pelo WhatsApp? A senha atual deixa de valer.")) novaSenha.mutate({ usuarioId: r.usuarioId! }); }}>
-                    <RefreshCw className="mr-1 h-3.5 w-3.5" /> Reenviar acesso (nova senha)
-                  </Button>
+                  <BotaoSegurar rotulo="Reenviar acesso (nova senha)" rotuloFeito="Enviado" icone={<RefreshCw className="h-4 w-4" aria-hidden />} disabled={novaSenha.isPending}
+                    titulo="Gerar uma nova senha provisória e enviar pelo WhatsApp? A senha atual deixa de valer."
+                    onConfirmar={() => novaSenha.mutateAsync({ usuarioId: r.usuarioId! }).then(() => true, () => false)} />
                 )}
                 {admin && r.status !== "aprovado" && (
                   <Button size="sm" variant="ghost" className="h-7 text-xs text-danger-300" onClick={() => setExcluindo({ id: r.id, nome: r.nome })}>

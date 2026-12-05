@@ -4,6 +4,7 @@ import { KeyRound, Loader2, LogOut, ShieldCheck } from "lucide-react";
 import { trpc } from "@/lib/trpc";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import BotaoSegurar from "@/components/sistema/BotaoSegurar";
 
 /**
  * Meu cadastro › Senha e acesso: trocar a senha (com a atual) e sair de todos os outros aparelhos.
@@ -64,10 +65,9 @@ export default function SegurancaConta() {
         <div className="space-y-2 rounded-lg border border-border bg-secondary/20 p-3">
           <p className="flex items-center gap-1.5 text-sm font-medium"><LogOut className="h-4 w-4" /> Sair de todos os outros aparelhos</p>
           <p className="text-xs text-muted-foreground">Entrou em outro celular ou computador, perdeu o aparelho ou alguém usou a sua senha? Desconecte todos os outros lugares agora. Você continua logado só neste aparelho. Se a senha foi passada para outra pessoa, troque a senha também.</p>
-          <Button variant="outline" disabled={sair.isPending}
-            onClick={() => { if (confirm("Desconectar todos os outros celulares e computadores logados na sua conta?")) sair.mutate(); }}>
-            {sair.isPending ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : <LogOut className="mr-1 h-4 w-4" />} Sair de todos os outros aparelhos
-          </Button>
+          <BotaoSegurar disabled={sair.isPending} rotulo="Sair de todos os outros aparelhos" rotuloFeito="Desconectados" icone={<LogOut className="h-4 w-4" aria-hidden />}
+            titulo="Desconectar todos os outros celulares e computadores logados na sua conta"
+            onConfirmar={() => sair.mutateAsync().then(() => true, () => false)} />
         </div>
       </div>
     </section>

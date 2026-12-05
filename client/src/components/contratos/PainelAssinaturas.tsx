@@ -1,10 +1,12 @@
 import { useEffect, useState } from "react";
 import { useLocation } from "wouter";
 import { toast } from "sonner";
-import { AlertTriangle, CheckCircle2, Clock, Copy, Download, Loader2, PenLine, Phone, RefreshCw, Send, Wrench } from "lucide-react";
+import { AlertTriangle, CheckCircle2, Clock, Download, Loader2, PenLine, Phone, RefreshCw, Send, Wrench } from "lucide-react";
 import { maskPhone } from "@shared/masks";
 import { trpc } from "@/lib/trpc";
 import { Button } from "@/components/ui/button";
+import BotaoCopiar from "@/components/sistema/BotaoCopiar";
+import BotaoSegurar from "@/components/sistema/BotaoSegurar";
 import { sel } from "@/components/cadastro/campos";
 import { AcoesPdf } from "@/components/sistema/AcoesPdf";
 import { useAuth } from "@/_core/hooks/useAuth";
@@ -71,7 +73,6 @@ export default function PainelAssinaturas({ id, status, podeEnviar }: { id: numb
     onError: e => toast.error(e.message),
   });
   const reenviar = trpc.contratos.reenviarConvite.useMutation({ onSuccess: r => { r.enviado ? toast.success("Convite reenviado") : toast.error(r.erro ?? "Não enviado"); recarregar(); }, onError: e => toast.error(e.message) });
-  const copiar = async (t: string) => { try { await navigator.clipboard.writeText(t); toast.success("Link copiado"); } catch { toast.message(t); } };
 
   if (isLoading) return <p className="text-sm text-muted-foreground">Carregando…</p>;
   if (error || !data) return <p className="text-sm text-danger-400">{error?.message}</p>;
@@ -113,17 +114,17 @@ export default function PainelAssinaturas({ id, status, podeEnviar }: { id: numb
           <div className="mt-3 flex flex-wrap gap-2">
             <Button variant="outline" onClick={() => navigate(`/contratos/${id}/assinaturas`)}><PenLine className="h-4 w-4" /> Posicionar assinaturas no PDF</Button>
             {podeEnviar && (
-              <Button disabled={!apto || enviar.isPending || !!pendencias.length}
-                onClick={() => {
+              <BotaoSegurar perigo={false} icone={<Send className="h-4 w-4" />} rotulo="Enviar para assinatura" rotuloFeito="Enviado"
+                disabled={!apto || enviar.isPending || !!pendencias.length}
+                titulo={metodos.conjuge === "dispensado"
+                  ? "Enviar o contrato para assinatura SEM a assinatura do(a) cônjuge (dispensada)? O PDF fica congelado e cada signatário recebe o link pelo WhatsApp."
+                  : "Enviar o contrato para assinatura? O PDF fica congelado e cada signatário recebe o link pelo WhatsApp."}
+                onConfirmar={() => {
                   const dispensa = metodos.conjuge === "dispensado";
-                  if (dispensa && motivoDispensa.trim().length < 5) { toast.error("Informe o motivo da dispensa do(a) cônjuge"); return; }
-                  const msg = dispensa ? "Enviar o contrato para assinatura SEM a assinatura do(a) cônjuge (dispensada)? O PDF fica congelado e cada signatário recebe o link pelo WhatsApp." : "Enviar o contrato para assinatura? O PDF fica congelado e cada signatário recebe o link pelo WhatsApp.";
-                  if (!confirm(msg)) return;
+                  if (dispensa && motivoDispensa.trim().length < 5) { toast.error("Informe o motivo da dispensa do(a) cônjuge"); return false; }
                   const { conjuge, ...outros } = metodos;
-                  enviar.mutate({ id, metodos: (dispensa ? outros : metodos) as any, ...(dispensa ? { dispensaConjuge: { motivo: motivoDispensa.trim() } } : {}) });
-                }}>
-                {enviar.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />} Enviar para assinatura
-              </Button>
+                  return enviar.mutateAsync({ id, metodos: (dispensa ? outros : metodos) as any, ...(dispensa ? { dispensaConjuge: { motivo: motivoDispensa.trim() } } : {}) }).then(() => true, () => false);
+                }} />
             )}
           </div>
           {!apto && <p className="mt-2 text-xs text-muted-foreground">O envio é liberado com o contrato definitivo gerado (status “Apto para assinatura”).</p>}
@@ -187,7 +188,7 @@ export default function PainelAssinaturas({ id, status, podeEnviar }: { id: numb
               </div>
               {s.status !== "assinado" && s.link && (
                 <div className="flex gap-1">
-                  <Button size="sm" variant="outline" onClick={() => copiar(s.link)}><Copy className="h-4 w-4" /> Link</Button>
+                  <BotaoCopiar texto={s.link} rotulo="Link" titulo="Copiar o link de assinatura" />
                   <Button size="sm" variant="outline" disabled={!s.whatsapp || reenviar.isPending} onClick={() => reenviar.mutate({ id, signatarioId: s.id })}><Send className="h-4 w-4" /> Reenviar</Button>
                   <Button size="sm" variant="outline" onClick={() => { setTelDe(telDe === s.id ? null : s.id); setTelNovo(""); }}><Phone className="h-4 w-4" /> Corrigir número</Button>
                 </div>

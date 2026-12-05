@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import { trpc } from "@/lib/trpc";
 import PageHeader from "@/components/PageHeader";
 import { Button } from "@/components/ui/button";
+import BotaoSegurar from "@/components/sistema/BotaoSegurar";
 import { AlertTriangle, CheckCircle2, Clock, FileSignature, Hourglass, Loader2, Map as MapIcon, UserCheck, Building, Unlock } from "lucide-react";
 
 const COR_MOTIVO: Record<string, string> = {
@@ -62,7 +63,9 @@ function Linha({ item, onFeito }: { item: Item; onFeito: () => void }) {
       <td className="p-2">
         <div className="flex flex-wrap justify-end gap-1">
           <Reatribuir item={item} onFeito={onFeito} />
-          {item.corretorId && <Button size="sm" variant="ghost" className="h-7 text-xs" disabled={acao.isPending} onClick={() => { if (confirm(`Assumir a reserva da ${item.codigo} pelo escritório?`)) acao.mutate({ loteId: item.loteId, acao: { tipo: "assumir" } }); }}><Building className="mr-1 h-3.5 w-3.5" /> Assumir</Button>}
+          {item.corretorId && <BotaoSegurar perigo={false} rotulo="Assumir" rotuloFeito="Assumida" icone={<Building className="h-3.5 w-3.5" aria-hidden />} className="h-7" disabled={acao.isPending}
+            titulo={`Assumir a reserva da ${item.codigo} pelo escritório`}
+            onConfirmar={() => acao.mutateAsync({ loteId: item.loteId, acao: { tipo: "assumir" } }).then(() => true, () => false)} />}
           {item.situacao === "reservado" && <Button size="sm" variant="ghost" className="h-7 text-xs" disabled={acao.isPending} onClick={() => acao.mutate({ loteId: item.loteId, acao: { tipo: "prorrogar" } })}><Hourglass className="mr-1 h-3.5 w-3.5" /> +24 h</Button>}
           <Button size="sm" variant="ghost" className="h-7 text-xs text-danger-300" disabled={acao.isPending} onClick={() => {
             if (item.contrato && !["cancelado", "distratado"].includes(item.contrato.status)) { toast.error(`Presa ao contrato ${item.contrato.numero}: cancele o contrato pela tela dele para liberar.`); return; }
@@ -104,8 +107,9 @@ function FilasEspera() {
                 </span>
                 <span className="flex gap-1">
                   {p.status === "avisado" && <Button size="sm" variant="outline" className="h-7 text-xs" disabled={encerrar.isPending} onClick={() => encerrar.mutate({ id: p.id, leadId: null, status: "convertido" })}>Reservou</Button>}
-                  <Button size="sm" variant="ghost" className="h-7 text-xs text-danger-300" disabled={encerrar.isPending}
-                    onClick={() => { if (confirm(`Tirar ${p.nome} da fila da chácara ${f.codigo}?`)) encerrar.mutate({ id: p.id, leadId: null, status: "desistiu" }); }}>Tirar da fila</Button>
+                  <BotaoSegurar rotulo="Tirar da fila" rotuloFeito="Retirado" className="h-7" disabled={encerrar.isPending}
+                    titulo={`Tirar ${p.nome} da fila da chácara ${f.codigo}`}
+                    onConfirmar={() => encerrar.mutateAsync({ id: p.id, leadId: null, status: "desistiu" }).then(() => true, () => false)} />
                 </span>
               </div>
             ))}

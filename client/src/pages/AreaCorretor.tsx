@@ -1,6 +1,5 @@
 import { useState } from "react";
 import { useLocation } from "wouter";
-import { toast } from "sonner";
 import { trpc } from "@/lib/trpc";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { Button } from "@/components/ui/button";
@@ -8,15 +7,11 @@ import { linkEmpreendimento, linkKml } from "@shared/chacaraLink";
 import { comRef, useCartaoVendas } from "@/lib/cartaoVendas";
 import { linkAgendamento } from "@/components/LinkAgendamento";
 import { brl } from "@shared/simulador";
-import { BadgePercent, Building2, Calculator, Globe2, Link2, Lock, Map as MapIcon, Plus, Smartphone, Wallet } from "lucide-react";
+import { BadgePercent, Building2, Calculator, Globe2, Lock, Map as MapIcon, Plus, Smartphone, Wallet } from "lucide-react";
 import { ComissoesEmpreendimento } from "@/components/corretor/TabelaComissao";
 import { numeroCreciPF } from "@shared/cartaoVendas";
 import { AcoesPdf } from "@/components/sistema/AcoesPdf";
-
-const copiar = async (texto: string, rotulo: string) => {
-  try { await navigator.clipboard.writeText(texto); toast.success(`${rotulo} copiado`); }
-  catch { window.prompt("Copie o link:", texto); }
-};
+import BotaoCopiar from "@/components/sistema/BotaoCopiar";
 
 function Secao({ titulo, icone: Icone, children }: { titulo: string; icone: React.ComponentType<{ className?: string }>; children: React.ReactNode }) {
   return (
@@ -119,8 +114,8 @@ export default function AreaCorretor() {
                   {m.simulador && <Button size="sm" variant="outline" onClick={() => navigate(`/empreendimentos/${e.slug}`)}><Calculator className="mr-1 h-3.5 w-3.5" /> Simulador</Button>}
                   <AcoesPdf compacto rotulo="Todas as condições (PDF)" url={`/api/condicoes/${e.slug}.pdf`} nomeArquivo={`CONDICOES-DE-PAGAMENTO-${e.slug.toUpperCase()}.pdf`} mensagem={`Condições de pagamento — ${e.nome ?? ""}`} />
                   {e.slug === "bom-jardims" && <>
-                    <Button size="sm" variant="outline" onClick={() => copiar(comRef(linkEmpreendimento(origem), ref), "Link do empreendimento")}><Link2 className="mr-1 h-3.5 w-3.5" /> Link de divulgação</Button>
-                    <Button size="sm" variant="outline" onClick={() => copiar(linkAgendamento("bom-jardims", ref), "Link de agendamento")}><Link2 className="mr-1 h-3.5 w-3.5" /> Link de agendamento</Button>
+                    <BotaoCopiar texto={comRef(linkEmpreendimento(origem), ref)} rotulo="Link de divulgação" rotuloCopiado="Link copiado" titulo="Copiar o link do empreendimento" />
+                    <BotaoCopiar texto={linkAgendamento("bom-jardims", ref)} rotulo="Link de agendamento" rotuloCopiado="Link copiado" titulo="Copiar o link de agendamento" />
                     <Button asChild size="sm" variant="outline"><a href={linkKml(origem)} download><Globe2 className="mr-1 h-3.5 w-3.5" /> KML</a></Button>
                   </>}
                 </div>
@@ -140,7 +135,7 @@ export default function AreaCorretor() {
               return (
                 <div key={p.id} className={`flex items-center gap-2 rounded-lg border p-2 text-sm ${ok ? "border-border" : "border-dashed border-border opacity-60"}`}>
                   <p className="min-w-0 flex-1 truncate">{p.codigo ? `${p.codigo} — ` : ""}{p.denomination}</p>
-                  {ok && link ? <Button size="sm" variant="outline" className="h-7 text-xs" onClick={() => copiar(link, "Link do imóvel")}><Link2 className="mr-1 h-3 w-3" /> Link</Button>
+                  {ok && link ? <BotaoCopiar texto={link} rotulo="Link" compacto={false} titulo="Copiar o link do imóvel" className="h-7" />
                     : !ok && <span className="inline-flex items-center gap-1 text-[11px] text-muted-foreground"><Lock className="h-3 w-3" /> sem acesso</span>}
                 </div>
               );

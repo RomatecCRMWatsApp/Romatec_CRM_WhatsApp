@@ -6,6 +6,8 @@ import { useAbrirAvalieimob } from "@/lib/avalieimob";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { RomatecLockup } from "@/brand";
 import { Button } from "@/components/ui/button";
+import BotaoCopiar from "@/components/sistema/BotaoCopiar";
+import BotaoSegurar from "@/components/sistema/BotaoSegurar";
 import { ROTULO_ORIGEM, ROTULO_STATUS, type Origem, type StatusAssinatura } from "@shared/saas";
 
 const brl = (n: number) => n.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
@@ -103,7 +105,7 @@ export default function Assinatura() {
                 {pagUp.qrBase64 && <img src={`data:image/png;base64,${pagUp.qrBase64}`} alt="QR Code Pix do upgrade" className="h-48 w-48 rounded-lg bg-white p-2" />}
                 {pagUp.copiaCola && (
                   <div className="flex gap-2"><input readOnly value={pagUp.copiaCola} className="h-9 flex-1 rounded-md border border-border bg-background px-2 font-mono text-xs" />
-                    <Button size="sm" variant="outline" onClick={() => { navigator.clipboard.writeText(pagUp.copiaCola!).then(() => toast.success("Código Pix copiado")); }}>Copiar</Button></div>
+                    <BotaoCopiar texto={pagUp.copiaCola} titulo="Copiar o código Pix" /></div>
                 )}
                 {pagUp.url && <a href={pagUp.url} target="_blank" rel="noopener noreferrer" className="inline-block text-[var(--rt-gold)] underline">{pagUp.tipo === "pix" ? "Abrir a página do Pix" : "Abrir o boleto"}</a>}
                 <p className="text-xs text-[var(--rt-text-2)]">Assim que o pagamento for confirmado, seu plano vira {up.para} automaticamente (Pix: em poucos minutos; boleto: até 2 dias úteis).</p>
@@ -184,7 +186,7 @@ export default function Assinatura() {
                 <div>
                   <p className="text-xs text-[var(--rt-text-2)]">Pix copia e cola:</p>
                   <div className="flex gap-2"><input readOnly value={checkout.copiaCola} className="h-9 flex-1 rounded-md border border-border bg-background px-2 font-mono text-xs" />
-                    <Button size="sm" variant="outline" onClick={() => { navigator.clipboard.writeText(checkout.copiaCola!).then(() => toast.success("Código Pix copiado")); }}>Copiar</Button></div>
+                    <BotaoCopiar texto={checkout.copiaCola} titulo="Copiar o código Pix" /></div>
                 </div>
               )}
               {checkout.url && <a href={checkout.url} target="_blank" rel="noopener noreferrer" className="inline-block text-[var(--rt-gold)] underline">{checkout.tipo === "pix" ? "Abrir a página do Pix" : "Abrir o boleto"}</a>}
@@ -208,7 +210,7 @@ export default function Assinatura() {
         <div className="flex flex-wrap justify-center gap-3">
           {l.liberado && <a href="/" className="text-sm text-[var(--rt-gold)] hover:underline">Voltar ao CRM</a>}
           {l.liberado && l.origem === "PAGA" && (
-            <button type="button" disabled={cancelar.isPending} onClick={() => { if (confirm("Cancelar a renovação? Seu acesso continua até o fim do período já pago.")) cancelar.mutate(); }} className="text-sm text-danger-300 hover:underline">Cancelar assinatura</button>
+            <BotaoSegurar icone={<LogOut className="h-4 w-4" />} rotulo="Cancelar assinatura" rotuloFeito="Cancelada" disabled={cancelar.isPending} titulo="Cancelar a renovação? Seu acesso continua até o fim do período já pago." onConfirmar={() => cancelar.mutateAsync().then(() => true, () => false)} />
           )}
           <button type="button" onClick={() => logout()} className="inline-flex items-center gap-1 text-sm text-[var(--rt-text-2)] hover:underline"><LogOut className="h-4 w-4" /> Sair</button>
         </div>

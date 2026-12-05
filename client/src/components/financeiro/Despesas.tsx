@@ -3,6 +3,8 @@ import { toast } from "sonner";
 import { trpc } from "@/lib/trpc";
 import { Button } from "@/components/ui/button";
 import BotaoEnvio from "@/components/sistema/BotaoEnvio";
+import BotaoSegurar from "@/components/sistema/BotaoSegurar";
+import DeslizarConfirmar from "@/components/sistema/DeslizarConfirmar";
 import { brl } from "@shared/simulador";
 import { CATEGORIAS_DESPESA, FORMAS_DESPESA, MODALIDADES_TERCEIRO, ROTULO_CATEGORIA, ROTULO_MODALIDADE, type CategoriaDespesa, type FormaDespesa, type ModalidadeTerceiro } from "@shared/despesas";
 import { Ban, CheckCircle2, Download, FileText, HandCoins, Loader2, Paperclip, Pencil, Plus, RotateCcw, ShieldCheck, Undo2, X } from "lucide-react";
@@ -202,8 +204,10 @@ function Pagar({ l, onFeito }: { l: Linha; onFeito: () => void }) {
       <input type="date" max={hoje()} value={pagoEm} onChange={e => setPagoEm(e.target.value)} className="h-7 rounded-md border border-border bg-background px-1 text-xs" />
       <input inputMode="decimal" value={valor} onChange={e => setValor(e.target.value)} className="h-7 w-24 rounded-md border border-border bg-background px-1 text-xs" aria-label="Valor pago" />
       <select value={forma} onChange={e => setForma(e.target.value as FormaDespesa)} className="h-7 rounded-md border border-border bg-background px-1 text-xs">{FORMAS_DESPESA.map(x => <option key={x} value={x}>{FORMA[x]}</option>)}</select>
-      <Button size="sm" className="h-7 text-xs" disabled={pagar.isPending} onClick={() => pagar.mutate({ id: l.id, pagoEm, valorPago: paraNumero(valor) || null, formaPagamento: forma })}>OK</Button>
       <button className="text-muted-foreground" onClick={() => setAberto(false)}><X className="h-3.5 w-3.5" /></button>
+      <DeslizarConfirmar className="w-full" rotulo="Deslize para registrar o pagamento" rotuloFeito="Pago" disabled={pagar.isPending}
+        titulo={`Registrar o pagamento de "${l.descricao}"`}
+        onConfirmar={() => pagar.mutateAsync({ id: l.id, pagoEm, valorPago: paraNumero(valor) || null, formaPagamento: forma }).then(() => true, () => false)} />
     </div>
   );
 }
@@ -278,17 +282,16 @@ function Acoes({ l, onFeito, onEditar }: { l: Linha; onFeito: () => void; onEdit
         </Button>
       )}
       {l.ciencia?.status === "ciente" && (
-        <Button size="sm" variant="outline" className="h-7 text-xs" disabled={viaAssinada.isPending} title="Refaz a via confirmada com o carimbo da assinatura e manda no WhatsApp da proprietária"
-          onClick={() => confirm("Enviar à proprietária, no WhatsApp, a via assinada desta ciência?") && viaAssinada.mutate({ id: l.id })}>
-          {viaAssinada.isPending ? <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" /> : <ShieldCheck className="mr-1 h-3.5 w-3.5" />} Enviar via assinada
-        </Button>
+        <BotaoSegurar perigo={false} icone={<ShieldCheck className="h-3.5 w-3.5" />} rotulo="Enviar via assinada" rotuloFeito="Enviada" disabled={viaAssinada.isPending}
+          titulo="Enviar à proprietária, no WhatsApp, a via assinada desta ciência (refaz a via confirmada com o carimbo da assinatura)"
+          onConfirmar={() => viaAssinada.mutateAsync({ id: l.id }).then(() => true, () => false)} />
       )}
       {l.origemRecurso === "terceiro" && l.status === "paga" && !l.reembolsadoEm && <Devolver l={l} onFeito={onFeito} />}
-      {l.reembolsadoEm && <Button size="sm" variant="ghost" className="h-7 text-xs" disabled={desfazerDev.isPending} onClick={() => confirm("Desfazer o registro da devolução ao terceiro?") && desfazerDev.mutate({ id: l.id })}><Undo2 className="mr-1 h-3.5 w-3.5" /> Desfazer devolução</Button>}
+      {l.reembolsadoEm && <BotaoSegurar icone={<Undo2 className="h-3.5 w-3.5" />} rotulo="Desfazer devolução" rotuloFeito="Desfeito" disabled={desfazerDev.isPending} titulo="Desfazer o registro da devolução ao terceiro" onConfirmar={() => desfazerDev.mutateAsync({ id: l.id }).then(() => true, () => false)} />}
       {l.status === "paga" && l.empreendimentoId != null && !l.reembolsadoEm && <OrigemRapida l={l} onFeito={onFeito} />}
       {l.status === "aberta" && <Pagar l={l} onFeito={onFeito} />}
       {l.status === "aberta" && <Button size="sm" variant="ghost" className="h-7 px-2" title="Editar" onClick={onEditar}><Pencil className="h-3.5 w-3.5" /></Button>}
-      {l.status === "paga" && <Button size="sm" variant="ghost" className="h-7 text-xs" disabled={reabrir.isPending} onClick={() => confirm("Desfazer o pagamento desta despesa?") && reabrir.mutate({ id: l.id })}><RotateCcw className="mr-1 h-3.5 w-3.5" /> Desfazer</Button>}
+      {l.status === "paga" && <BotaoSegurar icone={<RotateCcw className="h-3.5 w-3.5" />} rotulo="Desfazer" rotuloFeito="Desfeito" disabled={reabrir.isPending} titulo="Desfazer o pagamento desta despesa" onConfirmar={() => reabrir.mutateAsync({ id: l.id }).then(() => true, () => false)} />}
       <BotaoEnvio compacto rotulo={l.comprovanteUrl ? "Trocar comprovante" : "Anexar comprovante"} accept="application/pdf,image/png,image/jpeg" onArquivo={anexar} />
       {l.status === "aberta" && <Button size="sm" variant="ghost" className="h-7 px-2 text-danger-300" title="Cancelar" disabled={cancelar.isPending} onClick={() => {
         const motivo = window.prompt(`Cancelar "${l.descricao}" (${br(l.vencimento)})? Ela não é apagada, fica como cancelada. Motivo:`);

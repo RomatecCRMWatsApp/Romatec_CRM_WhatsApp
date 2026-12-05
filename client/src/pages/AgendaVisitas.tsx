@@ -1,9 +1,9 @@
 import { useLocation } from "wouter";
 import { trpc } from "@/lib/trpc";
 import PageHeader from "@/components/PageHeader";
-import { CalendarDays, Copy, ExternalLink, Globe, Link2 } from "lucide-react";
-import { toast } from "sonner";
+import { CalendarDays, ExternalLink, Globe, Link2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import BotaoCopiar from "@/components/sistema/BotaoCopiar";
 import { AcoesVisita, COR_STATUS_VISITA, ROTULO_STATUS_VISITA } from "@/components/VisitasLead";
 import LinkAgendamento from "@/components/LinkAgendamento";
 import MensagensAgendamento from "@/components/MensagensAgendamento";
@@ -55,9 +55,6 @@ function LinksDivulgacao() {
   const { ref } = useCartaoVendas();
   const emps = (data ?? []).filter(e => e.acesso);
   if (!emps.length) return null;
-  const copiar = async (url: string, oque: string) => {
-    try { await navigator.clipboard.writeText(url); toast.success(`${oque} copiado`); } catch { window.prompt("Copie o link:", url); }
-  };
   return (
     <section className="rounded-xl border border-border bg-card p-3 space-y-3">
       <h2 className="flex items-center gap-1.5 text-sm font-semibold"><Link2 className="h-4 w-4 text-primary" /> Links para divulgar</h2>
@@ -71,7 +68,7 @@ function LinksDivulgacao() {
             {pagina && (
               <div className="flex flex-wrap items-center gap-1.5 rounded-lg border border-border p-2.5">
                 <p className="flex w-full items-center gap-1.5 text-xs text-muted-foreground"><Globe className="h-3.5 w-3.5" /> Página do empreendimento (fotos, mapa, perguntas e botão de agendar)</p>
-                <Button size="sm" variant="outline" className="h-8 text-xs" onClick={() => copiar(pagina, "Link da página")}><Copy className="mr-1 h-3.5 w-3.5" /> Copiar link da página</Button>
+                <BotaoCopiar texto={pagina} rotulo="Copiar link da página" titulo="Copiar o link da página do empreendimento" />
                 <Button size="sm" variant="outline" className="h-8 text-xs" onClick={() => window.open(pagina, "_blank", "noopener")}><ExternalLink className="mr-1 h-3.5 w-3.5" /> Abrir</Button>
               </div>
             )}

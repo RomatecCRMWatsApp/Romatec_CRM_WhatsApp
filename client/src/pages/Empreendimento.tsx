@@ -15,8 +15,9 @@ import PainelLote, { type LotePainel } from "@/components/empreendimento/PainelL
 import Simulador from "@/components/empreendimento/Simulador";
 import { GerarPasseio, ListaPasseios } from "@/components/passeio/GerarPasseio";
 import { COR_SITUACAO, ROTULO_SITUACAO, SITUACOES_LOTE, VENDIDOS, type SituacaoLote } from "@shared/lotes";
-import { AlertTriangle, Download, FileText, Map as MapIcon, Printer, Trash2 } from "lucide-react";
+import { AlertTriangle, Download, FileText, Map as MapIcon, Printer } from "lucide-react";
 import BotaoEnvio from "@/components/sistema/BotaoEnvio";
+import BotaoSegurar from "@/components/sistema/BotaoSegurar";
 
 const CATEGORIAS: Record<string, string> = CATEGORIAS_ARQUIVO_EMPREENDIMENTO;
 const brl = (v: number | null | undefined) => (v == null ? "—" : v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" }));
@@ -129,7 +130,7 @@ function Arquivos({ slug, arquivos, admin, onMudou }: { slug: string; arquivos: 
             <span className="text-xs text-muted-foreground">{tamanho(a.tamanhoBytes)}</span>
             <a href={`/api/empreendimentos/arquivos/${a.id}?baixar=1`} className="text-muted-foreground hover:text-foreground" aria-label="Baixar"><Download className="h-4 w-4" /></a>
             {admin && /\.dxf$/i.test(a.nome) && <Button size="sm" variant="outline" className="h-7 text-xs" onClick={() => setDxf(a.id)}>Importar lotes</Button>}
-            {admin && <button onClick={() => confirm(`Excluir ${a.nome}?`) && excluir.mutate({ id: a.id })} className="text-muted-foreground hover:text-danger-400" aria-label="Excluir"><Trash2 className="h-4 w-4" /></button>}
+            {admin && <BotaoSegurar compacto onConfirmar={() => excluir.mutateAsync({ id: a.id }).then(() => true, () => false)} rotulo="Excluir" rotuloFeito="Excluído" titulo={`Excluir ${a.nome}`} disabled={excluir.isPending} />}
           </div>
         ))}
       </div>

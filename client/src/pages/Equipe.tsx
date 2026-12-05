@@ -5,8 +5,10 @@ import { trpc } from "@/lib/trpc";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Copy, IdCard, KeyRound, LogOut, MessageCircle, Plus, ShieldCheck, Trash2, UserCheck, UserX, Users } from "lucide-react";
+import { IdCard, KeyRound, LogOut, MessageCircle, Plus, ShieldCheck, Trash2, UserCheck, UserX, Users } from "lucide-react";
 import ConfirmarExclusao from "@/components/sistema/ConfirmarExclusao";
+import BotaoCopiar from "@/components/sistema/BotaoCopiar";
+import BotaoSegurar from "@/components/sistema/BotaoSegurar";
 import { daEquipe, type Perfil } from "@shared/equipe";
 import PageHeader from "@/components/PageHeader";
 import PermissoesCorretor, { PacoteBase } from "@/components/equipe/PermissoesCorretor";
@@ -34,17 +36,14 @@ function mensagemConvite(nome: string, link: string, login: string) {
 function ConviteGerado({ nome, link, login, telefone, onFechar }: { nome: string; link: string; login: string; telefone?: string | null; onFechar: () => void }) {
   const msg = mensagemConvite(nome, link, login);
   const fone = (telefone || "").replace(/\D/g, "");
-  const copiar = async (t: string, r: string) => {
-    try { await navigator.clipboard.writeText(t); toast.success(`${r} copiado`); } catch { toast.error("Não foi possível copiar"); }
-  };
   return (
     <div className="rounded-lg border border-ok-500/40 bg-ok-500/5 p-3 space-y-2">
       <p className="text-sm text-foreground font-medium">Link de primeiro acesso de {nome}</p>
       <p className="text-xs text-muted-foreground break-all">{link}</p>
       <p className="text-[11px] text-warn-300">O link só aparece agora. Se perder, gere outro (o anterior deixa de valer).</p>
       <div className="flex flex-wrap gap-2">
-        <Button size="sm" variant="outline" onClick={() => copiar(msg, "Mensagem")}><Copy className="mr-1.5 h-3.5 w-3.5" /> Copiar mensagem</Button>
-        <Button size="sm" variant="outline" onClick={() => copiar(link, "Link")}><Copy className="mr-1.5 h-3.5 w-3.5" /> Copiar só o link</Button>
+        <BotaoCopiar texto={msg} rotulo="Copiar mensagem" titulo="Copiar a mensagem de primeiro acesso" />
+        <BotaoCopiar texto={link} rotulo="Copiar só o link" titulo="Copiar só o link de primeiro acesso" />
         <Button size="sm" className="bg-ok-600 hover:bg-ok-700 text-white" asChild>
           <a href={`https://wa.me/${fone.length >= 10 ? (fone.startsWith("55") ? fone : `55${fone}`) : ""}?text=${encodeURIComponent(msg)}`} target="_blank" rel="noreferrer">
             <MessageCircle className="mr-1.5 h-3.5 w-3.5" /> Enviar pelo WhatsApp
@@ -106,7 +105,7 @@ export default function Equipe() {
             <p className="text-xs text-muted-foreground">No 1º acesso o sistema pede para criar a senha dela. A provisória vale 7 dias; a senha antiga já não vale e os aparelhos conectados saíram.</p>
             {!senhaNova.enviado && <pre className="whitespace-pre-wrap rounded bg-background/60 p-2 text-xs">{senhaNova.texto}</pre>}
             <div className="flex gap-2">
-              <Button size="sm" variant="outline" onClick={async () => { try { await navigator.clipboard.writeText(senhaNova.texto); toast.success("Mensagem copiada"); } catch { toast.error("Não foi possível copiar"); } }}><Copy className="mr-1 h-4 w-4" /> Copiar mensagem</Button>
+              <BotaoCopiar texto={senhaNova.texto} rotulo="Copiar mensagem" titulo="Copiar a mensagem com a senha provisória" />
               <Button size="sm" variant="ghost" onClick={() => setSenhaNova(null)}>Fechar</Button>
             </div>
           </div>
@@ -177,30 +176,30 @@ export default function Equipe() {
                           <KeyRound className="mr-1.5 h-3.5 w-3.5" /> {p.temSenha ? "Redefinir senha" : "Gerar link"}
                         </Button>
                         {p.ativo && (
-                          <Button size="sm" variant="outline" disabled={resetarSenha.isPending || !p.telefone}
-                            title={p.telefone ? "Esqueceu a senha: gera uma senha provisória e manda pelo WhatsApp" : "Preencha o WhatsApp no Cadastro para enviar a senha"}
-                            onClick={async () => {
-                              if (!confirm(`Resetar a senha de ${p.nome}? A senha atual deixa de valer, ele(a) sai dos aparelhos conectados e recebe uma senha provisória no WhatsApp ${p.telefone}.`)) return;
+                          <BotaoSegurar rotulo="Resetar e enviar senha" rotuloFeito="Senha enviada" icone={<KeyRound className="h-4 w-4" aria-hidden />}
+                            disabled={resetarSenha.isPending || !p.telefone}
+                            titulo={p.telefone ? `Resetar a senha de ${p.nome}? A senha atual deixa de valer, ele(a) sai dos aparelhos conectados e recebe uma senha provisória no WhatsApp ${p.telefone}.` : "Preencha o WhatsApp no Cadastro para enviar a senha"}
+                            onConfirmar={async () => {
                               const r = await resetarSenha.mutateAsync({ usuarioId: p.id });
                               setSenhaNova({ nome: p.nome, ...r });
                               if (r.enviado) toast.success("Senha provisória enviada pelo WhatsApp");
                               recarregar();
-                            }}>
-                            <KeyRound className="mr-1.5 h-3.5 w-3.5" /> Resetar e enviar senha
-                          </Button>
+                            }} />
                         )}
                         {p.ativo && p.temSenha && (
-                          <Button size="sm" variant="outline" disabled={desconectar.isPending} title="Senha emprestada, celular perdido: sai de todos os celulares e computadores"
-                            onClick={() => { if (confirm(`Desconectar ${p.nome} de todos os aparelhos? Se a senha foi passada para outra pessoa, use também "Redefinir senha".`)) desconectar.mutate({ id: p.id }); }}>
-                            <LogOut className="mr-1.5 h-3.5 w-3.5" /> Desconectar aparelhos
+                          <BotaoSegurar rotulo="Desconectar aparelhos" rotuloFeito="Desconectado" icone={<LogOut className="h-4 w-4" aria-hidden />} disabled={desconectar.isPending}
+                            titulo={`Desconectar ${p.nome} de todos os aparelhos? Se a senha foi passada para outra pessoa, use também "Redefinir senha".`}
+                            onConfirmar={() => desconectar.mutateAsync({ id: p.id }).then(() => true, () => false)} />
+                        )}
+                        {p.ativo ? (
+                          <BotaoSegurar rotulo="Desativar" rotuloFeito="Desativado" icone={<UserX className="h-4 w-4" aria-hidden />} disabled={atualizar.isPending}
+                            titulo={`Desativar o acesso de ${p.nome}? Ele(a) sai do CRM na hora.`}
+                            onConfirmar={() => atualizar.mutateAsync({ id: p.id, ativo: false }).then(() => true, () => false)} />
+                        ) : (
+                          <Button size="sm" variant="ghost" className="text-ok-300" onClick={() => atualizar.mutate({ id: p.id, ativo: true })}>
+                            <UserCheck className="mr-1.5 h-3.5 w-3.5" /> Reativar
                           </Button>
                         )}
-                        <Button size="sm" variant="ghost" className={p.ativo ? "text-danger-300" : "text-ok-300"} onClick={() => {
-                          if (p.ativo && !confirm(`Desativar o acesso de ${p.nome}? Ele(a) sai do CRM na hora.`)) return;
-                          atualizar.mutate({ id: p.id, ativo: !p.ativo });
-                        }}>
-                          {p.ativo ? <><UserX className="mr-1.5 h-3.5 w-3.5" /> Desativar</> : <><UserCheck className="mr-1.5 h-3.5 w-3.5" /> Reativar</>}
-                        </Button>
                         {!p.ativo && !p.arquivado && (
                           <Button size="sm" variant="ghost" className="text-danger-300" onClick={() => setRemovendo({ id: p.id, nome: p.nome })}>
                             <Trash2 className="mr-1.5 h-3.5 w-3.5" /> Remover

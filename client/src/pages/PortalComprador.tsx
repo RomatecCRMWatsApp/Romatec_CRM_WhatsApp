@@ -1,11 +1,12 @@
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import { CheckCircle2, HardHat, ImagePlus, Loader2, MessageSquare, Trash2, UserRound } from "lucide-react";
+import { CheckCircle2, HardHat, ImagePlus, Loader2, MessageSquare, UserRound } from "lucide-react";
 import { trpc } from "@/lib/trpc";
 import PageHeader from "@/components/PageHeader";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import BotaoSegurar from "@/components/sistema/BotaoSegurar";
 
 const quando = (iso: string | null) => (iso ? new Date(iso).toLocaleString("pt-BR", { timeZone: "America/Fortaleza", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "—");
 const br = (iso: string) => iso.slice(0, 10).split("-").reverse().join("/");
@@ -103,7 +104,7 @@ function Obra() {
       {itens?.map(o => (
         <div key={o.id} className="flex items-start justify-between gap-2 rounded-xl border border-border bg-card p-3 text-sm">
           <div><p className="text-xs text-muted-foreground">{br(o.data)}{o.percentual != null ? ` · ${o.percentual}%` : ""}{o.temFoto ? " · com foto" : ""}</p><p className="font-semibold">{o.titulo}</p><p className="whitespace-pre-wrap text-muted-foreground">{o.texto}</p></div>
-          <Button size="sm" variant="ghost" className="text-danger-300" onClick={() => { if (confirm(`Excluir "${o.titulo}"?`)) excluir.mutate({ id: o.id }); }}><Trash2 className="h-4 w-4" /></Button>
+          <BotaoSegurar compacto onConfirmar={() => excluir.mutateAsync({ id: o.id }).then(() => true, () => false)} rotulo="Excluir" rotuloFeito="Excluído" titulo={`Excluir "${o.titulo}"`} disabled={excluir.isPending} className="shrink-0" />
         </div>
       ))}
       {itens && !itens.length && <p className="text-sm text-muted-foreground">Nenhuma atualização publicada ainda.</p>}

@@ -2,7 +2,9 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { trpc } from "@/lib/trpc";
 import { Button } from "@/components/ui/button";
-import { Copy, ExternalLink, Footprints, MessageCircle, Power } from "lucide-react";
+import { ExternalLink, Footprints, MessageCircle, Power } from "lucide-react";
+import BotaoCopiar from "@/components/sistema/BotaoCopiar";
+import BotaoSegurar from "@/components/sistema/BotaoSegurar";
 
 /**
  * Passeio no Mapa (CRM): o corretor gera o link público /p/<token> do empreendimento (com um lote em destaque, se quiser),
@@ -37,8 +39,6 @@ export function GerarPasseio({ empreendimentoId, nome, lotes, loteInicial = null
   });
   if (ligado && !ligado.ligado) return <p className="text-sm text-muted-foreground">O Passeio no Mapa está desligado neste servidor.</p>;
 
-  const copiar = async (t: string) => { try { await navigator.clipboard.writeText(t); toast.success("Copiado"); } catch { toast.error("Não consegui copiar; selecione o link e copie."); } };
-
   return (
     <div className="space-y-3 rounded-xl border border-border p-3">
       <div className="flex items-center gap-2"><Footprints className="h-4 w-4 text-primary" /><p className="font-semibold">Gerar passeio para o cliente</p></div>
@@ -63,7 +63,7 @@ export function GerarPasseio({ empreendimentoId, nome, lotes, loteInicial = null
         <div className="space-y-2 rounded-lg bg-secondary/50 p-2.5">
           <p className="break-all text-sm font-mono">{urlDe(gerado.caminho)}</p>
           <div className="flex flex-wrap gap-2">
-            <Button size="sm" variant="outline" onClick={() => copiar(urlDe(gerado.caminho))}><Copy className="mr-1 h-4 w-4" />Copiar</Button>
+            <BotaoCopiar texto={urlDe(gerado.caminho)} titulo="Copiar o link do passeio" />
             <Button size="sm" variant="outline" asChild><a href={`https://wa.me/?text=${encodeURIComponent(textoWhatsApp(nome, urlDe(gerado.caminho), gerado.lote))}`} target="_blank" rel="noopener noreferrer"><MessageCircle className="mr-1 h-4 w-4" />WhatsApp</a></Button>
             <Button size="sm" variant="outline" asChild><a href={gerado.caminho} target="_blank" rel="noopener noreferrer"><ExternalLink className="mr-1 h-4 w-4" />Ver como o cliente</a></Button>
           </div>
@@ -96,8 +96,9 @@ export function ListaPasseios({ empreendimentoId, nome }: { empreendimentoId: nu
           {l.situacao === "ativo" && (
             <div className="flex flex-wrap gap-1.5">
               <Button size="sm" variant="ghost" asChild><a href={`https://wa.me/?text=${encodeURIComponent(textoWhatsApp(nome, urlDe(l.caminho), l.lote))}`} target="_blank" rel="noopener noreferrer" aria-label="Enviar no WhatsApp"><MessageCircle className="h-4 w-4" /></a></Button>
-              <Button size="sm" variant="ghost" onClick={async () => { try { await navigator.clipboard.writeText(urlDe(l.caminho)); toast.success("Copiado"); } catch { toast.error("Não consegui copiar"); } }} aria-label="Copiar link"><Copy className="h-4 w-4" /></Button>
-              <Button size="sm" variant="ghost" onClick={() => { if (window.confirm("Desligar este link? O cliente não consegue mais abrir e ele sai da lista.")) desativar.mutate({ id: l.id }); }} aria-label="Desligar e remover o link"><Power className="h-4 w-4" /></Button>
+              <BotaoCopiar texto={urlDe(l.caminho)} compacto titulo="Copiar link" />
+              <BotaoSegurar compacto onConfirmar={() => desativar.mutateAsync({ id: l.id }).then(() => true, () => false)} rotulo="Desligar link" rotuloFeito="Desligado" disabled={desativar.isPending}
+                titulo="Desligar este link: o cliente não consegue mais abrir e ele sai da lista" icone={<Power className="h-4 w-4" aria-hidden />} />
             </div>
           )}
         </li>

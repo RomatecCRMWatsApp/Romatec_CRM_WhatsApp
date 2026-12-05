@@ -1,9 +1,12 @@
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import { BadgeDollarSign, Loader2, Power, Ticket } from "lucide-react";
+import { BadgeDollarSign, Loader2, Power, Ticket, Undo2 } from "lucide-react";
 import { trpc } from "@/lib/trpc";
 import PageHeader from "@/components/PageHeader";
 import { Button } from "@/components/ui/button";
+import BotaoCopiar, { copiarTexto } from "@/components/sistema/BotaoCopiar";
+import BotaoSegurar from "@/components/sistema/BotaoSegurar";
+import DeslizarConfirmar from "@/components/sistema/DeslizarConfirmar";
 import { Input } from "@/components/ui/input";
 import { CUPOM_FUNDADOR, ROTULO_ORIGEM, ROTULO_STATUS, type Origem, type StatusAssinatura } from "@shared/saas";
 
@@ -44,16 +47,16 @@ function VisaoGeral() {
         {m.licenciamentoAtivo ? (
           <div className="mt-2 flex flex-wrap items-center gap-3 text-sm">
             <span className="text-muted-foreground">Corretores e empreendedores precisam de assinatura (trial de 7 dias para convites novos{m.cortesiaAte ? `; cortesia até ${m.cortesiaAte.split("-").reverse().join("/")}` : ""}).</span>
-            <Button size="sm" variant="outline" disabled={definir.isPending} onClick={() => { if (confirm("Desligar o licenciamento? Todos voltam a usar sem cobrança.")) definir.mutate({ ativo: false }); }}>Desligar</Button>
+            <BotaoSegurar icone={<Power className="h-4 w-4" />} rotulo="Desligar" rotuloFeito="Desligado" disabled={definir.isPending} titulo="Desligar o licenciamento? Todos voltam a usar sem cobrança." onConfirmar={() => definir.mutateAsync({ ativo: false }).then(() => true, () => false)} />
           </div>
         ) : (
           <div className="mt-2 space-y-2 text-sm">
             <p className="text-muted-foreground">Hoje ninguém é cobrado nem bloqueado. Ao ligar, quem já usa o CRM (corretores e empreendedores ativos) recebe cortesia até a data abaixo; convites novos começam o teste de 7 dias no 1º login.</p>
             <div className="flex flex-wrap items-end gap-2">
               <label className="text-xs text-muted-foreground">Cortesia para quem já usa, até<input type="date" className={campo} value={cortesia} onChange={e => setCortesia(e.target.value)} /></label>
-              <Button disabled={!cortesia || definir.isPending} onClick={() => { if (confirm(`Ligar o licenciamento com cortesia até ${cortesia.split("-").reverse().join("/")}?`)) definir.mutate({ ativo: true, cortesiaAte: cortesia }); }}>
-                {definir.isPending ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : <Power className="mr-1 h-4 w-4" />} Ligar licenciamento
-              </Button>
+              <BotaoSegurar perigo={false} icone={<Power className="h-4 w-4" />} rotulo="Ligar licenciamento" rotuloFeito="Ligado" disabled={!cortesia || definir.isPending}
+                titulo={`Ligar o licenciamento com cortesia até ${cortesia.split("-").reverse().join("/")}`}
+                onConfirmar={() => definir.mutateAsync({ ativo: true, cortesiaAte: cortesia }).then(() => true, () => false)} />
             </div>
           </div>
         )}
@@ -104,7 +107,7 @@ function MercadoPago() {
       <h2 className="text-sm font-semibold">Mercado Pago — modo {data.modo === "producao" ? <span className="text-ok-300">PRODUÇÃO (cobrança real)</span> : <span className="text-warn-300">TESTE (sem dinheiro real)</span>}</h2>
       <p className="text-xs text-muted-foreground">Credencial de teste: {ok(data.teste)}, produção: {ok(data.producao)}, segredo do webhook: {ok(data.webhook)}</p>
       {data.modo === "teste" ? (
-        <Button size="sm" variant="outline" disabled={!data.producao || definir.isPending} onClick={() => { if (confirm("Ligar a cobrança REAL no Mercado Pago? Só com a autorização do José.")) definir.mutate({ modo: "producao" }); }}>Ligar produção (cobrança real)</Button>
+        <BotaoSegurar perigo={false} icone={<BadgeDollarSign className="h-4 w-4" />} rotulo="Ligar produção (cobrança real)" rotuloFeito="Ligado" disabled={!data.producao || definir.isPending} titulo="Ligar a cobrança REAL no Mercado Pago? Só com a autorização do José." onConfirmar={() => definir.mutateAsync({ modo: "producao" }).then(() => true, () => false)} />
       ) : (
         <Button size="sm" variant="outline" disabled={definir.isPending} onClick={() => definir.mutate({ modo: "teste" })}>Voltar para o modo teste</Button>
       )}
@@ -116,10 +119,9 @@ function MercadoPago() {
         <Button size="sm" variant="outline" disabled={opMp.trim().length < 5 || conferirUm.isPending} onClick={() => conferirUm.mutate({ paymentId: opMp })}>
           {conferirUm.isPending ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : null} Conferir este pagamento
         </Button>
-        <Button size="sm" variant="outline" className="border-warn-500/50 text-warn-200" disabled={opMp.trim().length < 5 || corrigir.isPending}
-          onClick={() => { if (confirm("Este pagamento foi contado em dobro com um lançamento à mão? O vencimento volta um ciclo e o assinante recebe a mensagem de correção.")) corrigir.mutate({ paymentId: opMp }); }}>
-          {corrigir.isPending ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : null} Corrigir pagamento em dobro
-        </Button>
+        <BotaoSegurar icone={<Undo2 className="h-4 w-4" />} rotulo="Corrigir pagamento em dobro" rotuloFeito="Corrigido" disabled={opMp.trim().length < 5 || corrigir.isPending}
+          titulo="Este pagamento foi contado em dobro com um lançamento à mão? O vencimento volta um ciclo e o assinante recebe a mensagem de correção."
+          onConfirmar={() => corrigir.mutateAsync({ paymentId: opMp }).then(() => true, () => false)} />
       </div>
       <details className="text-xs">
         <summary className="cursor-pointer text-muted-foreground">Últimos avisos do webhook ({data.eventos.length})</summary>
@@ -163,6 +165,31 @@ function NovaAssinatura({ onFeito }: { onFeito: () => void }) {
   );
 }
 
+/** Registrar à mão um pagamento recebido (valor, ciclo e observação) e confirmar deslizando */
+function RegistrarPagamento({ nome, ocupado, onRegistrar }: { nome: string; ocupado: boolean; onRegistrar: (ciclo: "MENSAL" | "ANUAL", valor: number, observacao: string) => Promise<boolean> }) {
+  const [aberto, setAberto] = useState(false);
+  const [valor, setValor] = useState("89,90");
+  const [ciclo, setCiclo] = useState<"MENSAL" | "ANUAL">("MENSAL");
+  const [obs, setObs] = useState("");
+  if (!aberto) return <Button size="sm" variant="outline" className="h-7 text-xs" onClick={() => setAberto(true)}>Registrar pagamento</Button>;
+  const num = Number(valor.replace(/\./g, "").replace(",", "."));
+  return (
+    <div className="w-full min-w-[240px] space-y-1.5 rounded-md border border-border p-2">
+      <div className="flex flex-wrap gap-1">
+        <input inputMode="decimal" value={valor} onChange={e => setValor(e.target.value)} aria-label="Valor recebido (R$)" className="h-7 w-24 rounded-md border border-border bg-background px-1 text-xs" />
+        <select value={ciclo} onChange={e => setCiclo(e.target.value as "MENSAL" | "ANUAL")} aria-label="Ciclo" className="h-7 rounded-md border border-border bg-background px-1 text-xs">
+          <option value="MENSAL">Mensal</option><option value="ANUAL">Anual</option>
+        </select>
+        <Button size="sm" variant="ghost" className="h-7 text-xs" onClick={() => setAberto(false)}>Cancelar</Button>
+      </div>
+      <input value={obs} onChange={e => setObs(e.target.value)} placeholder="Observação (forma, nº da transação)" className="h-7 w-full rounded-md border border-border bg-background px-1 text-xs" />
+      <DeslizarConfirmar rotulo="Deslize para registrar o pagamento" rotuloFeito="Registrado" disabled={ocupado || !(num > 0)}
+        titulo={`Registrar o pagamento ${ciclo === "ANUAL" ? "anual" : "mensal"} de ${num > 0 ? brl(num) : "—"} de ${nome}`}
+        onConfirmar={async () => { const ok = await onRegistrar(ciclo, num, obs); if (ok) setAberto(false); return ok; }} />
+    </div>
+  );
+}
+
 function Assinaturas() {
   const utils = trpc.useUtils();
   const { data } = trpc.saas.assinaturas.useQuery();
@@ -184,11 +211,8 @@ function Assinaturas() {
                 <td className="p-2 whitespace-nowrap">{dataBr(a.status === "TRIAL" ? a.trialFim : a.periodoFim)}</td>
                 <td className="p-2">
                   <div className="flex flex-wrap gap-1">
-                    <Button size="sm" variant="outline" className="h-7 text-xs" onClick={() => {
-                      const v = window.prompt("Valor recebido (R$):", "89,90"); if (!v) return;
-                      const anual = confirm("É o pagamento ANUAL? (OK = anual · Cancelar = mensal)");
-                      pagar.mutate({ id: a.id, ciclo: anual ? "ANUAL" : "MENSAL", valor: Number(v.replace(/\./g, "").replace(",", ".")), observacao: window.prompt("Observação (forma, nº da transação):") ?? "" });
-                    }}>Registrar pagamento</Button>
+                    <RegistrarPagamento nome={a.nome} ocupado={pagar.isPending}
+                      onRegistrar={(ciclo, valor, observacao) => pagar.mutateAsync({ id: a.id, ciclo, valor, observacao }).then(() => true, () => false)} />
                     {a.status === "BLOQUEADO" || a.status === "PENDENTE_CONVERSAO"
                       ? <Button size="sm" variant="outline" className="h-7 text-xs" onClick={() => { const motivo = pedir("Motivo do desbloqueio:"); if (motivo) acao.mutate({ id: a.id, tipo: "desbloquear", motivo, ate: window.prompt("Liberado até (AAAA-MM-DD, vazio = sem data):") || null }); }}>Desbloquear</Button>
                       : <Button size="sm" variant="ghost" className="h-7 text-xs text-danger-300" onClick={() => { const motivo = pedir("Motivo do bloqueio:"); if (motivo) acao.mutate({ id: a.id, tipo: "bloquear", motivo }); }}>Bloquear</Button>}
@@ -269,7 +293,7 @@ function PlanosECupons() {
               <span className="text-xs text-muted-foreground">{x.tipo === "PERCENTUAL" ? `${x.valor}%` : x.tipo === "VALOR_FIXO" ? `- ${brl(x.valor)}` : Object.entries(x.precosFixos ?? {}).map(([k, v]) => `${k}: ${brl(v)}`).join(" · ")}
                 {x.planoAlvo ? ` · ${x.planoAlvo}` : ""} · {x.usosRealizados}/{x.limiteUsos} usos · {x.duracaoCiclos} ciclo(s){x.validade ? ` · até ${dataBr(x.validade)}` : ""}</span>
               <span className={`text-xs ${x.status === "ativo" ? "text-ok-300" : "text-muted-foreground"}`}>{x.status}</span>
-              {x.status === "ativo" && <button className="ml-auto text-xs text-danger-300 hover:underline" onClick={() => { if (confirm(`Cancelar o cupom ${x.codigo}?`)) cancelar.mutate({ id: x.id }); }}>cancelar</button>}
+              {x.status === "ativo" && <BotaoSegurar className="ml-auto" icone={<Ticket className="h-4 w-4" />} rotulo="cancelar" rotuloFeito="Cancelado" disabled={cancelar.isPending} titulo={`Cancelar o cupom ${x.codigo}`} onConfirmar={() => cancelar.mutateAsync({ id: x.id }).then(() => true, () => false)} />}
             </p>
           ))}
         </div>
@@ -309,7 +333,7 @@ function PainelSpedy() {
       {s.configurada && (
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
           {s.empresaId && <span>ID da empresa: <button type="button" className="font-mono text-foreground underline decoration-dotted" title="Copiar"
-            onClick={() => { navigator.clipboard?.writeText(s.empresaId!).then(() => toast.success("ID copiado: cole em SPEDY_EMPRESA_ID no Railway"), () => window.prompt("Copie:", s.empresaId!)); }}>{s.empresaId}</button></span>}
+            onClick={async () => { if (await copiarTexto(s.empresaId!)) toast.success("ID copiado: cole em SPEDY_EMPRESA_ID no Railway"); else window.prompt("Copie:", s.empresaId!); }}>{s.empresaId}</button></span>}
           <span>NFS-e na empresa: <b className={s.ambienteNfse === "production" ? "text-danger-300" : "text-foreground"}>{s.ambienteNfse ? AMBIENTE_NFSE[s.ambienteNfse] ?? s.ambienteNfse : "—"}</b></span>
           <span>Alíquota de ISS: <b className="text-foreground">{s.issAliquota != null ? `${s.issAliquota}%` : "a da empresa na Spedy"}</b></span>
           <span>Webhook: {s.webhook ? <b className={s.webhook.enabled ? "text-ok-300" : "text-warn-300"}>{s.webhook.enabled ? "ativo" : "desabilitado"}</b> : <b className="text-warn-300">não cadastrado</b>}</span>
@@ -349,7 +373,6 @@ function Nfse() {
     },
     onError: e => toast.error(e.message),
   });
-  const copiar = (t: string) => { navigator.clipboard?.writeText(t).then(() => toast.success("Copiado")); };
   const total = (data ?? []).reduce((s, n) => s + n.valor, 0);
   return (
     <div className="space-y-3">
@@ -391,20 +414,18 @@ function Nfse() {
                 </td>
                 <td className="p-2">
                   {spedy?.configurada && spedy.ambiente === "producao" && n.status === "EMITIDA" && n.provedor === "spedy" && n.ambiente && n.ambiente !== "production" && (
-                    <Button size="sm" className="h-7 text-xs" disabled={emitir.isPending}
-                      onClick={() => { if (confirm(`Esta nota foi emitida só em ${AMBIENTE_NFSE[n.ambiente!] ?? n.ambiente} (sem validade fiscal). Emitir agora a NFS-e REAL de ${brl(n.valor)} para ${n.tomadorNome}?`)) emitir.mutate({ id: n.id }); }}>
-                      {emitir.isPending && emitir.variables?.id === n.id ? <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" /> : null}Emitir NFS-e real
-                    </Button>
+                    <BotaoSegurar perigo={false} icone={<BadgeDollarSign className="h-4 w-4" />} rotulo="Emitir NFS-e real" rotuloFeito="Enviada" disabled={emitir.isPending}
+                      titulo={`Esta nota foi emitida só em ${AMBIENTE_NFSE[n.ambiente!] ?? n.ambiente} (sem validade fiscal). Emitir agora a NFS-e REAL de ${brl(n.valor)} para ${n.tomadorNome}`}
+                      onConfirmar={() => emitir.mutateAsync({ id: n.id }).then(() => true, () => false)} />
                   )}
                   {(n.status === "PENDENTE" || n.status === "REJEITADA") && (
                     <div className="flex flex-wrap gap-1">
                       {spedy?.configurada && (
-                        <Button size="sm" className="h-7 text-xs" disabled={emitir.isPending}
-                          onClick={() => { if (confirm(`Emitir a NFS-e de ${brl(n.valor)} para ${n.tomadorNome} pela Spedy (${spedy.ambiente === "producao" ? "PRODUÇÃO — nota com validade fiscal" : "sandbox"})?`)) emitir.mutate({ id: n.id }); }}>
-                          {emitir.isPending && emitir.variables?.id === n.id ? <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" /> : null}{n.status === "REJEITADA" ? "Reenviar NFS-e" : "Emitir NFS-e"}
-                        </Button>
+                        <BotaoSegurar perigo={false} icone={<BadgeDollarSign className="h-4 w-4" />} rotulo={n.status === "REJEITADA" ? "Reenviar NFS-e" : "Emitir NFS-e"} rotuloFeito="Enviada" disabled={emitir.isPending}
+                          titulo={`Emitir a NFS-e de ${brl(n.valor)} para ${n.tomadorNome} pela Spedy (${spedy.ambiente === "producao" ? "PRODUÇÃO — nota com validade fiscal" : "sandbox"})`}
+                          onConfirmar={() => emitir.mutateAsync({ id: n.id }).then(() => true, () => false)} />
                       )}
-                      <Button size="sm" variant="outline" className="h-7 text-xs" onClick={() => copiar(n.discriminacao)}>Copiar descrição</Button>
+                      <BotaoCopiar texto={n.discriminacao} rotulo="Copiar descrição" />
                       {n.faltaCadastro && <Button size="sm" variant="ghost" className="h-7 text-xs" onClick={() => tomador.mutate({ id: n.id })}>Puxar cadastro atual</Button>}
                       {n.status === "PENDENTE" && <Button size="sm" variant="ghost" className="h-7 text-xs" onClick={() => { const numero = window.prompt("Número da NFS-e emitida no portal da prefeitura:"); if (!numero?.trim()) return; emitida.mutate({ id: n.id, numero, codigoVerificacao: window.prompt("Código de verificação (opcional):") || null }); }}>Marcar emitida</Button>}
                       <Button size="sm" variant="ghost" className="h-7 text-xs text-danger-300" onClick={() => { const motivo = pedir("Motivo do cancelamento:"); if (motivo) cancelar.mutate({ id: n.id, motivo }); }}>Cancelar</Button>

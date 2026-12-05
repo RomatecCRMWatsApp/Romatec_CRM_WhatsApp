@@ -1,11 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useRoute } from "wouter";
 import { toast } from "sonner";
-import { ArrowLeft, Copy, FileAudio, Loader2, Mic, MonitorSpeaker, Square, Trash2, TriangleAlert } from "lucide-react";
+import { ArrowLeft, FileAudio, Loader2, Mic, MonitorSpeaker, Square, TriangleAlert } from "lucide-react";
 import { trpc } from "@/lib/trpc";
 import PageHeader from "@/components/PageHeader";
 import { Button } from "@/components/ui/button";
 import BotaoEnvio from "@/components/sistema/BotaoEnvio";
+import BotaoCopiar from "@/components/sistema/BotaoCopiar";
+import BotaoSegurar from "@/components/sistema/BotaoSegurar";
 import { GravadorReuniao, enviarParte, type EstadoEnvio } from "@/lib/gravadorReuniao";
 import {
   LIMITE_PARTE_MB, STATUS_REUNIAO, TIPOS_REUNIAO, duracaoTexto, resumoEmTexto, rotuloTipoReuniao, type ResumoReuniao, type TipoReuniao,
@@ -15,7 +17,6 @@ const COR_STATUS: Record<string, string> = {
   gravando: "bg-danger-500/15 text-danger-300", processando: "bg-warn-500/15 text-warn-300", pronta: "bg-ok-500/15 text-ok-300", erro: "bg-danger-500/15 text-danger-300",
 };
 const dataHora = (d: unknown) => new Date(d as any).toLocaleString("pt-BR", { timeZone: "America/Fortaleza", day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" });
-const copiar = async (t: string, o = "Texto") => { try { await navigator.clipboard.writeText(t); toast.success(`${o} copiado`); } catch { window.prompt("Copie:", t); } };
 const campo = "h-9 w-full rounded-md border border-border bg-background px-2 text-sm";
 
 /** Escolher o cliente (lead) da reunião */
@@ -223,7 +224,7 @@ function Detalhe({ id }: { id: number }) {
       {resumo && (
         <div className="space-y-3 rounded-xl border border-border bg-card p-4">
           <div className="flex items-center gap-2"><h3 className="font-semibold">Resumo</h3>
-            <Button size="sm" variant="outline" className="ml-auto h-7 text-xs" onClick={() => copiar(resumoEmTexto(r.titulo, resumo), "Resumo")}><Copy className="mr-1 h-3.5 w-3.5" /> Copiar resumo</Button>
+            <BotaoCopiar className="ml-auto" texto={() => resumoEmTexto(r.titulo, resumo)} rotulo="Copiar resumo" titulo="Copiar o resumo da reunião" />
           </div>
           <p className="text-sm leading-relaxed">{resumo.resumo}</p>
           {resumo.interesse && <div><h3 className="mb-1 text-sm font-semibold">Interesse do cliente</h3><p className="text-sm">{resumo.interesse}</p></div>}
@@ -238,15 +239,15 @@ function Detalhe({ id }: { id: number }) {
         <div className="rounded-xl border border-border bg-card p-4">
           <div className="flex items-center gap-2">
             <button className="font-semibold hover:underline" onClick={() => setVerTexto(v => !v)}>{verTexto ? "Esconder" : "Ver"} a transcrição completa</button>
-            <Button size="sm" variant="outline" className="ml-auto h-7 text-xs" onClick={() => copiar(r.transcricao!, "Transcrição")}><Copy className="mr-1 h-3.5 w-3.5" /> Copiar</Button>
+            <BotaoCopiar className="ml-auto" texto={r.transcricao!} titulo="Copiar a transcrição" />
           </div>
           {verTexto && <p className="mt-3 whitespace-pre-wrap text-sm leading-relaxed">{r.transcricao}</p>}
         </div>
       )}
       {r.podeExcluir && (
-        <Button variant="ghost" size="sm" className="text-danger-300" disabled={excluir.isPending} onClick={() => { if (confirm("Excluir esta reunião, a transcrição e o resumo? Não dá para desfazer.")) excluir.mutate({ id }); }}>
-          <Trash2 className="mr-1 h-4 w-4" /> Excluir reunião
-        </Button>
+        <BotaoSegurar rotulo="Excluir reunião" rotuloFeito="Excluída" disabled={excluir.isPending}
+          titulo="Excluir esta reunião, a transcrição e o resumo? Não dá para desfazer."
+          onConfirmar={() => excluir.mutateAsync({ id }).then(() => true, () => false)} />
       )}
     </section>
   );

@@ -7,6 +7,7 @@ import {
   Send, Users, Pause
 } from "lucide-react";
 import PageHeader from "@/components/PageHeader";
+import BotaoSegurar from "@/components/sistema/BotaoSegurar";
 import { useLocation } from "wouter";
 import { trpc } from "@/lib/trpc";
 import { toast } from "sonner";
@@ -802,18 +803,12 @@ export default function Campaigns() {
                 <Pause size={13} /> Pausar campanhas
               </button>
             )}
-            <button
-              onClick={() => {
-                if (isRunning) { toast.error("Pare o scheduler antes de redefinir!"); return; }
-                if (confirm("Tem certeza? Isso vai limpar TUDO e começar do zero.")) {
-                  resetScheduler.mutate();
-                }
-              }}
-              disabled={isRunning}
-              className="rmt-btn-reset"
-            >
-              Redefinir
-            </button>
+            <BotaoSegurar rotulo="Redefinir" rotuloFeito="Redefinido" disabled={isRunning || resetScheduler.isPending} className="h-[42px] px-[18px]"
+              titulo="Redefinir as campanhas: limpa TUDO e começa do zero"
+              onConfirmar={() => {
+                if (isRunning) { toast.error("Pare o scheduler antes de redefinir!"); return false; }
+                return resetScheduler.mutateAsync().then(() => true, () => false);
+              }} />
           </div>
         </div>
 

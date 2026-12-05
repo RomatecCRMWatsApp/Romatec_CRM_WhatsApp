@@ -4,6 +4,7 @@ import { useLocation, useRoute } from "wouter";
 import { toast } from "sonner";
 import { trpc } from "@/lib/trpc";
 import { Button } from "@/components/ui/button";
+import BotaoSegurar from "@/components/sistema/BotaoSegurar";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ArrowLeft, Building2, ExternalLink, Headset, MessageCircle, Bot, Send, XCircle, FileText, Save } from "lucide-react";
 import FilaEsperaLead from "@/components/lotes/FilaEsperaLead";
@@ -180,10 +181,9 @@ export default function LeadDetalhe() {
                       <Button size="sm" variant="outline" asChild><a href={lead.avalieImob.exclusividade} target="_blank" rel="noreferrer"><FileText className="mr-1.5 h-4 w-4" /> Gerar contrato de exclusividade</a></Button>
                     </>
                   ) : <p className="text-xs text-muted-foreground">Defina AVALIEIMOB_URL no Railway para os botões de PTAM e exclusividade.</p>}
-                  <Button size="sm" className="bg-ok-600 hover:bg-ok-700 text-white" disabled={cadastrar.isPending}
-                    onClick={() => { if (confirm("Cadastrar este imóvel na carteira (inativo e sem preço público)?")) cadastrar.mutate({ id }); }}>
-                    <Building2 className="mr-1.5 h-4 w-4" /> Cadastrar como imóvel
-                  </Button>
+                  <BotaoSegurar perigo={false} rotulo="Cadastrar como imóvel" rotuloFeito="Cadastrado" icone={<Building2 className="h-4 w-4" aria-hidden />} disabled={cadastrar.isPending}
+                    titulo="Cadastrar este imóvel na carteira (inativo e sem preço público)"
+                    onConfirmar={() => cadastrar.mutateAsync({ id }).then(() => true, () => false)} />
                 </div>
               </CardContent>
             </Card>

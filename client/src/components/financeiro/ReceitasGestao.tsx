@@ -3,6 +3,8 @@ import { toast } from "sonner";
 import { CheckCircle2, Landmark, Loader2, Undo2 } from "lucide-react";
 import { trpc } from "@/lib/trpc";
 import { Button } from "@/components/ui/button";
+import BotaoSegurar from "@/components/sistema/BotaoSegurar";
+import DeslizarConfirmar from "@/components/sistema/DeslizarConfirmar";
 import { brl } from "@shared/simulador";
 
 const data = (iso: string | null) => (iso ? iso.slice(0, 10).split("-").reverse().join("/") : "—");
@@ -52,16 +54,17 @@ export default function ReceitasGestao() {
               </div>
               <div className="mt-1.5 flex flex-wrap items-center gap-2">
                 {i.recebidaEm ? (
-                  <Button size="sm" variant="ghost" className="h-7 text-xs" disabled={desfazer.isPending}
-                    onClick={() => { if (window.confirm("Desfazer o registro? A saída lançada no caixa do empreendimento é cancelada.")) desfazer.mutate({ contratoId: i.contratoId, chave: `g:${i.chave}` }); }}>
-                    <Undo2 className="mr-1 h-3.5 w-3.5" /> Desfazer
-                  </Button>
+                  <BotaoSegurar icone={<Undo2 className="h-3.5 w-3.5" />} rotulo="Desfazer" rotuloFeito="Desfeito" disabled={desfazer.isPending}
+                    titulo="Desfazer o registro? A saída lançada no caixa do empreendimento é cancelada."
+                    onConfirmar={() => desfazer.mutateAsync({ contratoId: i.contratoId, chave: `g:${i.chave}` }).then(() => true, () => false)} />
                 ) : i.devida && (marcando === k ? (
                   <>
                     <input type="date" value={pagoEm} max={hoje()} onChange={e => setPagoEm(e.target.value)} className="h-8 rounded-md border border-border bg-background px-2 text-xs" />
                     <select value={forma} onChange={e => setForma(e.target.value)} className="h-8 rounded-md border border-border bg-background px-2 text-xs">{["Pix", "Transferência", "Dinheiro"].map(f => <option key={f}>{f}</option>)}</select>
-                    <Button size="sm" className="h-8 text-xs" disabled={registrar.isPending} onClick={() => registrar.mutate({ contratoId: i.contratoId, chave: i.chave, pagoEm, forma })}><CheckCircle2 className="mr-1 h-3.5 w-3.5" /> Confirmar</Button>
                     <Button size="sm" variant="ghost" className="h-8 text-xs" onClick={() => setMarcando(null)}>Cancelar</Button>
+                    <DeslizarConfirmar className="w-full" rotulo="Deslize para registrar o recebimento" rotuloFeito="Registrado" disabled={registrar.isPending}
+                      titulo={`Registrar o recebimento de ${brl(i.valor)} (sai do caixa do empreendimento)`}
+                      onConfirmar={() => registrar.mutateAsync({ contratoId: i.contratoId, chave: i.chave, pagoEm, forma }).then(() => true, () => false)} />
                   </>
                 ) : (
                   <Button size="sm" variant="outline" className="h-7 text-xs" onClick={() => { setPagoEm(hoje()); setMarcando(k); }}><CheckCircle2 className="mr-1 h-3.5 w-3.5" /> Marcar recebida</Button>

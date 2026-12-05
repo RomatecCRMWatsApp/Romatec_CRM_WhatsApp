@@ -2,6 +2,7 @@ import { useRef, useState } from "react";
 import { toast } from "sonner";
 import { Copy, Download, ExternalLink, Loader2, MessageCircle, Send, Share2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { copiarTexto } from "@/components/sistema/BotaoCopiar";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { perfilDe } from "@shared/equipe";
 import { maskPhone } from "@shared/masks";
@@ -71,7 +72,7 @@ export function AcoesPdf({ url, nomeArquivo, linkPublico, mensagem, compacto, ro
   });
   const copiar = rodar("copiar", async () => {
     const l = await link();
-    await navigator.clipboard.writeText(l.url);
+    if (!(await copiarTexto(l.url))) throw new Error("Não foi possível copiar");
     toast.success(`Link copiado (válido por ${l.dias} dias)`);
   });
   const compartilhar = rodar("compartilhar", async () => {

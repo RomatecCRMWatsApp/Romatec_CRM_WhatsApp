@@ -1,17 +1,19 @@
 import { useState } from "react";
 import { toast } from "sonner";
-import { Ban, Copy, ExternalLink, Link2, MessageCircle, Share2 } from "lucide-react";
+import { Ban, ExternalLink, Link2, MessageCircle } from "lucide-react";
 import { trpc } from "@/lib/trpc";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { perfilDe } from "@shared/equipe";
 import { Button } from "@/components/ui/button";
+import BotaoCopiar, { copiarTexto } from "@/components/sistema/BotaoCopiar";
+import BotaoSegurar from "@/components/sistema/BotaoSegurar";
 
 /**
  * Materiais › link para parceiros de marketing (só o administrador): uma página pública, sem login, com os materiais
  * liberados para baixar um a um ou tudo num ZIP. Validade de 7, 30 ou 90 dias; "Revogar" derruba todos os links já enviados.
  */
 const copiar = async (texto: string, rotulo: string) => {
-  try { await navigator.clipboard.writeText(texto); toast.success(`${rotulo} copiado`); } catch { window.prompt("Copie:", texto); }
+  if (await copiarTexto(texto)) toast.success(`${rotulo} copiado`); else window.prompt("Copie:", texto);
 };
 
 const campo = "h-10 rounded-md border border-border bg-background px-2 text-sm";
@@ -76,8 +78,8 @@ export default function LinkMateriaisParceiros() {
                 <Button size="sm" className="bg-ok-600 text-white hover:bg-ok-700" asChild>
                   <a href={`https://wa.me/?text=${encodeURIComponent(texto)}`} target="_blank" rel="noreferrer"><MessageCircle className="mr-1.5 h-3.5 w-3.5" /> Enviar no WhatsApp</a>
                 </Button>
-                <Button size="sm" variant="outline" onClick={() => copiar(link.url, "Link")}><Copy className="mr-1.5 h-3.5 w-3.5" /> Copiar link</Button>
-                <Button size="sm" variant="outline" onClick={() => copiar(texto, "Texto com o link")}><Share2 className="mr-1.5 h-3.5 w-3.5" /> Copiar texto</Button>
+                <BotaoCopiar texto={link.url} rotulo="Copiar link" titulo="Copiar o link para parceiros" />
+                <BotaoCopiar texto={texto} rotulo="Copiar texto" titulo="Copiar o texto com o link" />
                 <Button size="sm" variant="ghost" asChild>
                   <a href={link.url} target="_blank" rel="noreferrer"><ExternalLink className="mr-1.5 h-3.5 w-3.5" /> Ver como o parceiro</a>
                 </Button>
@@ -85,10 +87,9 @@ export default function LinkMateriaisParceiros() {
             </div>
           )}
 
-          <Button size="sm" variant="outline" disabled={revogar.isPending}
-            onClick={() => { if (confirm("Revogar todos os links de materiais já enviados a parceiros? Eles deixam de abrir na hora; os próximos links saem novos.")) revogar.mutate(); }}>
-            <Ban className="mr-1.5 h-4 w-4" /> Revogar links já enviados
-          </Button>
+          <BotaoSegurar disabled={revogar.isPending} rotulo="Revogar links já enviados" rotuloFeito="Revogados" icone={<Ban className="h-4 w-4" aria-hidden />}
+            titulo="Revogar todos os links de materiais já enviados a parceiros? Eles deixam de abrir na hora; os próximos links saem novos."
+            onConfirmar={() => revogar.mutateAsync().then(() => true, () => false)} />
         </div>
       )}
     </section>

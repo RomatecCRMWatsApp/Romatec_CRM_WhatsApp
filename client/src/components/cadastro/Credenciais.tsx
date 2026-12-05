@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
-import { Check, Download, Eye, ExternalLink, Loader2, Trash2 } from "lucide-react";
+import { Check, Download, Eye, ExternalLink, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { trpc } from "@/lib/trpc";
 import BotaoEnvio from "@/components/sistema/BotaoEnvio";
+import BotaoSegurar from "@/components/sistema/BotaoSegurar";
 import { DOCUMENTOS_PESSOAIS, MAX_DOCUMENTO_BYTES, MIMES_DOCUMENTO, ROTULO_DOCUMENTO, type TipoCredencial, type TipoDocumento } from "@shared/cadastro";
 import { Interruptor, classeCampo, dataBr, sel } from "./campos";
 
@@ -195,9 +196,8 @@ export function CredencialCard({ uid, tipo, doc, linkCertidaoPadrao, validadeSug
             <div className="flex flex-wrap gap-1.5">
               <Button type="button" size="sm" variant="outline" className="h-7 px-2 text-xs" onClick={() => onVer(doc)}><Eye className="mr-1 h-3 w-3" /> Visualizar</Button>
               <BotaoEnvio rotulo="Trocar" rotuloEnviado="Trocado" accept={MIMES_DOCUMENTO.join(",")} onArquivo={subir} disabled={progresso != null} />
-              <Button type="button" size="sm" variant="ghost" className="h-7 px-2 text-xs text-danger-300" disabled={remover.isPending}
-                onClick={async () => { if (!confirm(`Remover ${TEXTO_CRED[tipo].titulo}?`)) return; await remover.mutateAsync({ documentoId: doc.id }); onMudou(); }}>
-                <Trash2 className="mr-1 h-3 w-3" /> Remover</Button>
+              <BotaoSegurar rotulo="Remover" rotuloFeito="Removido" titulo={`Remover ${TEXTO_CRED[tipo].titulo}`} disabled={remover.isPending}
+                onConfirmar={async () => { await remover.mutateAsync({ documentoId: doc.id }); onMudou(); }} />
             </div>
           </div>
         </div>
@@ -317,8 +317,8 @@ export function DocumentosPessoais({ uid, docs, temConjuge, versao, onMudou, onV
                 <p className="truncate text-[11px] text-muted-foreground" title={d.nome}>{d.nome}</p>
                 <div className="mt-1 flex gap-2 text-[11px]">
                   <button type="button" className="text-primary hover:underline" onClick={() => onVer(d)}>Ver</button>
-                  <button type="button" className="text-danger-300 hover:underline" disabled={remover.isPending}
-                    onClick={async () => { if (!confirm(`Remover ${d.nome}?`)) return; await remover.mutateAsync({ documentoId: d.id }); onMudou(); }}>Remover</button>
+                  <BotaoSegurar compacto rotulo="Remover" rotuloFeito="Removido" titulo={`Remover ${d.nome}`} disabled={remover.isPending}
+                    onConfirmar={async () => { await remover.mutateAsync({ documentoId: d.id }); onMudou(); }} />
                 </div>
               </div>
             </div>

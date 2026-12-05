@@ -3,9 +3,11 @@ import { useLocation, useSearch } from "wouter";
 import { toast } from "sonner";
 import { trpc } from "@/lib/trpc";
 import { Button } from "@/components/ui/button";
+import BotaoSegurar from "@/components/sistema/BotaoSegurar";
+import BotaoCopiar from "@/components/sistema/BotaoCopiar";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { ArrowLeft, Copy, ExternalLink, Globe2, Link2, Megaphone, Plus, Trash2 } from "lucide-react";
+import { ArrowLeft, ExternalLink, Globe2, Link2, Megaphone, Plus } from "lucide-react";
 import { SLUG_BOM_JARDIMS, linkEmpreendimento, linkKml } from "@shared/chacaraLink";
 import { comRef, useCartaoVendas } from "@/lib/cartaoVendas";
 import PageHeader from "@/components/PageHeader";
@@ -49,9 +51,6 @@ const reais = (v: string) => Number(v.includes(",") ? v.replace(/\./g, "").repla
 function LinkGerado({ propertyId, campanhaId, funil }: { propertyId?: number; campanhaId?: number; funil?: "comprador" | "proprietario" }) {
   const { data, isLoading } = trpc.leadCampanhas.linkWhatsApp.useQuery({ propertyId, campanhaId, funil });
   if (isLoading || !data) return <p className="text-xs text-muted-foreground">Gerando link…</p>;
-  const copiar = async (texto: string, rotulo: string) => {
-    try { await navigator.clipboard.writeText(texto); toast.success(`${rotulo} copiado`); } catch { toast.error("Não foi possível copiar"); }
-  };
   return (
     <div className="space-y-2 rounded-lg border border-border bg-secondary/30 p-3">
       <p className="text-xs text-muted-foreground">Mensagem que o cliente vai mandar:</p>
@@ -64,9 +63,9 @@ function LinkGerado({ propertyId, campanhaId, funil }: { propertyId?: number; ca
         </div>
       </div>
       <div className="flex flex-wrap gap-2">
-        {data.landing && <Button size="sm" variant="outline" onClick={() => copiar(data.landing!, "Link da página")}><Copy className="mr-1.5 h-3.5 w-3.5" /> Copiar link da página</Button>}
-        <Button size="sm" variant="outline" onClick={() => copiar(data.url, "Link")}><Copy className="mr-1.5 h-3.5 w-3.5" /> Copiar link wa.me</Button>
-        <Button size="sm" variant="outline" onClick={() => copiar(data.mensagem, "Mensagem")}><Copy className="mr-1.5 h-3.5 w-3.5" /> Copiar mensagem</Button>
+        {data.landing && <BotaoCopiar texto={data.landing} rotulo="Copiar link da página" />}
+        <BotaoCopiar texto={data.url} rotulo="Copiar link wa.me" />
+        <BotaoCopiar texto={data.mensagem} rotulo="Copiar mensagem" />
         <Button size="sm" variant="ghost" asChild><a href={data.url} target="_blank" rel="noreferrer"><ExternalLink className="mr-1.5 h-3.5 w-3.5" /> Testar</a></Button>
       </div>
     </div>
@@ -78,9 +77,6 @@ function LinkEmpreendimento({ codigoCampanha }: { codigoCampanha: string }) {
   const { ref } = useCartaoVendas();
   const pagina = comRef(linkEmpreendimento(window.location.origin, codigoCampanha), ref);
   const kml = linkKml(window.location.origin);
-  const copiar = async (texto: string, rotulo: string) => {
-    try { await navigator.clipboard.writeText(texto); toast.success(`${rotulo} copiado`); } catch { toast.error("Não foi possível copiar"); }
-  };
   return (
     <div className="space-y-2 rounded-lg border border-ok-500/30 bg-ok-500/5 p-3">
       <p className="text-xs font-semibold text-ok-300">Link do empreendimento (Condomínio de Chácaras Bom Jardims)</p>
@@ -90,8 +86,8 @@ function LinkEmpreendimento({ codigoCampanha }: { codigoCampanha: string }) {
       </p>
       <a className="block text-xs text-ok-300 underline break-all" href={pagina} target="_blank" rel="noreferrer">{pagina}</a>
       <div className="flex flex-wrap gap-2">
-        <Button size="sm" variant="outline" onClick={() => copiar(pagina, "Link do empreendimento")}><Copy className="mr-1.5 h-3.5 w-3.5" /> Copiar link do empreendimento</Button>
-        <Button size="sm" variant="outline" onClick={() => copiar(kml, "Link do KML")}><Copy className="mr-1.5 h-3.5 w-3.5" /> Copiar link do KML</Button>
+        <BotaoCopiar texto={pagina} rotulo="Copiar link do empreendimento" />
+        <BotaoCopiar texto={kml} rotulo="Copiar link do KML" />
         <Button size="sm" variant="ghost" asChild><a href={kml} download><Globe2 className="mr-1.5 h-3.5 w-3.5" /> Baixar KML</a></Button>
         <Button size="sm" variant="ghost" asChild><a href={pagina} target="_blank" rel="noreferrer"><ExternalLink className="mr-1.5 h-3.5 w-3.5" /> Abrir página</a></Button>
       </div>
@@ -269,7 +265,8 @@ export default function LeadCampanhas() {
                       <div className="flex gap-2 shrink-0">
                         <Button size="sm" variant="outline" onClick={() => setLinkAberto(linkAberto === c.id ? null : c.id)}><Link2 className="mr-1.5 h-3.5 w-3.5" /> Link</Button>
                         <Button size="sm" variant="ghost" onClick={() => alternar.mutate({ id: c.id, ativa: !c.ativa })}>{c.ativa ? "Pausar" : "Ativar"}</Button>
-                        <Button size="sm" variant="ghost" className="text-danger-300" onClick={() => { if (confirm(`Excluir a campanha #${c.codigo}?`)) excluir.mutate({ id: c.id }); }}><Trash2 className="h-4 w-4" /></Button>
+                        <BotaoSegurar compacto rotulo="Excluir" rotuloFeito="Excluída" disabled={excluir.isPending} titulo={`Excluir a campanha #${c.codigo}`}
+                          onConfirmar={() => excluir.mutateAsync({ id: c.id }).then(() => true, () => false)} />
                       </div>
                     </div>
                     {c.retorno && <RetornoCampanha r={c.retorno} />}

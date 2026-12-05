@@ -3,6 +3,7 @@ import { toast } from "sonner";
 import { Hourglass, Loader2, X } from "lucide-react";
 import { trpc } from "@/lib/trpc";
 import { Button } from "@/components/ui/button";
+import BotaoSegurar from "@/components/sistema/BotaoSegurar";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
 const ROTULO_SITUACAO: Record<string, string> = {
@@ -44,10 +45,9 @@ export default function FilaEsperaLead({ leadId }: { leadId: number }) {
                 </div>
                 <div className="flex gap-1">
                   {m.status === "avisado" && <Button size="sm" variant="outline" className="h-7 text-xs" disabled={encerrar.isPending} onClick={() => encerrar.mutate({ id: m.id, leadId, status: "convertido" })}>Reservou</Button>}
-                  <Button size="sm" variant="ghost" className="h-7 text-xs text-danger-300" disabled={encerrar.isPending}
-                    onClick={() => { if (confirm(`Tirar o cliente da fila da chácara ${m.loteCodigo}?${m.status === "avisado" ? " O próximo da fila será avisado." : ""}`)) encerrar.mutate({ id: m.id, leadId, status: "desistiu" }); }}>
-                    <X className="mr-1 h-3.5 w-3.5" /> Sair
-                  </Button>
+                  <BotaoSegurar rotulo="Sair" rotuloFeito="Saiu" icone={<X className="h-3.5 w-3.5" aria-hidden />} disabled={encerrar.isPending} className="h-7"
+                    titulo={`Tirar o cliente da fila da chácara ${m.loteCodigo}${m.status === "avisado" ? " (o próximo da fila será avisado)" : ""}`}
+                    onConfirmar={() => encerrar.mutateAsync({ id: m.id, leadId, status: "desistiu" }).then(() => true, () => false)} />
                 </div>
               </div>
             ))}

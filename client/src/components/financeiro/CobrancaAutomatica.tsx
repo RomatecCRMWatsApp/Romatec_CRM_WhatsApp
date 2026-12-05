@@ -4,9 +4,10 @@
  */
 import { useState } from "react";
 import { toast } from "sonner";
-import { CheckCircle2, Loader2, Send, XCircle } from "lucide-react";
+import { CheckCircle2, Send, XCircle } from "lucide-react";
 import { trpc } from "@/lib/trpc";
 import { Button } from "@/components/ui/button";
+import BotaoSegurar from "@/components/sistema/BotaoSegurar";
 import { Switch } from "@/components/ui/switch";
 import { ETAPAS_REGUA, ROTULO_ETAPA } from "@shared/reguaCobranca";
 import EmissaoAutomatica from "./EmissaoAutomatica";
@@ -56,10 +57,9 @@ export default function CobrancaAutomatica() {
         <div className="mb-3 flex flex-wrap items-center gap-2">
           <h3 className="flex-1 text-sm font-semibold text-foreground">Avisos de hoje {hoje.length ? `(${hoje.length})` : ""}</h3>
           {hoje.length > 0 && (
-            <Button size="sm" className="bg-ok-600 text-white hover:bg-ok-700" disabled={enviar.isPending}
-              onClick={() => { if (confirm(`Enviar agora os ${hoje.length} aviso(s) de hoje?`)) enviar.mutate(); }}>
-              {enviar.isPending ? <Loader2 className="mr-1.5 h-4 w-4 animate-spin motion-reduce:animate-none" /> : <Send className="mr-1.5 h-4 w-4" />} Enviar agora
-            </Button>
+            <BotaoSegurar perigo={false} icone={<Send className="h-4 w-4" />} rotulo="Enviar agora" rotuloFeito="Enviado" disabled={enviar.isPending}
+              titulo={`Enviar agora os ${hoje.length} aviso(s) de hoje no WhatsApp`}
+              onConfirmar={() => enviar.mutateAsync().then(() => true, () => false)} />
           )}
         </div>
         {previa.isLoading && <p className="text-sm text-muted-foreground">Carregando…</p>}

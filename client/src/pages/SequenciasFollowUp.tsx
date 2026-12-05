@@ -6,6 +6,7 @@ import { useAuth } from "@/_core/hooks/useAuth";
 import { perfilDe } from "@shared/equipe";
 import PageHeader from "@/components/PageHeader";
 import { Button } from "@/components/ui/button";
+import BotaoSegurar from "@/components/sistema/BotaoSegurar";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { MAX_PASSOS, VARIAVEIS, problemaSequencia, renderizarPasso, type PassoSequencia } from "@shared/followupSequencias";
@@ -46,7 +47,9 @@ function Editor({ s, admin }: { s: { etapa: string; rotulo: string; ativo: boole
         <div className="flex flex-wrap items-center gap-2">
           {passos.length < MAX_PASSOS && <Button size="sm" variant="outline" onClick={() => setPassos([...passos, { dias: (passos.at(-1)?.dias ?? 0) + 7, texto: "{oi} " }])}><Plus className="mr-1 h-3.5 w-3.5" /> Mensagem</Button>}
           <Button size="sm" disabled={!mudou || !!prob || salvar.isPending} onClick={() => salvar.mutate({ etapa: s.etapa, ativo, passos })}>{salvar.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : "Salvar"}</Button>
-          {!s.padrao && <Button size="sm" variant="ghost" onClick={() => { if (confirm("Voltar para a sequência padrão desta etapa?")) restaurar.mutate({ etapa: s.etapa }); }}><RotateCcw className="mr-1 h-3.5 w-3.5" /> Restaurar padrão</Button>}
+          {!s.padrao && <BotaoSegurar rotulo="Restaurar padrão" rotuloFeito="Restaurado" icone={<RotateCcw className="h-3.5 w-3.5" aria-hidden />} disabled={restaurar.isPending}
+            titulo="Voltar para a sequência padrão desta etapa"
+            onConfirmar={() => restaurar.mutateAsync({ etapa: s.etapa }).then(() => true, () => false)} />}
           {prob && <span className="text-xs text-danger-300">{prob}</span>}
         </div>
       )}

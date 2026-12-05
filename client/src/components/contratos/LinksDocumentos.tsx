@@ -1,7 +1,8 @@
 import { toast } from "sonner";
-import { Copy, Eye, ExternalLink, FileText, IdCard, Link2, MessageCircle, Share2 } from "lucide-react";
+import { Eye, ExternalLink, FileText, IdCard, MessageCircle, Share2 } from "lucide-react";
 import { trpc } from "@/lib/trpc";
 import { Button } from "@/components/ui/button";
+import BotaoCopiar, { copiarTexto } from "@/components/sistema/BotaoCopiar";
 import { Card, CardContent } from "@/components/ui/card";
 import { useCartaoVendas } from "@/lib/cartaoVendas";
 import { comAssinatura } from "@shared/cartaoVendas";
@@ -15,7 +16,7 @@ import { DOCUMENTOS_CLIENTE, documentoCliente, linkDocumento, linkIndiceDocument
 
 const EMP = "bom-jardims";
 const copiar = async (texto: string, rotulo: string) => {
-  try { await navigator.clipboard.writeText(texto); toast.success(`${rotulo} copiado`); } catch { window.prompt("Copie:", texto); }
+  if (await copiarTexto(texto)) toast.success(`${rotulo} copiado`); else window.prompt("Copie:", texto);
 };
 const compartilhar = async (texto: string) => {
   if ((navigator as any).share) { try { await navigator.share({ text: texto }); } catch { /* cancelou */ } return; }
@@ -28,8 +29,8 @@ function Acoes({ link, texto }: { link: string; texto: string }) {
       <Button size="sm" className="bg-ok-600 text-white hover:bg-ok-700" asChild>
         <a href={`https://wa.me/?text=${encodeURIComponent(texto)}`} target="_blank" rel="noreferrer"><MessageCircle className="mr-1.5 h-3.5 w-3.5" /> Enviar no WhatsApp</a>
       </Button>
-      <Button size="sm" variant="outline" onClick={() => copiar(link, "Link")}><Link2 className="mr-1.5 h-3.5 w-3.5" /> Copiar link</Button>
-      <Button size="sm" variant="outline" onClick={() => copiar(texto, "Texto com o link")}><Copy className="mr-1.5 h-3.5 w-3.5" /> Copiar texto</Button>
+      <BotaoCopiar texto={link} rotulo="Copiar link" />
+      <BotaoCopiar texto={texto} rotulo="Copiar texto" titulo="Copiar o texto com o link" />
       <Button size="sm" variant="outline" onClick={() => compartilhar(texto)}><Share2 className="mr-1.5 h-3.5 w-3.5" /> Compartilhar</Button>
       <Button size="sm" variant="ghost" asChild>
         <a href={link} target="_blank" rel="noreferrer"><ExternalLink className="mr-1.5 h-3.5 w-3.5" /> Ver como o cliente</a>

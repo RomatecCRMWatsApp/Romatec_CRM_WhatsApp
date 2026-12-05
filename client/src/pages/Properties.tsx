@@ -16,6 +16,8 @@ import { capaDoVideo } from "@/lib/capaVideo";
 import { enviarParaCloudinary } from "@/lib/uploadCloudinary";
 import { ListaVideosExtras, useVideosExtras } from "@/components/imoveis/VideosExtras";
 import { CompartilharImovel } from "@/components/imoveis/CompartilharImovel";
+import BotaoCopiar, { copiarTexto } from "@/components/sistema/BotaoCopiar";
+import BotaoSegurar from "@/components/sistema/BotaoSegurar";
 
 /** Vídeo do cadastro + vídeos liberados do imóvel em Materiais (vem do servidor em `videos`) */
 const videosDe = (p: any): string[] => (Array.isArray(p?.videos) && p.videos.length ? p.videos : p?.videoUrl ? [p.videoUrl] : []);
@@ -61,7 +63,6 @@ function formatCurrency(value: number | string) {
 /** QR da placa (aponta para /q/IMV-xxxx: registra o scan e abre o WhatsApp) + link da landing */
 function QrPlaca({ propertyId, codigo, onClose }: { propertyId: number; codigo: string; onClose: () => void }) {
   const { data, isLoading, error } = trpc.leadCampanhas.qrPlaca.useQuery({ propertyId });
-  const copiar = async (t: string) => { try { await navigator.clipboard.writeText(t); toast.success("Copiado"); } catch { toast.error("Não foi possível copiar"); } };
   return (
     <Dialog open onOpenChange={o => { if (!o) onClose(); }}>
       <DialogContent className="max-w-sm">
@@ -73,7 +74,7 @@ function QrPlaca({ propertyId, codigo, onClose }: { propertyId: number; codigo: 
             <div className="flex flex-wrap gap-2">
               <Button size="sm" asChild><a href={data.qrPng} download={`QR-${codigo}.png`}>Baixar PNG</a></Button>
               <Button size="sm" variant="outline" asChild><a href={`data:image/svg+xml;charset=utf-8,${encodeURIComponent(data.qrSvg)}`} download={`QR-${codigo}.svg`}>Baixar SVG</a></Button>
-              <Button size="sm" variant="ghost" onClick={() => copiar(data.landing)}>Copiar link da página</Button>
+              <BotaoCopiar texto={data.landing} rotulo="Copiar link da página" titulo="Copiar o link da página do imóvel" />
             </div>
           </div>
         )}
@@ -254,11 +255,7 @@ export default function Properties() {
     onError: (e) => { toast.error(`Erro ao gerar: ${e.message}`); setIsGeneratingDesc(false); },
   });
 
-  const handleDelete = (id: number, name: string) => {
-    if (confirm(`Tem certeza que deseja excluir o imóvel "${name}"? Esta ação não pode ser desfeita.`)) {
-      deleteProperty.mutate({ id });
-    }
-  };
+  const handleDelete = (id: number) => deleteProperty.mutateAsync({ id }).then(() => true, () => false);
 
   // Corretor só vê os imóveis que o administrador habilitou para ele (admin e secretária veem todos)
   const visiveis = useMemo(() => (properties && minhas ? properties.filter((p: any) => habilitado(p.id)) : []), [properties, minhas]);
@@ -355,9 +352,8 @@ export default function Properties() {
                 )}
                 <Button
                   variant="outline"
-                  onClick={() => {
-                    navigator.clipboard.writeText('https://romateccrm.com/imoveis');
-                    toast.success('Link do catálogo copiado!');
+                  onClick={async () => {
+                    if (await copiarTexto('https://romateccrm.com/imoveis')) toast.success('Link do catálogo copiado!');
                   }}
                   className="border-[var(--rt-gold)]/40 text-[var(--rt-gold-light)] hover:bg-[var(--rt-gold)]/10 text-sm"
                 >
@@ -862,9 +858,8 @@ export default function Properties() {
                             <ExternalLink className="h-3.5 w-3.5" />
                           </button>
                         )}
-                        <button type="button" title="Excluir" aria-label="Excluir imóvel" onClick={() => handleDelete(property.id, property.denomination)} className="rounded-xl bg-danger-500/10 px-3 py-2 text-danger-400 transition hover:bg-danger-500/20">
-                          <Trash2 className="h-3.5 w-3.5" />
-                        </button>
+                        <BotaoSegurar compacto onConfirmar={() => handleDelete(property.id)} rotulo="Excluir imóvel" rotuloFeito="Excluído" disabled={deleteProperty.isPending}
+                          titulo={`Excluir o imóvel "${property.denomination}" (esta ação não pode ser desfeita)`} icone={<Trash2 className="h-3.5 w-3.5" aria-hidden />} className="h-auto self-stretch px-3" />
                       </>}
                     </div>
                   </div>

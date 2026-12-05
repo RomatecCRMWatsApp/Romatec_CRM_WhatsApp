@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import BotaoEnvio from "@/components/sistema/BotaoEnvio";
+import BotaoSegurar from "@/components/sistema/BotaoSegurar";
 import { FilePlus2, FileDown, FileText, Handshake, Loader2, Paperclip, Plus, Receipt, Save, Trash2, X } from "lucide-react";
 import { trpc } from "@/lib/trpc";
 import PageHeader from "@/components/PageHeader";
@@ -167,7 +168,7 @@ function Adiantamentos({ aportes, base, onMudou }: { aportes: Aporte[]; base: st
                     {a.ressarcidoEm ? dataBR(a.ressarcidoEm) : "não"}</label></td>
                   <td className="text-right">
                     <AcoesPdf compacto rotulo="Recibo" url={`${base}/recibo/${a.id}.pdf`} nomeArquivo={`RECIBO-ADIANTAMENTO-${String(a.numero).padStart(3, "0")}.pdf`} mensagem={`Recibo de Adiantamento n.º ${String(a.numero).padStart(3, "0")}/${a.data.slice(0, 4)}`} />
-                    {!a.ressarcidoEm && <Button size="sm" variant="ghost" aria-label={`Excluir lançamento ${a.numero}`} onClick={() => { if (confirm(`Excluir o lançamento n.º ${a.numero}?`)) excluir.mutate({ slug: SLUG, id: a.id }); }}><Trash2 className="h-3.5 w-3.5" /></Button>}
+                    {!a.ressarcidoEm && <BotaoSegurar compacto icone={<Trash2 className="h-3.5 w-3.5" />} rotulo="Excluir" rotuloFeito="Excluído" disabled={excluir.isPending} titulo={`Excluir o lançamento n.º ${a.numero}`} onConfirmar={() => excluir.mutateAsync({ slug: SLUG, id: a.id }).then(() => true, () => false)} />}
                   </td>
                 </tr>
               ))}
@@ -210,8 +211,8 @@ function AnexosRecibo({ aporte, onMudou }: { aporte: Aporte; onMudou: () => void
         <p key={x.chave} className="flex items-center gap-1 text-xs text-muted-foreground">
           <Paperclip className="h-3 w-3 shrink-0" aria-hidden />
           <span>Anexo {i + 1}: {TIPOS_ANEXO_APORTE[x.tipo]}{x.descricao ? ` — ${x.descricao}` : ""} ({x.nome})</span>
-          <button type="button" className="rounded p-0.5 hover:text-danger-400 focus-visible:outline focus-visible:outline-2" aria-label={`Retirar o anexo ${x.nome}`}
-            onClick={() => { if (confirm(`Retirar "${x.nome}" do recibo?`)) remover.mutate({ slug: SLUG, id: aporte.id, chave: x.chave }); }}><X className="h-3 w-3" /></button>
+          <BotaoSegurar compacto className="h-6 px-1.5" icone={<X className="h-3 w-3" />} rotulo="Retirar" rotuloFeito="Retirado" disabled={remover.isPending}
+            titulo={`Retirar "${x.nome}" do recibo`} onConfirmar={() => remover.mutateAsync({ slug: SLUG, id: aporte.id, chave: x.chave }).then(() => true, () => false)} />
         </p>
       ))}
       {!aberto ? (
@@ -300,7 +301,7 @@ function Aditivos({ aditivos, aportes, base, onMudou }: { aditivos: AditivoG[]; 
               <div className="flex gap-1.5">
                 <AcoesPdf compacto url={`${base}/aditivo/${a.id}.pdf`} nomeArquivo={`TERMO-ADITIVO-GESTAO-${String(a.numero).padStart(2, "0")}.pdf`} mensagem={`Termo Aditivo n.º ${a.numero} ao Contrato de Gestão`} />
                 <Button size="sm" variant="outline" asChild><a href={`${base}/aditivo/${a.id}.docx`}><FileText className="mr-1 h-3.5 w-3.5" /> Word</a></Button>
-                <Button size="sm" variant="ghost" aria-label={`Excluir termo aditivo ${a.numero}`} onClick={() => { if (confirm(`Excluir o termo aditivo n.º ${a.numero}? (só se ainda não foi assinado)`)) excluir.mutate({ slug: SLUG, id: a.id }); }}><Trash2 className="h-3.5 w-3.5" /></Button>
+                <BotaoSegurar compacto icone={<Trash2 className="h-3.5 w-3.5" />} rotulo="Excluir" rotuloFeito="Excluído" disabled={excluir.isPending} titulo={`Excluir o termo aditivo n.º ${a.numero}? (só se ainda não foi assinado)`} onConfirmar={() => excluir.mutateAsync({ slug: SLUG, id: a.id }).then(() => true, () => false)} />
               </div>
             </li>
           ))}

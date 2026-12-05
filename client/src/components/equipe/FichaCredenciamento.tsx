@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import { BadgeCheck, Copy, Download, Loader2, Share2, TriangleAlert } from "lucide-react";
+import { BadgeCheck, Download, Loader2, Share2, TriangleAlert } from "lucide-react";
 import { trpc } from "@/lib/trpc";
 import { Button } from "@/components/ui/button";
+import BotaoCopiar from "@/components/sistema/BotaoCopiar";
 import { sel } from "@/components/cadastro/campos";
 import { baixarArquivo, compartilharArquivo, planoBWhatsApp } from "@/lib/compartilhar";
 
@@ -52,10 +53,6 @@ export default function FichaCredenciamento({ uid }: { uid: number }) {
     try { await mandar(await pdf(), false); }
     catch (e: any) { toast.error(e.message); } finally { setGerando(null); }
   };
-  const copiar = async () => {
-    if (!sit?.link) return;
-    try { await navigator.clipboard.writeText(sit.link); toast.success("Link de verificação copiado"); } catch { window.prompt("Copie o link:", sit.link); }
-  };
 
   if (!lista.length) return null;
   return (
@@ -85,7 +82,7 @@ export default function FichaCredenciamento({ uid }: { uid: number }) {
               <Button type="button" size="sm" variant="outline" className="h-8 text-xs border-[color:var(--c-25d366)]/40 text-[color:var(--c-1fa855)] hover:text-[color:var(--c-1fa855)]" disabled={!!gerando} onClick={enviar}>
                 {gerando === "enviar" ? <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" /> : <Share2 className="mr-1 h-3.5 w-3.5" />} Enviar pelo WhatsApp
               </Button>
-              <Button type="button" size="sm" variant="ghost" className="h-8 text-xs" onClick={copiar}><Copy className="mr-1 h-3.5 w-3.5" /> Link de verificação</Button>
+              <BotaoCopiar texto={sit?.link ?? ""} rotulo="Link de verificação" disabled={!sit?.link} titulo="Copiar o link de verificação" />
             </div>
             {pronto && (
               <Button type="button" size="sm" className="h-9 w-full bg-[color:var(--c-25d366)] text-xs text-white hover:bg-[color:var(--c-1fb956)]" onClick={() => mandar(pronto, true)}>

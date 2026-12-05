@@ -1,8 +1,9 @@
 import { useState } from "react";
 import { toast } from "sonner";
-import { Copy, Loader2, MessageCircle, RefreshCw, Sparkles } from "lucide-react";
+import { Loader2, MessageCircle, RefreshCw, Sparkles } from "lucide-react";
 import { trpc } from "@/lib/trpc";
 import { Button } from "@/components/ui/button";
+import BotaoCopiar from "@/components/sistema/BotaoCopiar";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Textarea } from "@/components/ui/textarea";
 
@@ -21,7 +22,6 @@ export default function ResumoIaLead({ leadId, phone, onEnviou }: { leadId: numb
   });
   const abriu = trpc.crm.abriuWhatsApp.useMutation({ onSuccess: () => onEnviou?.() });
   const fone = phone.replace(/\D/g, "");
-  const copiar = async () => { try { await navigator.clipboard.writeText(texto); toast.success("Mensagem copiada"); } catch { window.prompt("Copie:", texto); } };
   return (
     <Card className="bg-card border-border">
       <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
@@ -54,7 +54,7 @@ export default function ResumoIaLead({ leadId, phone, onEnviou }: { leadId: numb
                     </a>
                   </Button>
                 )}
-                <Button size="sm" variant="outline" onClick={copiar}><Copy className="mr-1.5 h-3.5 w-3.5" /> Copiar</Button>
+                <BotaoCopiar texto={texto} titulo="Copiar a mensagem" />
               </div>
             </div>
             <p className="text-[11px] text-muted-foreground">Gerado {new Date(r.geradoEm).toLocaleString("pt-BR", { timeZone: "America/Fortaleza", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}, {r.mensagens} mensagens lidas, confira antes de enviar</p>

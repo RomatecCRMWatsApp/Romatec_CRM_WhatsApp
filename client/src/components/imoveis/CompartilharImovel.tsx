@@ -8,6 +8,7 @@ import { linkImovel, textoAnuncio, textoDivulgacaoImovel, textoSeguirInstagramIm
 import { VERSICULOS_AGRADECIMENTO } from "@shared/linksDivulgacao";
 import { linkInstagram } from "@shared/cartaoVendas";
 import { comRef, useCartaoVendas } from "@/lib/cartaoVendas";
+import { copiarTexto } from "@/components/sistema/BotaoCopiar";
 
 export type { ImovelCompartilhavel };
 type Canal = "whatsapp" | "instagram" | "facebook" | "telegram" | "email" | "link" | "nativo";
@@ -75,7 +76,7 @@ export function CompartilharImovel({ imovel, aberto, onFechar, onQr, focoInstagr
   const nFotos = imovel.images?.length ?? 0;
   const abrir = (url: string) => window.open(url, "_blank", "noopener,noreferrer");
   const copiar = async (t: string, msg: string) => {
-    try { await navigator.clipboard.writeText(t); toast.success(msg); } catch { toast.error("Não foi possível copiar: selecione e copie manualmente"); }
+    if (await copiarTexto(t)) toast.success(msg); else toast.error("Não foi possível copiar: selecione e copie manualmente");
   };
 
   const enviarComFotos = async () => {

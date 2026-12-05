@@ -1,8 +1,10 @@
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
-import { Copy, FilePlus2, FileText, Handshake, Loader2, Send, X } from "lucide-react";
+import { FilePlus2, FileText, Handshake, Loader2, Send, X } from "lucide-react";
 import { trpc } from "@/lib/trpc";
 import { Button } from "@/components/ui/button";
+import BotaoCopiar from "@/components/sistema/BotaoCopiar";
+import BotaoSegurar from "@/components/sistema/BotaoSegurar";
 import { Input } from "@/components/ui/input";
 import { brl } from "@shared/simulador";
 import { AcoesPdf } from "@/components/sistema/AcoesPdf";
@@ -42,7 +44,6 @@ export default function RenegociacaoContrato({ contratoId, cobrancas, taxaContra
     onSuccess: r => { r.falhas.length ? toast.error(`${r.emitidas} emitida(s); falhas: ${r.falhas.join("; ")}`) : toast.success(`${r.emitidas} parcela(s) emitida(s) no Asaas`); recarregar(); },
     onError: e => toast.error(e.message),
   });
-  const copiar = async (t: string) => { try { await navigator.clipboard.writeText(t); toast.success("Link copiado"); } catch { window.prompt("Copie:", t); } };
   const pendente = aditivos?.some(a => a.status === "aguardando" && a.tipo === "renegociacao");
   const [livre, setLivre] = useState(false);
   const vazioLivre = { objeto: "", texto: "", valor: "", valorDescricao: "", senha: "", enviar: true };
@@ -141,9 +142,9 @@ export default function RenegociacaoContrato({ contratoId, cobrancas, taxaContra
           <div className="flex flex-wrap gap-1">
             <AcoesPdf compacto url={`/api/financeiro/aditivos/${a.id}.pdf`} nomeArquivo={`TERMO-ADITIVO-${a.numero ?? a.id}.pdf`} mensagem={`Termo aditivo n.º ${a.numero ?? a.id}`} />
             {a.tipo === "livre" && <Button size="sm" variant="outline" asChild><a href={`/api/financeiro/aditivos/${a.id}.docx`}><FileText className="mr-1 h-3.5 w-3.5" /> Word</a></Button>}
-            {a.link && <Button size="sm" variant="outline" onClick={() => copiar(a.link!)}><Copy className="mr-1 h-3.5 w-3.5" /> Link</Button>}
+            {a.link && <BotaoCopiar texto={a.link} rotulo="Link" titulo="Copiar o link do termo aditivo" />}
             {a.status === "aguardando" && <Button size="sm" variant="outline" disabled={reenviar.isPending} onClick={() => reenviar.mutate({ id: a.id })}><Send className="mr-1 h-3.5 w-3.5" /> Reenviar</Button>}
-            {admin && a.status === "aguardando" && <Button size="sm" variant="ghost" className="text-danger-300" onClick={() => { if (confirm(`Cancelar o Termo Aditivo n.º ${a.numero}? O link deixa de valer.`)) cancelar.mutate({ id: a.id }); }}><X className="h-4 w-4" /></Button>}
+            {admin && a.status === "aguardando" && <BotaoSegurar compacto icone={<X className="h-4 w-4" />} rotulo="Cancelar" rotuloFeito="Cancelado" disabled={cancelar.isPending} titulo={`Cancelar o Termo Aditivo n.º ${a.numero}? O link deixa de valer.`} onConfirmar={() => cancelar.mutateAsync({ id: a.id }).then(() => true, () => false)} />}
           </div>
         </div>
       ))}

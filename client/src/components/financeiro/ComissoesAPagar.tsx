@@ -7,6 +7,8 @@ import { perfilDe } from "@shared/equipe";
 import { trpc } from "@/lib/trpc";
 import { Button } from "@/components/ui/button";
 import BotaoEnvio from "@/components/sistema/BotaoEnvio";
+import BotaoSegurar from "@/components/sistema/BotaoSegurar";
+import DeslizarConfirmar from "@/components/sistema/DeslizarConfirmar";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { brl } from "@shared/simulador";
 import { ROTULO_SITUACAO_REPASSE, type SituacaoRepasse } from "@shared/repasseComissao";
@@ -333,8 +335,9 @@ export default function ComissoesAPagar() {
                               <Button size="sm" variant="ghost" className="h-7 text-xs" title="Reenviar o demonstrativo assinado ao corretor" disabled={reenviar.isPending}
                                 onClick={() => reenviar.mutate({ contratoId: p.venda.contratoId, chave: p.chave })}><Send className="h-3.5 w-3.5" /></Button>
                             )}
-                            <Button size="sm" variant="ghost" className="h-7 text-xs" title="Desfazer (só o administrador)" disabled={desfazer.isPending}
-                              onClick={() => { if (window.confirm("Desfazer o registro deste pagamento? A saída lançada no caixa também é cancelada.")) desfazer.mutate({ contratoId: p.venda.contratoId, chave: p.chave }); }}><Undo2 className="h-3.5 w-3.5" /></Button>
+                            <BotaoSegurar compacto icone={<Undo2 className="h-3.5 w-3.5" />} rotulo="Desfazer" rotuloFeito="Desfeito" disabled={desfazer.isPending}
+                              titulo="Desfazer o registro deste pagamento (só o administrador). A saída lançada no caixa também é cancelada."
+                              onConfirmar={() => desfazer.mutateAsync({ contratoId: p.venda.contratoId, chave: p.chave }).then(() => true, () => false)} />
                           </span>
                         : p.situacao !== "cancelada" && (
                           <Button size="sm" variant={p.situacao === "a_pagar" || p.situacao === "atrasada" ? "default" : "outline"} className="h-7 text-xs"
@@ -373,15 +376,20 @@ export default function ComissoesAPagar() {
           )}
           <DialogFooter>
             <Button variant="outline" onClick={() => setRecado(null)}>Cancelar</Button>
-            <Button disabled={!recado || debitar.isPending || trocarComp.isPending}
+            {recado?.acao === "debitar" ? (
+              <DeslizarConfirmar rotulo="Deslize para lançar no caixa" rotuloFeito="Lançado" disabled={debitar.isPending}
+                titulo={`Lançar ${recado.rotulo} como saída do caixa do empreendimento e pedir a ciência da proprietária`}
+                onConfirmar={() => debitar.mutateAsync({ contratoId: recado.contratoId, chave: recado.chave, nota: nota.trim() || null }).then(() => true, () => false)} />
+            ) : (
+            <Button disabled={!recado || trocarComp.isPending}
               onClick={() => {
                 if (!recado) return;
                 const n = nota.trim() || null;
-                if (recado.acao === "debitar") debitar.mutate({ contratoId: recado.contratoId, chave: recado.chave, nota: n });
-                else trocarComp.mutate({ contratoId: recado.contratoId, chave: recado.chave, comprovante: recado.acao === "trocar" ? recado.comprovante ?? null : null, nota: n, valorComprovante: recado.acao === "trocar" ? valorDigitado() : null });
+                trocarComp.mutate({ contratoId: recado.contratoId, chave: recado.chave, comprovante: recado.acao === "trocar" ? recado.comprovante ?? null : null, nota: n, valorComprovante: recado.acao === "trocar" ? valorDigitado() : null });
               }}>
-              {debitar.isPending || trocarComp.isPending ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : <Send className="mr-1 h-4 w-4" />} Confirmar e pedir a ciência
+              {trocarComp.isPending ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : <Send className="mr-1 h-4 w-4" />} Confirmar e pedir a ciência
             </Button>
+            )}
           </DialogFooter>
         </DialogContent>
       </Dialog>
@@ -471,10 +479,9 @@ export default function ComissoesAPagar() {
           )}
           <DialogFooter>
             <Button variant="outline" onClick={() => setPagar(null)}>Cancelar</Button>
-            <Button disabled={!pagar || !pagoEm || registrar.isPending}
-              onClick={() => pagar && registrar.mutate({ contratoId: pagar.contratoId, chave: pagar.chave, pagoEm, forma, observacao: obs || undefined, comprovante: comp, avisar: false, doCaixa, valorComprovante: comp ? valorDigitado() : null })}>
-              {registrar.isPending ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : <CheckCircle2 className="mr-1 h-4 w-4" />} Registrar pagamento
-            </Button>
+            <DeslizarConfirmar rotulo="Deslize para registrar o repasse" rotuloFeito="Registrado" disabled={!pagar || !pagoEm || registrar.isPending}
+              titulo={pagar ? `Registrar o pagamento do repasse: ${pagar.rotulo}` : undefined}
+              onConfirmar={() => pagar ? registrar.mutateAsync({ contratoId: pagar.contratoId, chave: pagar.chave, pagoEm, forma, observacao: obs || undefined, comprovante: comp, avisar: false, doCaixa, valorComprovante: comp ? valorDigitado() : null }).then(() => true, () => false) : false} />
           </DialogFooter>
         </DialogContent>
       </Dialog>

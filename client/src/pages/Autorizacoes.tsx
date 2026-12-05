@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
-import { Ban, Copy, CopyPlus, Loader2, Pencil, Plus, Send, ShieldCheck, Trash2 } from "lucide-react";
+import { Ban, CopyPlus, Loader2, Pencil, Plus, Send, ShieldCheck, Trash2 } from "lucide-react";
 import { Link } from "wouter";
 import { trpc } from "@/lib/trpc";
 import PageHeader from "@/components/PageHeader";
 import { Button } from "@/components/ui/button";
+import BotaoCopiar from "@/components/sistema/BotaoCopiar";
 import { AcoesPdf } from "@/components/sistema/AcoesPdf";
 import { brl } from "@shared/simulador";
 
@@ -209,7 +210,7 @@ export default function Autorizacoes() {
                   <Button size="sm" variant="outline" disabled={carregandoEdicao[0]} onClick={() => editarDe(a.id)}><Pencil className="h-4 w-4" /> Editar</Button>
                 )}
                 {a.status === "aguardando" && a.link && <>
-                  <Button size="sm" variant="outline" onClick={() => navigator.clipboard.writeText(a.link!).then(() => toast.success("Link copiado"))}><Copy className="h-4 w-4" /> Link</Button>
+                  <BotaoCopiar texto={a.link} rotulo="Link" titulo="Copiar o link da autorização" />
                   <Button size="sm" variant="outline" disabled={reenviar.isPending} onClick={() => reenviar.mutate({ id: a.id })}><Send className="h-4 w-4" /> Reenviar</Button>
                   <Button size="sm" variant="outline" disabled={cancelar.isPending} onClick={() => cancelar.mutate({ id: a.id })}><Ban className="h-4 w-4" /> Cancelar</Button>
                 </>}

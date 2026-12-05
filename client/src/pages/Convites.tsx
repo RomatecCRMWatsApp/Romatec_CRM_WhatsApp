@@ -1,8 +1,10 @@
 import { useMemo, useState } from "react";
 import BotaoEnvio from "@/components/sistema/BotaoEnvio";
+import BotaoSegurar from "@/components/sistema/BotaoSegurar";
+import BotaoCopiar from "@/components/sistema/BotaoCopiar";
 import { useLocation, useRoute } from "wouter";
 import { toast } from "sonner";
-import { CalendarCheck, Copy, FileText, Loader2, Pencil, Plus, ScanLine, Send, Trash2, Users, X } from "lucide-react";
+import { CalendarCheck, FileText, Loader2, Pencil, Plus, ScanLine, Send, Trash2, Users, X } from "lucide-react";
 import { trpc } from "@/lib/trpc";
 import PageHeader from "@/components/PageHeader";
 import { Button } from "@/components/ui/button";
@@ -12,7 +14,6 @@ import { perfilDe } from "@shared/equipe";
 
 const campo = "h-9 w-full rounded-md border border-border bg-background px-2 text-sm";
 const dataHora = (d: unknown) => new Date(d as any).toLocaleString("pt-BR", { timeZone: "America/Fortaleza", weekday: "short", day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" });
-const copiar = async (t: string, o = "Link") => { try { await navigator.clipboard.writeText(t); toast.success(`${o} copiado`); } catch { window.prompt("Copie:", t); } };
 const fone = (t: string) => { const d = t.replace(/^55/, ""); return d.length === 11 ? `(${d.slice(0, 2)}) ${d.slice(2, 7)}-${d.slice(7)}` : `(${d.slice(0, 2)}) ${d.slice(2, 6)}-${d.slice(6)}`; };
 const COR: Record<StatusConvidado, string> = { confirmado: "text-ok-400", recusado: "text-danger-400", pendente: "text-warn-300" };
 
@@ -162,7 +163,9 @@ function Detalhe({ id }: { id: number }) {
           <Button onClick={() => navigate(`/convites/${id}/recepcao`)}><ScanLine className="h-4 w-4" />Recepção{r.chegaram ? ` · ${r.chegaram} chegaram` : ""}</Button>
           {r.podeEditar && <>
             <Button variant="outline" onClick={() => setEditando(v => !v)}><Pencil className="h-4 w-4" />Editar</Button>
-            <Button variant="outline" onClick={() => { if (confirm("Cancelar esta reunião? O link deixa de aceitar respostas.")) cancelar.mutate({ id }); }}><X className="h-4 w-4" />Cancelar reunião</Button>
+            <BotaoSegurar rotulo="Cancelar reunião" rotuloFeito="Cancelada" icone={<X className="h-4 w-4" aria-hidden />} disabled={cancelar.isPending}
+              titulo="Cancelar esta reunião (o link deixa de aceitar respostas)"
+              onConfirmar={() => cancelar.mutateAsync({ id }).then(() => true, () => false)} />
           </>}
         </>} />
       <div className="px-4 md:px-6 max-w-[1500px] mx-auto grid gap-4 pb-10">
@@ -193,7 +196,7 @@ function Detalhe({ id }: { id: number }) {
             <div className="flex flex-wrap items-center gap-2 pt-1">
               <span className="text-muted-foreground">Link geral (para grupos — a pessoa informa nome e WhatsApp):</span>
               <code className="text-xs break-all">{r.linkGeral}</code>
-              <Button size="sm" variant="outline" onClick={() => copiar(r.linkGeral!)}><Copy className="h-4 w-4" />Copiar link</Button>
+              <BotaoCopiar texto={r.linkGeral!} rotulo="Copiar link" />
             </div>
           )}
         </div>
@@ -206,9 +209,10 @@ function Detalhe({ id }: { id: number }) {
             {texto.trim() && <p className="text-xs text-muted-foreground">{lista.ok.length} pronto(s) para adicionar{lista.erros.length ? ` · ${lista.erros.length} linha(s) sem nome ou WhatsApp válido: ${lista.erros.slice(0, 3).join(" | ")}` : ""}</p>}
             <div className="flex flex-wrap justify-end gap-2">
               <Button variant="outline" disabled={!lista.ok.length || adicionar.isPending} onClick={() => adicionar.mutate({ reuniaoId: id, convidados: lista.ok })}><Plus className="h-4 w-4" />Adicionar</Button>
-              <Button disabled={enviar.isPending || !r.contagem.pendente} onClick={() => { if (confirm(`Enviar o convite pelo WhatsApp para ${r.contagem.pendente} convidado(s) sem resposta?`)) enviar.mutate({ reuniaoId: id }); }}>
-                {enviar.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}Enviar convite aos pendentes
-              </Button>
+              <BotaoSegurar perigo={false} rotulo="Enviar convite aos pendentes" rotuloFeito="Enviado" icone={<Send className="h-4 w-4" aria-hidden />}
+                disabled={enviar.isPending || !r.contagem.pendente}
+                titulo={`Enviar o convite pelo WhatsApp para ${r.contagem.pendente} convidado(s) sem resposta`}
+                onConfirmar={() => enviar.mutateAsync({ reuniaoId: id }).then(() => true, () => false)} />
             </div>
           </div>
         )}
@@ -230,10 +234,11 @@ function Detalhe({ id }: { id: number }) {
                       </div>
                     </div>
                     {c.link && <>
-                      <Button size="sm" variant="ghost" title="Copiar o link individual" onClick={() => copiar(c.link!)}><Copy className="h-4 w-4" /></Button>
+                      <BotaoCopiar compacto texto={c.link!} titulo="Copiar o link individual" />
                       {!r.cancelada && <Button size="sm" variant="ghost" title={c.conviteEnviadoEm ? "Reenviar convite pelo WhatsApp" : "Enviar convite pelo WhatsApp"} disabled={enviar.isPending}
                         onClick={() => enviar.mutate({ reuniaoId: id, convidadoIds: [c.id] })}><Send className="h-4 w-4" /></Button>}
-                      <Button size="sm" variant="ghost" title="Remover convidado" onClick={() => { if (confirm(`Remover ${c.nome} da lista?`)) remover.mutate({ id: c.id }); }}><Trash2 className="h-4 w-4" /></Button>
+                      <BotaoSegurar compacto rotulo="Remover convidado" rotuloFeito="Removido" disabled={remover.isPending} titulo={`Remover ${c.nome} da lista`}
+                        onConfirmar={() => remover.mutateAsync({ id: c.id }).then(() => true, () => false)} />
                     </>}
                   </div>
                 ))}

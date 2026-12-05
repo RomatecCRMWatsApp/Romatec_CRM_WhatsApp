@@ -3,7 +3,8 @@ import { toast } from "sonner";
 import { trpc } from "@/lib/trpc";
 import PageHeader from "@/components/PageHeader";
 import { Button } from "@/components/ui/button";
-import { AlertTriangle, Calculator, Copy, FileDown, Instagram, Loader2 } from "lucide-react";
+import BotaoCopiar from "@/components/sistema/BotaoCopiar";
+import { AlertTriangle, Calculator, FileDown, Instagram, Loader2 } from "lucide-react";
 import type { DadosEmpreendimentoCampanha } from "@shared/campanhasInstagram";
 import LeadsQualificados from "@/components/campanhas/LeadsQualificados";
 import FabricaCriativos from "@/components/campanhas/FabricaCriativos";
@@ -20,9 +21,7 @@ function Copiar({ titulo, texto }: { titulo: string; texto: string }) {
     <div className="rounded-xl border border-border bg-card p-3">
       <div className="mb-1 flex items-center justify-between gap-2">
         <p className="text-sm font-semibold">{titulo}</p>
-        <Button size="sm" variant="outline" className="h-7 text-xs" onClick={() => navigator.clipboard.writeText(texto).then(() => toast.success("Copiado"), () => toast.error("Não deu para copiar"))}>
-          <Copy className="mr-1 h-3.5 w-3.5" /> Copiar
-        </Button>
+        <BotaoCopiar texto={texto} compacto={false} titulo={`Copiar: ${titulo}`} className="h-7" />
       </div>
       <pre className="whitespace-pre-wrap break-words font-sans text-sm text-muted-foreground">{texto}</pre>
     </div>

@@ -1,16 +1,7 @@
 import { useMemo, useState } from "react";
-import { toast } from "sonner";
-import { BookOpen, Copy, ExternalLink, Search } from "lucide-react";
+import { BookOpen, ExternalLink, Search } from "lucide-react";
+import BotaoCopiar from "@/components/sistema/BotaoCopiar";
 import { DOUTRINA, TEMAS_LEGISLACAO, buscarDispositivos, citacao, type Dispositivo, type TemaLegislacao } from "@shared/legislacao";
-
-async function copiar(texto: string) {
-  try {
-    await navigator.clipboard.writeText(texto);
-    toast.success("Fundamento copiado — cole na peça");
-  } catch {
-    toast.error("Não foi possível copiar: selecione o texto e copie manualmente");
-  }
-}
 
 function CartaoDispositivo({ d }: { d: Dispositivo }) {
   return (
@@ -22,10 +13,7 @@ function CartaoDispositivo({ d }: { d: Dispositivo }) {
       <p className="text-justify text-xs leading-relaxed text-foreground/85">{d.ementa}</p>
       <p className="text-[11px] text-muted-foreground"><b className="font-medium text-foreground/70">Quando usar:</b> {d.uso}</p>
       <div className="flex flex-wrap gap-2 pt-1">
-        <button type="button" onClick={() => copiar(citacao(d))}
-          className="inline-flex items-center gap-1 rounded-md border border-border px-2 py-1 text-xs text-foreground hover:border-[#E8B931] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#E8B931]">
-          <Copy className="h-3.5 w-3.5" /> Copiar fundamento
-        </button>
+        <BotaoCopiar texto={() => citacao(d)} rotulo="Copiar fundamento" titulo="Copiar o fundamento para colar na peça" className="hover:border-[#E8B931]" />
         {d.url && (
           <a href={d.url} target="_blank" rel="noopener noreferrer"
             className="inline-flex items-center gap-1 rounded-md border border-border px-2 py-1 text-xs text-foreground hover:border-[#E8B931] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#E8B931]">

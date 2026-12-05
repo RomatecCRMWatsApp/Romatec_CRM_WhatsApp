@@ -7,6 +7,7 @@ import { useRoute } from "wouter";
 import QRCode from "qrcode";
 import { CheckCircle2, ClipboardCopy, FileText, Loader2 } from "lucide-react";
 import { C, SERIF, SANS, useBrandFonts } from "@/components/bom-jardims/marca";
+import { copiarTexto } from "@/components/sistema/BotaoCopiar";
 
 type Pagina = {
   nome: string; empreendimento: string; lote: string; parcela: string; valor: number; vencimento: string; boletoUrl: string | null;
@@ -40,11 +41,10 @@ export default function PixPublico() {
 
   const copiar = async () => {
     if (!p?.pix) return;
-    try { await navigator.clipboard.writeText(p.pix); }
-    catch {
+    if (!(await copiarTexto(p.pix))) {
       // Navegador sem acesso à área de transferência: seleciona o texto para copiar à mão
       const el = document.getElementById("codigo-pix") as HTMLTextAreaElement | null;
-      el?.focus(); el?.select(); document.execCommand?.("copy");
+      el?.focus(); el?.select();
     }
     setCopiado(true);
     setTimeout(() => setCopiado(false), 6000);
