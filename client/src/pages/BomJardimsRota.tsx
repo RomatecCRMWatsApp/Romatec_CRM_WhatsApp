@@ -3,6 +3,8 @@ import { Navigation, Download, MapPin, Clock, Route as RouteIcon } from "lucide-
 import { C, SERIF, SANS, useBrandFonts, ContatosBotoes, useCorretorDoLink, rotuloCorretor } from "@/components/bom-jardims/marca";
 import { PONTOS_ROTA, TITULO_ROTA, linkAppleRota, linkGoogleRota, linkWazeRota } from "@shared/rotaBomJardims";
 import { registrarEvento } from "@/lib/rastreamento";
+import { PORTAL_ENTRADA } from "@shared/chacaraLink";
+import { linkOrganicMaps } from "@shared/organicMaps";
 
 /**
  * Como chegar — /bom-jardims/rota
@@ -61,6 +63,7 @@ export default function BomJardimsRota() {
           <a href={linkGoogleRota()} target="_blank" rel="noopener noreferrer" onClick={() => abriu("google")} style={btn(C.dourado, C.verde)}><Navigation size={20} /> Abrir no Google Maps</a>
           <a href={linkWazeRota()} target="_blank" rel="noopener noreferrer" onClick={() => abriu("waze")} style={btn("var(--c-33ccff)", "var(--c-05233a)")}><Navigation size={20} /> Abrir no Waze</a>
           <a href={linkAppleRota()} target="_blank" rel="noopener noreferrer" onClick={() => abriu("apple")} style={btn("var(--c-ffffff)", C.verde)}><MapPin size={20} /> Apple Maps (iPhone)</a>
+          <a href={linkOrganicMaps(PORTAL_ENTRADA.lat, PORTAL_ENTRADA.lon, "Portal Bom Jardims", 17)} target="_blank" rel="noopener noreferrer" onClick={() => abriu("organic")} style={btn("var(--c-ffffff)", C.verde)}><MapPin size={20} /> Organic Maps (sem internet)</a>
         </div>
         <p style={{ fontSize: 13, color: C.suave, margin: "10px 0 0" }}>O Waze traça a rota a partir de onde você estiver. O Google Maps e o Apple Maps já abrem saindo do centro de Açailândia.</p>
       </section>
@@ -90,6 +93,12 @@ export default function BomJardimsRota() {
           <a href="/bom-jardims/rota.gpx" download onClick={() => abriu("gpx")} style={btn(C.verde, "var(--c-ffffff)")}><Download size={20} /> Baixar rota (GPX)</a>
           <a href="/bom-jardims/rota.kml" download onClick={() => abriu("kml")} style={btn("var(--c-ffffff)", C.verde)}><Download size={20} /> Google Earth (KML)</a>
         </div>
+        <h2 style={{ fontFamily: SERIF, color: C.verde, fontSize: 28, margin: "22px 0 6px" }}>Mapa para usar sem internet</h2>
+        <p style={{ margin: "0 0 12px", color: C.suave }}>
+          Perto do condomínio o sinal de celular é fraco. Baixe antes de sair: o arquivo traz a rota, o portal e todas as chácaras com o código.
+          Abra no app <b>Organic Maps</b> (grátis, Android e iPhone) e baixe nele o mapa do Maranhão: tudo aparece mesmo sem sinal.
+        </p>
+        <a href="/bom-jardims/mapa-offline.kml" download onClick={() => abriu("offline")} style={{ ...btn(C.dourado, C.verde), justifySelf: "start", maxWidth: 420 }}><Download size={20} /> Baixar mapa offline (chácaras + rota)</a>
       </section>
 
       <section style={{ ...sec, paddingTop: 24 }}>

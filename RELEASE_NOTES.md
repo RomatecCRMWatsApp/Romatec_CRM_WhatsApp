@@ -3,6 +3,18 @@
 Cada versão nova vai no TOPO. Depois rode `npm run release` (valida e atualiza o package.json);
 ao subir, o servidor grava a versão no banco e todos recebem o aviso "Novidades da versão".
 
+## 1.231.0 — 2026-12-05
+tipo: minor
+obrigatoria: nao
+titulo: Bom Jardims no Organic Maps: mapa para usar sem internet
+publico: admin
+
+### Novo
+- Mapa offline: um arquivo com a rota do centro de Açailândia, o portal e todas as chácaras com o código. Abre no app Organic Maps (grátis, Android e iPhone), que funciona sem sinal de celular, bom para a visita ao terreno.
+- No link da chácara enviado ao comprador, o mapa offline sai com a chácara dele em vermelho.
+- Botão "Organic Maps (sem internet)" na página "Como chegar" (abre no portal) e na página de cada chácara (abre no centro da chácara).
+- Guia para cadastrar o Bom Jardims no mapa aberto (OpenStreetMap) em docs/OSM-BOM-JARDIMS.md. Depois de cadastrado, o condomínio aparece no Organic Maps para qualquer pessoa.
+
 ## 1.230.4 — 2026-12-04
 tipo: patch
 obrigatoria: nao

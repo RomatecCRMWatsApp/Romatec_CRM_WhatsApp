@@ -241,6 +241,17 @@ export function registrarKmlBomJardims(app: Express, base: () => string) {
     res.setHeader('Cache-Control', 'public, max-age=3600');
     res.send(gpx ? R.gpxRota(linha, link) : R.kmlRota(linha, link));
   });
+  // Mapa offline (Organic Maps / OsmAnd): chácaras + portal + rota num arquivo só; ?chacara=C05 destaca a do comprador
+  app.get(`/${BOM_JARDIMS_SLUG}/mapa-offline.kml`, async (req, res) => {
+    const g = await geometriaBomJardims();
+    if (!g) return res.status(503).type('text/plain').send('Mapa indisponível');
+    const { kmlOffline, nomeArquivoOffline } = await import('../shared/kmlBomJardims');
+    const { PORTAL_ENTRADA } = await import('../shared/chacaraLink');
+    const pedido = String(req.query.chacara ?? '').toUpperCase();
+    const codigo = /^[A-D]\d{2}A?$/.test(pedido) && g.lotes.some(l => l.codigo === pedido) ? pedido : null;
+    const { linha } = await tracadoRota();
+    enviar(res, kmlOffline(g, { rota: linha, destaque: codigo, link: `${base()}/${BOM_JARDIMS_SLUG}`, portal: PORTAL_ENTRADA }), nomeArquivoOffline(codigo));
+  });
   app.get('/api/public/bom-jardims/rota', async (_req, res) => {
     const { km, minutos, linha } = await tracadoRota();
     res.setHeader('Cache-Control', 'public, max-age=3600');

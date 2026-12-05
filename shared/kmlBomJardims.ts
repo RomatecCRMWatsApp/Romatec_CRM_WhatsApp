@@ -110,3 +110,56 @@ export function kmlChacara(g: GeometriaPublica, codigo: string, opts: { link?: s
 export function nomeArquivoKml(codigo?: string | null): string {
   return codigo ? `bom-jardims-chacara-${codigo.toUpperCase()}.kml` : 'bom-jardims.kml';
 }
+
+/**
+ * Mapa para levar no celular (Organic Maps, OsmAnd, Maps.me — funcionam sem internet): contorno de cada chácara como
+ * linha, um pino com o código no meio de cada uma, o portal de entrada e a rota do centro de Açailândia. Linhas e pinos
+ * em vez de polígonos porque esses apps mostram trilhas e marcadores, não áreas preenchidas.
+ * `destaque`: a chácara do comprador sai em vermelho, com o pino próprio.
+ */
+export function kmlOffline(g: GeometriaPublica, opts: { rota?: Pt[]; destaque?: string | null; link?: string; portal?: { lat: number; lon: number } } = {}): string {
+  const dest = opts.destaque?.toUpperCase() ?? null;
+  const base = opts.link?.replace(/\/$/, '');
+  const linha = (nome: string, estilo: string, p: Pt[], descricao?: string, fechar = true) => `
+      <Placemark>
+        <name>${esc(nome)}</name>${descricao ? `\n        <description>${esc(descricao)}</description>` : ''}
+        <styleUrl>#${estilo}</styleUrl>
+        <LineString><tessellate>1</tessellate><coordinates>${(fechar ? fechado(p) : p).map(([lon, lat]) => `${lon},${lat},0`).join(' ')}</coordinates></LineString>
+      </Placemark>`;
+  const pino = (nome: string, estilo: string, [lon, lat]: Pt, descricao?: string) => `
+      <Placemark>
+        <name>${esc(nome)}</name>${descricao ? `\n        <description>${esc(descricao)}</description>` : ''}
+        <styleUrl>#${estilo}</styleUrl>
+        <Point><coordinates>${lon},${lat},0</coordinates></Point>
+      </Placemark>`;
+  const estilos = `
+    <Style id="off-perimetro"><LineStyle><color>ff00d7ff</color><width>4</width></LineStyle></Style>
+    <Style id="off-lote"><LineStyle><color>ff3fae5a</color><width>2</width></LineStyle></Style>
+    <Style id="off-destaque"><LineStyle><color>ff0000ff</color><width>5</width></LineStyle></Style>
+    <Style id="off-rota"><LineStyle><color>ffff8c1a</color><width>5</width></LineStyle></Style>
+    <Style id="off-pino"><IconStyle><color>ff3fae5a</color></IconStyle></Style>
+    <Style id="off-pino-destaque"><IconStyle><color>ff0000ff</color></IconStyle></Style>
+    <Style id="off-portal"><IconStyle><color>ff00d7ff</color></IconStyle></Style>`;
+  const lotes = g.lotes.slice().sort((a, b) => a.codigo.localeCompare(b.codigo));
+  const contornos = lotes.map(l => linha(l.codigo, l.codigo === dest ? 'off-destaque' : 'off-lote', l.poly, descricaoLote(l, base ? `${base}/chacara/${l.codigo}` : undefined))).join('');
+  const pinos = lotes.map(l => pino(l.codigo === dest ? `Chácara ${l.codigo} (sua)` : l.codigo, l.codigo === dest ? 'off-pino-destaque' : 'off-pino', centroDoLote(l.poly), descricaoLote(l))).join('');
+  const portal = opts.portal ? pino('Portal de entrada — Bom Jardims', 'off-portal', [opts.portal.lon, opts.portal.lat], 'Entrada do condomínio.') : '';
+  const rota = opts.rota && opts.rota.length > 1 ? linha('Rota: centro de Açailândia → Bom Jardims', 'off-rota', opts.rota, 'Percurso pela estrada até o portal.', false) : '';
+  const alvo = dest ? lotes.find(l => l.codigo === dest) : null;
+  return documento(
+    dest ? `Bom Jardims — mapa offline (chácara ${dest})` : 'Bom Jardims — mapa offline',
+    ['Para usar sem internet no Organic Maps, OsmAnd ou Maps.me: abra o arquivo no celular e escolha o app.', opts.link || '', RODAPE].filter(Boolean).join(' '),
+    lookAt(centroDoLote(alvo ? alvo.poly : g.perimetro), alvo ? 450 : 1600),
+    estilos + `
+    <Folder><name>Perímetro e rota</name>${linha(`${NOME_BOM_JARDIMS} — perímetro`, 'off-perimetro', g.perimetro)}${rota}${portal}
+    </Folder>
+    <Folder><name>Chácaras (contorno)</name>${contornos}
+    </Folder>
+    <Folder><name>Chácaras (código)</name>${pinos}
+    </Folder>`,
+  );
+}
+
+export function nomeArquivoOffline(codigo?: string | null): string {
+  return codigo ? `bom-jardims-offline-${codigo.toUpperCase()}.kml` : 'bom-jardims-offline.kml';
+}

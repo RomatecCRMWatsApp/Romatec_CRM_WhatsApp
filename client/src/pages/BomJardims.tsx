@@ -315,6 +315,9 @@ export default function BomJardims() {
           <a href="/bom-jardims.kml" download style={{ display: "inline-flex", alignItems: "center", gap: 8, padding: "11px 16px", borderRadius: 12, border: `1.5px solid ${C.verde}`, color: C.verde, fontWeight: 700, textDecoration: "none", fontSize: 14 }}>
             <Globe2 size={17} /> Baixar KML do empreendimento (Google Earth)
           </a>
+          <a href="/bom-jardims/mapa-offline.kml" download style={{ display: "inline-flex", alignItems: "center", gap: 8, padding: "11px 16px", borderRadius: 12, border: `1.5px solid ${C.verde}`, color: C.verde, fontWeight: 700, textDecoration: "none", fontSize: 14 }}>
+            <Globe2 size={17} /> Mapa offline para o celular (Organic Maps)
+          </a>
           {selLote && selLote.status !== "nao_comercializavel" && (
             <a href={`/bom-jardims/chacara/${selLote.codigo}`} style={{ display: "inline-flex", alignItems: "center", gap: 8, padding: "11px 16px", borderRadius: 12, background: C.dourado, color: C.verde, fontWeight: 700, textDecoration: "none", fontSize: 14 }}>
               <MapPin size={17} /> Localização exata da {selLote.codigo}
@@ -324,6 +327,7 @@ export default function BomJardims() {
         <p style={{ fontSize: 12, color: C.suave, marginTop: 12 }}>
           Mapa ilustrativo a partir do levantamento georreferenciado (SIRGAS 2000). A02 é área técnica (poço e reservatório); a administração e o stand de vendas ficam na entrada, junto ao portal (Rua Walter e Maria × Rua Cedro), fora do condomínio.
           O KML traz a poligonal do empreendimento e todas as chácaras demarcadas — abre no Google Earth e em apps de mapas e GIS.
+          O mapa offline traz também a rota e o portal, para usar no app Organic Maps sem sinal de celular.
         </p>
       </section>
 

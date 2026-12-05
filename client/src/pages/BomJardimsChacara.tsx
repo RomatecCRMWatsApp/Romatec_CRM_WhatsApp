@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useRoute } from "wouter";
-import { MapPin, Navigation, Copy, Play, ArrowLeft, Globe2 } from "lucide-react";
+import { MapPin, Navigation, Copy, Play, ArrowLeft, Globe2, Download } from "lucide-react";
 import { trpc } from "@/lib/trpc";
 import LoteMap, { STATUS_LABEL, type LoteInfo, type MapaData } from "@/components/bom-jardims/LoteMap";
 import { C, SERIF, SANS, GALERIA, VIDEO, useBrandFonts, ContatosBotoes, GaleriaProjeto, useCorretorDoLink, rotuloCorretor } from "@/components/bom-jardims/marca";
@@ -8,6 +8,7 @@ import BotaoTour360 from "@/components/bom-jardims/BotaoTour360";
 import { lazy, Suspense } from "react";
 import { webglDisponivel } from "@/components/bom-jardims/Mapa3D";
 const Mapa3D = lazy(() => import("@/components/bom-jardims/Mapa3D"));
+import { linkOrganicMaps } from "@shared/organicMaps";
 import { codigoChacaraValido, localizacaoDoLote, tituloChacara, rotaAteEntrada, NOME_BOM_JARDIMS, SLUG_BOM_JARDIMS } from "@shared/chacaraLink";
 
 /**
@@ -135,13 +136,19 @@ export function ChacaraView({ codigo, mapa, lotes, falhou = false }: { codigo: s
               <a href={local.googleMaps} target="_blank" rel="noopener noreferrer" style={botao(C.verde, "var(--c-ffffff)")}><MapPin size={18} /> Abrir no Google Maps</a>
               <a href={rotaAteEntrada()} target="_blank" rel="noopener noreferrer" style={botao(C.dourado, C.verde)}><Navigation size={18} /> Como chegar ao condomínio</a>
               <button onClick={copiar} style={{ ...botao("var(--c-ffffff)", C.verde), border: `1.5px solid ${C.verde}` }}><Copy size={18} /> {copiado ? "Coordenadas copiadas" : "Copiar coordenadas"}</button>
+              <a href={linkOrganicMaps(local.lat, local.lon, `Chácara ${codigo}`, 18)} target="_blank" rel="noopener noreferrer" style={{ ...botao("var(--c-ffffff)", C.verde), border: `1.5px solid ${C.verde}` }}><MapPin size={18} /> Organic Maps (sem internet)</a>
             </div>
             <div style={{ borderTop: "1px solid var(--c-eee7d2)", paddingTop: 14, display: "grid", gap: 8 }}>
               <a href={`/bom-jardims/chacara/${codigo}.kml`} download style={{ ...botao("var(--c-ffffff)", C.verde), border: `1.5px solid ${C.verde}`, justifySelf: "start" }}>
                 <Globe2 size={18} /> Baixar KML (Google Earth)
               </a>
+              <a href={`/bom-jardims/mapa-offline.kml?chacara=${codigo}`} download style={{ ...botao(C.dourado, C.verde), justifySelf: "start" }}>
+                <Download size={18} /> Baixar mapa offline (chácara {codigo} + rota)
+              </a>
               <p style={{ margin: 0, fontSize: 13, color: C.suave }}>
                 Arquivo com a chácara {codigo} marcada e a poligonal geral do empreendimento. Abre no Google Earth e em apps de mapas e GIS.
+                O mapa offline traz a rota, o portal e todas as chácaras, com a {codigo} em vermelho: abra no app Organic Maps
+                (grátis) para se localizar no terreno mesmo sem sinal de celular.
               </p>
             </div>
           </div>
